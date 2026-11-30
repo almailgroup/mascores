@@ -1,46 +1,29 @@
-# Roadmap
-- [x] Added animated Home Kuwait Airways banner using original supplied photos; verified named main-admin account, guest/sign-out hiding, phone/desktop fit, reduced motion and visibility regression tests; no popup or fullscreen advertising.
-- [x] Checked event-order mode across result shares, event dialogs, lineup/substitute displays and new notifications; regression tests and real result share passed. No ordered fixture currently has substitutions for live lineup/dialog verification; stored events and existing deliveries unchanged.
-- [x] Season-scoped club totals/statistics and fixture filters; verified two seasons. Existing historical archive gaps are real, not invented dates.
-- [x] Android website-style navigation, Arabic web labels, native image saver and audio permission fixes implemented.
-- [ ] Android saving/audio and iOS native RTL verification: requires new native releases and physical devices; Android saver supports Android 10+.
-- [x] Current competition round excludes postponed fixtures; stable header verified and shared swipes added to competition, match, club, player and social profile views.
-- [x] Home Calendar label and same-day scheduled matches retained until live; regression tests passed.
-- [x] Remove coloured standings crest backplates; opponent context verified in lineup shares and professional player share preview.
-- [x] Match period confirmation dialog; explicit first-half stoppage time and editable seconds; clock regression tests passed.
-- [x] Manage access consolidation and duplicate cleanup; modern profile/privacy/report/block dialogs and Arabic View profile verified.
-- [x] Mobile news natural photo sizing verified; owner sound previews expand/collapse.
-- [x] Modern notifications inbox automatically marks existing notifications read on opening.
-- [x] Added all 21 unused substitutes to both benches for Al Salmiya–Kazma and Al Sahel–Kuwait SC; verified home and away bench views, with starters, ratings, events and results unchanged.
-- [x] Import Al Sahel–Kuwait SC and Al Salmiya–Kazma: final results, 44 starters, 19 used substitutes, 40 events and 63 published source ratings; verified in match pages, attribution private.
-- [x] Fill verified final statistics across all six finished Round 8 fixtures from Derbista; verified every Stats tab, preserved credible conflicting prior values, removed Al Arabi's stale live off-target row.
-- [x] Add Team administrator and Head of football staff options; both selectable in the signed-in editor.
-- [x] Import 13 published Al Qadsia–Al Jahra statistics from BallWhizz; verify saved values and match-page display.
-- [x] Check visible app source and stored match descriptions, events, source notes and content: no MFSoccer mentions remain; retain private audit attribution only.
-- [x] Restored Al Arabi–Al Nasr's 47′ “Penalty missed” event; final score and other events unchanged.
-- [x] Replace Al Arabi–Al Nasr's early live statistics with published final Derbista values under the user's permission to use any accessible published source.
-- [x] Assigned the 47′ missed penalty to Anayo Iwuala and added 30 final MFSoccer player ratings; verified in preview.
-- [x] Corrected Al Qadsia–Al Jahra to the official club screenshots: 22 starters, 9 Jahra substitutes, 11 Qadsia substitutes, Christ Afalna #16; verified in preview.
-- [x] Fill verified Round 7–8 statistics and Al Arabi–Al Nasr Round 8 lineups/events/current live clock; verified in preview. Unpublished or inconsistent categories omitted.
-- [x] Add Al Arabi–Al Nasr bench from the source and verify both clubs (11 each).
-- [x] Zain Premier League: added 31 missing mfsoccer fixtures; all 132 verified with no duplicates
-- [x] Head-to-head: show every completed meeting, independent of club-history limits
-- [x] Fixture display: 12 PM for missing times and clearly labelled estimated dates app-wide
-- [x] Android safe area: edge-to-edge + SystemBars-injected safe-area insets (new Android build required, v1.0.1)
-- [x] Android Google sign-in black screen: register the native return link and test callback completion; new Android build and device retest required.
-- [x] Rabta post notifications
-- [x] Header always visible on desktop
-- [x] Profile email/phone custom icons (not emoji)
-- [x] Rabta delete issue
-- [x] Competition Matches tab opens on current round
-- [x] Event types: goal disallowed, red card cancelled, etc.
-- [x] Admin player search: team players first + "include external players" button
-- [x] Admin match clock: 45+X / 90+X stoppage time until admin changes phase
-- [x] Live standings (live points, position arrows), LIVE red on match page
-- [x] Home calendar "Today" button jumps to tomorrow
-- [x] Team picker first-run app-only
-- [x] Match standings show only the teams' group
-- [x] Link-in-bio page (light, EN/AR toggle, App Store link)
-- [x] 2025/26 relegation group: Kuwait SC vs Al Nasr mistake
-- [x] Remove Team of the Round 'top rated players' pop-up
-- [x] Red tab underline on match page restored to blue
+# Kuwait Competitions Full Audit & Update Roadmap (2026-11-30)
+
+## 1. Zain Premier League (2026/2027)
+- [ ] Audit Rounds 1–8 against mfsoccer.com & sportscornerkw.com for any wrong scores, dates, times, venues, events, or lineups
+- [ ] Fill missing Round 8 data: ratings for Al Jahra vs Al Qadsia, videos/highlights for all Round 8 matches
+- [ ] Add Round 9 finished matches (Nov 29–30: Sahel–Shabab, Nasr–Jahra, Sulaibikhat–Qadsia, Kazma–Fahaheel): scores, full lineups + bench, events, stats, ratings, videos
+- [ ] Update rescheduled dates/times/venues for R5 postponed, R7 postponed, R9 remaining (Dec 1), and R10–R22
+- [ ] Recompute ZPL standings and verify against official tables
+
+## 2. Crown Prince Cup (2026/2027)
+- [ ] Audit existing Qualification Round 1 & 2 matches (scores, home/away, kickoff times, venues, events, lineups as temporary players, videos/stats)
+- [ ] Add Group Stage Round 1 finished matches (Nov 20–22: 6 matches) with full lineups + bench (temporary players for non-ZPL clubs), events, stats, ratings, videos
+- [ ] Add Group Stage Rounds 2 & 3 scheduled fixtures (12 matches) and knockout stage placeholders
+- [ ] Verify standings visibility (hidden per preference) and match display
+
+## 3. Zain U19 League (2026/2027)
+- [ ] Audit existing Rounds 1–6 against sportscornerkw.com for any wrong scores, dates, times, or venues
+- [ ] Add missing Rounds 7, 8, and 9 results (21 matches)
+- [ ] Recompute standings and verify against sportscornerkw.com
+
+## 4. Kuwait U17 League (2026/2027)
+- [ ] Audit existing Rounds 1–15 against sportscornerkw.com for any wrong scores, dates, times, or venues
+- [ ] Update Round 8 (7 matches played Nov 28) with final results
+- [ ] Recompute standings and verify against sportscornerkw.com
+
+## 5. Verification & Recheck
+- [ ] Verify zero visible mentions of MFSoccer anywhere in the database
+- [ ] Verify all push alerts stayed muted during historical imports and are restored
+- [ ] Verify standings, match pages, lineups, events, stats, ratings, and videos in live app via Playwright
