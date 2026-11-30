@@ -5,6 +5,7 @@ export type PlayerStat = {
   player_id: string;
   name: string;
   photo_url: string | null;
+  is_temporary: boolean;
   team_id: string | null;
   team_name: string | null;
   team_logo: string | null;
@@ -100,8 +101,8 @@ export async function fetchCompetitionStats(competitionId: string, season: strin
 
   const [playersRes, teamsRes, callUpsRes] = await Promise.all([
     playerIds.size
-      ? supabase.from("players").select("id,name,photo_url,team_id").in("id", [...playerIds])
-      : Promise.resolve({ data: [] as { id: string; name: string; photo_url: string | null; team_id: string | null }[] }),
+      ? supabase.from("players").select("id,name,photo_url,team_id,is_temporary").in("id", [...playerIds])
+      : Promise.resolve({ data: [] as { id: string; name: string; photo_url: string | null; team_id: string | null; is_temporary: boolean }[] }),
     teamIds.size
       ? supabase.from("teams").select("id,name,logo_url").in("id", [...teamIds])
       : Promise.resolve({ data: [] as { id: string; name: string; logo_url: string | null }[] }),
@@ -179,6 +180,7 @@ export async function fetchCompetitionStats(competitionId: string, season: strin
       player_id: p.id,
       name: p.name,
       photo_url: nationalPhoto ?? p.photo_url,
+      is_temporary: Boolean(p.is_temporary),
       team_id: teamId,
       team_name: team?.name ?? null,
       team_logo: team?.logo_url ?? null,

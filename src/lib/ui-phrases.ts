@@ -169,4 +169,7 @@ export const UI_AR: Record<string, string> = {
   "Amateur": "هواة",
   "Youth": "الشباب",
   "International": "دولي",
+  "Temporary player": "لاعب مؤقت",
+  "This player is listed as a temporary match player and does not have a full profile page.": "هذا اللاعب مُدرج كلاعب مؤقت لهذه المباراة ولا يملك صفحة ملف شخصي كاملة.",
+  "Close": "إغلاق",
 };

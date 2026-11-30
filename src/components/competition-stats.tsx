@@ -10,6 +10,7 @@ import { ratingClass } from "@/lib/db";
 import { useNum, useTx } from "@/lib/auto-translate";
 import { ShareCardButton } from "@/components/share-image";
 import { drawLeaderboardCard } from "@/lib/share-cards";
+import { TEMP_AVATAR_BORDER, TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
 
 type Mode = "players" | "teams";
 
@@ -56,14 +57,14 @@ function Card({ title, children, rows, valueOf }: { title: string; children: Rea
   );
 }
 
-function PlayerRow({ p, value, rank }: { p: PlayerStat; value: React.ReactNode; rank: number }) {
+function PlayerRow({ p, value, rank, onTemp }: { p: PlayerStat; value: React.ReactNode; rank: number; onTemp: (info: TemporaryPlayerInfo) => void }) {
   const tx = useTx();
   const num = useNum();
-  return (
-    <Link to="/players/$id" params={{ id: p.player_id }} className="flex items-center gap-3 px-4 py-2.5 hover:bg-accent/50">
+  const body = (
+    <>
       <span className="w-4 shrink-0 text-xs font-bold tabular-nums text-muted-foreground">{num(rank)}</span>
-      <PlayerAvatar src={p.photo_url} name={p.name} />
-      <span className="min-w-0 flex-1">
+      <PlayerAvatar src={p.photo_url} name={p.name} className={p.is_temporary ? TEMP_AVATAR_BORDER : undefined} />
+      <span className="min-w-0 flex-1 text-start">
         <span className="block truncate text-sm font-semibold">{tx(p.name)}</span>
         <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
           {p.team_logo && <img src={p.team_logo} alt="" className="h-3.5 w-3.5 object-contain" />}
@@ -71,38 +72,48 @@ function PlayerRow({ p, value, rank }: { p: PlayerStat; value: React.ReactNode; 
         </span>
       </span>
       <span className="shrink-0">{value}</span>
+    </>
+  );
+  return p.is_temporary ? (
+    <button type="button" onClick={() => onTemp({ name: p.name, photo_url: p.photo_url })} className="mx-2 my-1 flex w-[calc(100%-1rem)] items-center gap-3 rounded-xl border border-dashed border-warning/70 px-2 py-2 hover:bg-accent/50">
+      {body}
+    </button>
+  ) : (
+    <Link to="/players/$id" params={{ id: p.player_id }} className="flex items-center gap-3 px-4 py-2.5 hover:bg-accent/50">
+      {body}
     </Link>
   );
 }
 
 function PlayerStats({ rows }: { rows: PlayerStat[] }) {
   const num = useNum();
+  const [tempPlayer, setTempPlayer] = useState<TemporaryPlayerInfo | null>(null);
   const rated = rows.filter((p) => p.avg_rating != null).sort((a, b) => (b.avg_rating ?? 0) - (a.avg_rating ?? 0)).slice(0, 10);
   const scorers = rows.filter((p) => p.goals > 0).sort((a, b) => b.goals - a.goals).slice(0, 10);
   const assisters = rows.filter((p) => p.assists > 0).sort((a, b) => b.assists - a.assists).slice(0, 10);
   const booked = rows.filter((p) => p.yellow + p.red > 0).sort((a, b) => b.red - a.red || b.yellow - a.yellow).slice(0, 10);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <><TemporaryPlayerDialog player={tempPlayer} onClose={() => setTempPlayer(null)} /><div className="grid gap-4 lg:grid-cols-2">
       <Card title="Average match rating" rows={rated} valueOf={(p) => (p.avg_rating ?? 0).toFixed(2)}>
         {rated.map((p, i) => (
-          <PlayerRow key={p.player_id} p={p} rank={i + 1}
+          <PlayerRow key={p.player_id} p={p} rank={i + 1} onTemp={setTempPlayer}
             value={<span className={`rounded-md px-2 py-1 text-xs font-bold tabular-nums ${ratingClass(p.avg_rating ?? 0)}`}>{num((p.avg_rating ?? 0).toFixed(2))}</span>} />
         ))}
       </Card>
       <Card title="Goals scored" rows={scorers} valueOf={(p) => String(p.goals)}>
-        {scorers.map((p, i) => <PlayerRow key={p.player_id} p={p} rank={i + 1} value={<span className="text-sm font-bold tabular-nums">{num(p.goals)}</span>} />)}
+        {scorers.map((p, i) => <PlayerRow key={p.player_id} p={p} rank={i + 1} onTemp={setTempPlayer} value={<span className="text-sm font-bold tabular-nums">{num(p.goals)}</span>} />)}
       </Card>
       <Card title="Assists" rows={assisters} valueOf={(p) => String(p.assists)}>
-        {assisters.map((p, i) => <PlayerRow key={p.player_id} p={p} rank={i + 1} value={<span className="text-sm font-bold tabular-nums">{num(p.assists)}</span>} />)}
+        {assisters.map((p, i) => <PlayerRow key={p.player_id} p={p} rank={i + 1} onTemp={setTempPlayer} value={<span className="text-sm font-bold tabular-nums">{num(p.assists)}</span>} />)}
       </Card>
       <Card title="Cards" rows={booked} valueOf={(p) => `${p.yellow}Y ${p.red}R`}>
         {booked.map((p, i) => (
-          <PlayerRow key={p.player_id} p={p} rank={i + 1}
+          <PlayerRow key={p.player_id} p={p} rank={i + 1} onTemp={setTempPlayer}
             value={<span className="flex items-center justify-end gap-1 text-xs font-semibold tabular-nums">{p.yellow > 0 && <><EventIcon type="yellow" className="h-4 w-4" />{num(p.yellow)}</>}{p.red > 0 && <><EventIcon type="red" className="h-4 w-4" />{num(p.red)}</>}</span>} />
         ))}
       </Card>
-    </div>
+    </div></>
   );
 }
 

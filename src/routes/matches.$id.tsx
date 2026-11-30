@@ -4,6 +4,7 @@ import { hasStandings, headToHeadSummary, matchWinner } from "@/lib/match-result
 import { eventPlayers } from "@/lib/event-players";
 import { eventOrdinal, eventPosition, matchEventOrder, resultScorers } from "@/lib/match-event-order";
 import { MatchMissingPlayers } from "@/components/match-missing-players";
+import { TEMP_AVATAR_BORDER, TEMP_ROW_BORDER, TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import lineupLogo from "@/assets/logo-mark-v2.png.asset.json";
@@ -110,7 +111,8 @@ function MatchPage() {
   const { id } = Route.useParams();
   const { lang } = useI18n();
   const [tab, setTab] = useState<"details" | "lineups" | "stats" | "standings" | "previous" | "media">("details");
-  const [selectedEvent, setSelectedEvent] = useState<(MatchEvent & { player: Player | null; sub_out: { id: string; name: string } | null; assister?: { id: string; name: string; photo_url: string | null } | null }) | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<(MatchEvent & { player: Player | null; sub_out: { id: string; name: string; photo_url?: string | null; is_temporary?: boolean } | null; assister?: { id: string; name: string; photo_url: string | null; is_temporary?: boolean } | null }) | null>(null);
+  const [tempPlayer, setTempPlayer] = useState<TemporaryPlayerInfo | null>(null);
   const [lineupSide, setLineupSide] = useState<"home" | "away">("home");
   useRealtime(["matches", "match_events", "match_lineups", "player_ratings", "match_stats", "match_chat_messages", "media_items", "standings_rows"]);
   const m = useQuery({
@@ -139,9 +141,9 @@ function MatchPage() {
     queryKey: ["match-events", id],
     queryFn: async () => {
       const { data } = await supabase.from("match_events")
-        .select("*, player:player_id(id,name,name_ar,shirt_number,photo_url), team:team_id(id,name), sub_out:sub_out_player_id(id,name,photo_url), assister:assist_player_id(id,name,photo_url)")
+        .select("*, player:player_id(id,name,name_ar,shirt_number,position,photo_url,is_temporary), team:team_id(id,name), sub_out:sub_out_player_id(id,name,photo_url,is_temporary), assister:assist_player_id(id,name,photo_url,is_temporary)")
         .eq("match_id", id).order("minute").order("extra").order("id");
-      return (data ?? []) as unknown as (MatchEvent & { player: Player | null; team: Team | null; sub_out: { id: string; name: string } | null; assister?: { id: string; name: string; photo_url: string | null } | null })[];
+      return (data ?? []) as unknown as (MatchEvent & { player: Player | null; team: Team | null; sub_out: { id: string; name: string; photo_url?: string | null; is_temporary?: boolean } | null; assister?: { id: string; name: string; photo_url: string | null; is_temporary?: boolean } | null })[];
     },
   });
   const lineups = useQuery({
@@ -289,7 +291,15 @@ function MatchPage() {
 
   return (
     <AppShell>
-      <Dialog open={!!selectedEvent} onOpenChange={open=>{if(!open)setSelectedEvent(null);}}><DialogContent className="max-w-sm overflow-hidden rounded-lg p-0"><DialogHeader className="border-b border-border px-5 pb-4 pt-5"><DialogTitle className="flex items-center gap-3 text-base"><EventArt type={selectedEvent?.type ?? "goal"} className="h-6 w-6" />{tx(selectedEvent ? eventLabel(selectedEvent.type) : "Player")}<span className="ms-auto pe-6 text-xs font-medium tabular-nums text-muted-foreground">{selectedEvent ? positionOf(selectedEvent) : ""}</span></DialogTitle></DialogHeader><div className="divide-y divide-border px-2 pb-2">{selectedEvent && eventPlayers(selectedEvent).map(({player,role})=><Link key={player.id} to="/players/$id" params={{id:player.id}} onClick={()=>setSelectedEvent(null)} className="flex min-h-24 items-center gap-4 rounded-md px-3 py-4 transition-colors hover:bg-muted active:bg-muted"><PlayerAvatar src={player.photo_url} name={player.name} className="h-14 w-14 shrink-0" /><span className="min-w-0 flex-1"><span className={`mb-1 block text-[0.7rem] font-semibold ${role === "Out" ? "text-destructive" : role === "In" ? "text-success" : "text-muted-foreground"}`}>{tx(role === "Scorer" ? "Goal" : role)}</span><span className="block text-base font-bold leading-snug">{tx(player.name)}</span></span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></Link>)}</div></DialogContent></Dialog>
+      <TemporaryPlayerDialog player={tempPlayer} onClose={() => setTempPlayer(null)} />
+      <Dialog open={!!selectedEvent} onOpenChange={open=>{if(!open)setSelectedEvent(null);}}><DialogContent className="max-w-sm overflow-hidden rounded-lg p-0"><DialogHeader className="border-b border-border px-5 pb-4 pt-5"><DialogTitle className="flex items-center gap-3 text-base"><EventArt type={selectedEvent?.type ?? "goal"} className="h-6 w-6" />{tx(selectedEvent ? eventLabel(selectedEvent.type) : "Player")}<span className="ms-auto pe-6 text-xs font-medium tabular-nums text-muted-foreground">{selectedEvent ? positionOf(selectedEvent) : ""}</span></DialogTitle></DialogHeader><div className="divide-y divide-border px-2 pb-2">{selectedEvent && eventPlayers(selectedEvent).map(({player,role})=>{
+        const content = <><PlayerAvatar src={player.photo_url} name={player.name} className={`h-14 w-14 shrink-0 ${player.is_temporary ? TEMP_AVATAR_BORDER : ""}`} /><span className="min-w-0 flex-1 text-start"><span className={`mb-1 block text-[0.7rem] font-semibold ${role === "Out" ? "text-destructive" : role === "In" ? "text-success" : "text-muted-foreground"}`}>{tx(role === "Scorer" ? "Goal" : role)}</span><span className="block text-base font-bold leading-snug">{tx(player.name)}</span></span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" /></>;
+        return player.is_temporary ? (
+          <button key={player.id} type="button" onClick={() => { setSelectedEvent(null); setTempPlayer(player); }} className="flex min-h-24 w-full items-center gap-4 rounded-md px-3 py-4 transition-colors hover:bg-muted active:bg-muted">{content}</button>
+        ) : (
+          <Link key={player.id} to="/players/$id" params={{id:player.id}} onClick={()=>setSelectedEvent(null)} className="flex min-h-24 items-center gap-4 rounded-md px-3 py-4 transition-colors hover:bg-muted active:bg-muted">{content}</Link>
+        );
+      })}</div></DialogContent></Dialog>
       <div ref={heroRef} dir="ltr" className="match-hero sports-header -mx-4 mb-4 overflow-hidden px-4 pb-0 text-match-foreground sm:-mx-6 sm:px-6">
         <SportsHeaderBackground start={homeAccent?.color} end={awayAccent?.color} />
         <div className="relative flex items-center justify-between px-1 pb-1">
@@ -394,7 +404,7 @@ function MatchPage() {
                   {tx(entry.label)}{entry.score ? <span className="tabular-nums">{num(entry.score)}</span> : null}
                 </li>
               ) : (
-                <li key={entry.event.id} className="min-w-0"><Button variant="ghost" onClick={() => { const choices=eventPlayers(entry.event); if(choices.length===1)void navigate({to:"/players/$id",params:{id:choices[0].player.id}}); else if(choices.length>1)setSelectedEvent(entry.event); }} className={`relative flex h-auto w-full min-w-0 items-center justify-start gap-2.5 whitespace-normal rounded-none px-3 py-2 ${entry.event.player ? "active:bg-muted/60 hover:bg-muted/40" : ""} ${entry.side === "away" ? "flex-row-reverse text-end" : "text-start"}`}>
+                <li key={entry.event.id} className="min-w-0"><Button variant="ghost" onClick={() => { const choices=eventPlayers(entry.event); const only=choices[0]; if(choices.length===1 && only){ if(only.player.is_temporary)setTempPlayer(only.player); else void navigate({to:"/players/$id",params:{id:only.player.id}}); } else if(choices.length>1)setSelectedEvent(entry.event); }} className={`relative flex h-auto w-full min-w-0 items-center justify-start gap-2.5 whitespace-normal rounded-none px-3 py-2 ${entry.event.player ? "active:bg-muted/60 hover:bg-muted/40" : ""} ${entry.side === "away" ? "flex-row-reverse text-end" : "text-start"}`}>
                   <span className="w-11 shrink-0 whitespace-nowrap font-mono text-[0.7rem] text-muted-foreground">{match.events_ordered ? ordinal(eventOrder.get(entry.event.id) ?? 1) : <>{entry.event.minute != null ? num(entry.event.minute) : "-"}{entry.event.extra ? `+${num(entry.event.extra)}` : ""}'</>}</span>
                   <EventIcon type={entry.event.type} />
                   <span className="min-w-0 flex-1">
@@ -574,10 +584,11 @@ function MatchPage() {
                       if (!lu) return <div key={slot} />;
                       const marks = marksFor(lu.player_id);
                       const pitchRating = ratings.data?.find((item) => item.player_id === lu.player_id)?.rating;
-                      return (
-                        <Link key={slot} to="/players/$id" params={{ id: lu.player_id }} className="relative z-10 flex min-w-0 flex-col items-center overflow-visible text-center">
+                      const isTemp = Boolean(lu.player?.is_temporary);
+                      const pitchBody = (
+                        <>
                           <span className="relative mb-2 block h-11 w-11 overflow-visible">
-                            <PlayerAvatar src={lu.player?.photo_url} name={lu.player?.name} className={`h-11 w-11 border-2 ${lu.player?.is_temporary ? "border-dashed border-muted-foreground" : lu.player?.team_id && lu.player.team_id !== lu.team_id ? "border-primary" : ""}`} />
+                            <PlayerAvatar src={lu.player?.photo_url} name={lu.player?.name} className={`h-11 w-11 ${isTemp ? TEMP_AVATAR_BORDER : lu.player?.team_id && lu.player.team_id !== lu.team_id ? "border-2 border-primary" : "border-2"}`} />
                             {(lu.shirt_number ?? lu.player?.shirt_number) != null && (
                               <span className="absolute -left-1 -top-1 z-30 flex h-4 min-w-4 items-center justify-center rounded-full bg-background px-1 text-[0.6rem] font-black leading-none text-foreground shadow ring-1 ring-border">{num(lu.shirt_number ?? lu.player?.shirt_number ?? "")}</span>
                             )}
@@ -599,7 +610,16 @@ function MatchPage() {
                             })()}
                             {pitchRating != null && <span className={`absolute -bottom-1 -left-3 z-40 h-4 rounded-full px-1.5 text-[0.65rem] font-black leading-4 ${ratingClass(Number(pitchRating))}`}>{num(formatRating(pitchRating))}</span>}
                           </span>
-                          <span className="line-clamp-2 h-7 w-full break-words px-0.5 text-[0.65rem] font-semibold leading-3.5 text-match-foreground">{tx(displayShortName(lu.player?.short_name, lu.player?.name))}</span>
+                          <span className={`line-clamp-2 h-7 break-words text-[0.65rem] font-semibold leading-3.5 text-match-foreground ${isTemp ? "max-w-[5.5rem] rounded border border-dashed border-warning/80 bg-background/15 px-1.5" : "w-full px-0.5"}`}>{tx(displayShortName(lu.player?.short_name, lu.player?.name))}</span>
+                        </>
+                      );
+                      return isTemp ? (
+                        <button key={slot} type="button" onClick={() => setTempPlayer({ name: lu.player?.name ?? "", photo_url: lu.player?.photo_url ?? null, shirt_number: lu.shirt_number ?? lu.player?.shirt_number ?? null, position: lu.player?.position ?? null })} className="relative z-10 flex min-w-0 flex-col items-center overflow-visible text-center">
+                          {pitchBody}
+                        </button>
+                      ) : (
+                        <Link key={slot} to="/players/$id" params={{ id: lu.player_id }} className="relative z-10 flex min-w-0 flex-col items-center overflow-visible text-center">
+                          {pitchBody}
                         </Link>
                       );
                     })}
@@ -615,14 +635,24 @@ function MatchPage() {
               const row = (lu: (typeof rows)[number]) => {
                  const rating = ratings.data?.find((item) => item.player_id === lu.player_id)?.rating;
                 const marks = marksFor(lu.player_id);
-                return (
-                  <Link key={lu.id} to="/players/$id" params={{ id: lu.player_id }} className="flex items-center gap-3 border-t border-border py-2 first:border-0">
+                const isTemp = Boolean(lu.player?.is_temporary);
+                const rowBody = (
+                  <>
                     <span className="w-6 shrink-0 text-center text-xs font-bold tabular-nums text-muted-foreground">{num(lu.shirt_number ?? lu.player?.shirt_number ?? "")}</span>
-                    <PlayerAvatar src={lu.player?.photo_url} name={lu.player?.name} className="h-9 w-9" />
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{tx(displayShortName(lu.player?.short_name, lu.player?.name))}</span>
+                    <PlayerAvatar src={lu.player?.photo_url} name={lu.player?.name} className={`h-9 w-9 ${isTemp ? TEMP_AVATAR_BORDER : ""}`} />
+                    <span className="min-w-0 flex-1 truncate text-start text-sm font-semibold">{tx(displayShortName(lu.player?.short_name, lu.player?.name))}</span>
                     {marks.length > 0 && <span className="flex shrink-0 items-center gap-1">{marks.filter((t) => hasEventArt(t)).slice(0, 4).map((t, k) => <EventArt key={k} type={t} className="h-4 w-4" />)}</span>}
                     {rating != null && <span className={`shrink-0 rounded px-2 py-1 text-xs font-black ${ratingClass(Number(rating))}`}>{num(formatRating(rating))}</span>}
                     {lu.is_starting && <span className="shrink-0 text-xs text-muted-foreground">{tx(lu.position_code ?? "XI")}</span>}
+                  </>
+                );
+                return isTemp ? (
+                  <button key={lu.id} type="button" onClick={() => setTempPlayer({ name: lu.player?.name ?? "", photo_url: lu.player?.photo_url ?? null, shirt_number: lu.shirt_number ?? lu.player?.shirt_number ?? null, position: lu.player?.position ?? null })} className={`my-1 flex w-full items-center gap-3 py-2 ${TEMP_ROW_BORDER}`}>
+                    {rowBody}
+                  </button>
+                ) : (
+                  <Link key={lu.id} to="/players/$id" params={{ id: lu.player_id }} className="flex items-center gap-3 border-t border-border py-2 first:border-0">
+                    {rowBody}
                    </Link>
                 );
               };
@@ -636,12 +666,13 @@ function MatchPage() {
               const subCard = (e: MatchEvent & { player: Player | null; team: Team | null; sub_out: { id: string; name: string } | null }) => {
                 const rating = ratings.data?.find((item) => item.player_id === e.player_id)?.rating;
                 const minute = positionOf(e);
-                return (
-                  <Link key={e.id} to="/players/$id" params={{ id: e.player_id as string }} className="flex min-w-0 flex-col items-center gap-0.5 px-2 py-2 text-center">
+                const isTemp = Boolean(e.player?.is_temporary);
+                const subBody = (
+                  <>
                     <span className="flex h-11 w-full items-start justify-center gap-2">
                       <span className="w-7 shrink-0 pt-3 text-end text-[0.65rem] font-bold tabular-nums text-muted-foreground">{minute}</span>
                       <span className="relative block h-9 w-9">
-                        <PlayerAvatar src={e.player?.photo_url} name={e.player?.name} className="h-9 w-9" />
+                        <PlayerAvatar src={e.player?.photo_url} name={e.player?.name} className={`h-9 w-9 ${isTemp ? TEMP_AVATAR_BORDER : ""}`} />
                         <span className="absolute -left-1.5 -top-1 z-30 flex h-4 min-w-4 items-center justify-center rounded-full bg-background px-1 text-[0.6rem] font-black leading-none text-foreground shadow ring-1 ring-border">{num(e.player?.shirt_number ?? "")}</span>
                         <span className="absolute -left-2 top-3 z-30 flex h-4 w-4 items-center justify-center rounded-full bg-background shadow ring-1 ring-border"><EventArt type="substitution" className="h-3 w-3" /></span>
                         <span className={`absolute -left-3 -bottom-1 z-30 rounded px-1 text-[0.55rem] font-black leading-3 ${rating != null ? ratingClass(Number(rating)) : "bg-muted text-muted-foreground"}`}>{rating != null ? num(formatRating(rating)) : "–"}</span>
@@ -649,6 +680,15 @@ function MatchPage() {
                     </span>
                     <span className="line-clamp-2 w-full break-words text-[0.65rem] font-semibold leading-3.5 text-success">{tx(displayShortName(e.player?.short_name, e.player?.name))}</span>
                     {e.sub_out?.name && <span className="line-clamp-2 w-full break-words text-[0.6rem] leading-3.5 text-muted-foreground">{tx(displayShortName(null, e.sub_out.name))}</span>}
+                  </>
+                );
+                return isTemp ? (
+                  <button key={e.id} type="button" onClick={() => setTempPlayer({ name: e.player?.name ?? "", photo_url: e.player?.photo_url ?? null, shirt_number: e.player?.shirt_number ?? null, position: e.player?.position ?? null })} className="m-0.5 flex min-w-0 flex-col items-center gap-0.5 rounded-xl border border-dashed border-warning/70 px-2 py-2 text-center">
+                    {subBody}
+                  </button>
+                ) : (
+                  <Link key={e.id} to="/players/$id" params={{ id: e.player_id as string }} className="flex min-w-0 flex-col items-center gap-0.5 px-2 py-2 text-center">
+                    {subBody}
                   </Link>
                 );
               };
