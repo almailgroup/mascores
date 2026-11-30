@@ -8,7 +8,7 @@ import { TeamCrest } from "@/components/team-crest";
 import { SeasonMenu } from "@/components/season-menu";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
-import { TEMP_AVATAR_BORDER, TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
+import { TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
 
 type RoundPlayer = { id: string; name: string; photo_url: string | null; rating: number; position: string; team_id: string; team_name: string; team_logo: string | null };
 type RoundTeam = { key: string; round_number: number | null; round_label: string | null; available_at: string | null; ready: boolean; formation: string | null; players: RoundPlayer[] };
@@ -71,11 +71,11 @@ export function CompetitionRoundTeam({ competitionId, season }: { competitionId:
           const isTemp = tempFlags.data?.has(player.id) ?? false;
           const content = <>
           <div className="relative h-11 w-11">
-            <PlayerAvatar src={player.photo_url} name={player.name} className={`h-11 w-11 ${isTemp ? TEMP_AVATAR_BORDER : ""}`} />
+            <PlayerAvatar src={player.photo_url} name={player.name} temporary={isTemp} className="h-11 w-11" />
             <span className={`absolute -bottom-1 -start-2 rounded-sm px-1 text-[0.65rem] font-bold ${ratingClass(player.rating)}`}>{num(formatRating(player.rating))}</span>
             <TeamCrest name={player.team_name} logo={player.team_logo} className="absolute -bottom-1 -end-2 h-5 w-5" />
           </div>
-          <span className={`mt-2 w-full text-balance break-words text-[0.65rem] font-semibold leading-tight ${isTemp ? "rounded border border-dashed border-warning/80 px-1 py-0.5" : ""}`}>{tx(player.name)}</span>
+          <span className="mt-2 w-full text-balance break-words text-[0.65rem] font-semibold leading-tight">{tx(player.name)}</span>
           </>;
           return isTemp ? (
             <button key={player.id} type="button" onClick={() => setTempPlayer({ name: player.name, photo_url: player.photo_url, position: player.position })} className="flex w-20 min-w-0 flex-col items-center pt-2 text-center">{content}</button>

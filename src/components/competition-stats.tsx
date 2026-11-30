@@ -10,7 +10,7 @@ import { ratingClass } from "@/lib/db";
 import { useNum, useTx } from "@/lib/auto-translate";
 import { ShareCardButton } from "@/components/share-image";
 import { drawLeaderboardCard } from "@/lib/share-cards";
-import { TEMP_AVATAR_BORDER, TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
+import { TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
 
 type Mode = "players" | "teams";
 
@@ -63,7 +63,7 @@ function PlayerRow({ p, value, rank, onTemp }: { p: PlayerStat; value: React.Rea
   const body = (
     <>
       <span className="w-4 shrink-0 text-xs font-bold tabular-nums text-muted-foreground">{num(rank)}</span>
-      <PlayerAvatar src={p.photo_url} name={p.name} className={p.is_temporary ? TEMP_AVATAR_BORDER : undefined} />
+      <PlayerAvatar src={p.photo_url} name={p.name} temporary={p.is_temporary} />
       <span className="min-w-0 flex-1 text-start">
         <span className="block truncate text-sm font-semibold">{tx(p.name)}</span>
         <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
@@ -75,7 +75,7 @@ function PlayerRow({ p, value, rank, onTemp }: { p: PlayerStat; value: React.Rea
     </>
   );
   return p.is_temporary ? (
-    <button type="button" onClick={() => onTemp({ name: p.name, photo_url: p.photo_url })} className="mx-2 my-1 flex w-[calc(100%-1rem)] items-center gap-3 rounded-xl border border-dashed border-warning/70 px-2 py-2 hover:bg-accent/50">
+    <button type="button" onClick={() => onTemp({ name: p.name, photo_url: p.photo_url })} className="flex w-full items-center gap-3 px-4 py-2.5 hover:bg-accent/50">
       {body}
     </button>
   ) : (

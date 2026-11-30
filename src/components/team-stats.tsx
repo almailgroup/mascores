@@ -10,7 +10,7 @@ import { useNum, useTx } from "@/lib/auto-translate";
 import { SeasonMenu } from "@/components/season-menu";
 import { Button } from "@/components/ui/button";
 import { BarChart3, Goal, ShieldCheck, Activity } from "lucide-react";
-import { TEMP_AVATAR_BORDER, TEMP_ROW_BORDER, TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
+import { TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
 
 export type TeamComp = { id: string; name: string; logo_url: string | null; season: string | null };
 
@@ -99,7 +99,7 @@ function Board({ title, rows, value }: { title: string; rows: PlayerStat[]; valu
           const body = (
             <>
               <span className="w-4 shrink-0 text-xs font-bold tabular-nums text-muted-foreground">{num(i + 1)}</span>
-              <PlayerAvatar src={p.photo_url} name={p.name} className={p.is_temporary ? TEMP_AVATAR_BORDER : undefined} />
+              <PlayerAvatar src={p.photo_url} name={p.name} temporary={p.is_temporary} />
               <span className="min-w-0 flex-1 text-start">
                 <span className="block truncate text-sm font-semibold">{tx(p.name)}</span>
                 <span className="truncate text-xs text-muted-foreground">{num(p.appearances)} {tx("matches")}</span>
@@ -108,7 +108,7 @@ function Board({ title, rows, value }: { title: string; rows: PlayerStat[]; valu
             </>
           );
           return p.is_temporary ? (
-            <button key={p.player_id} type="button" onClick={() => setTempPlayer({ name: p.name, photo_url: p.photo_url })} className={`my-1 flex w-full items-center gap-3 py-2.5 hover:bg-accent/50 ${TEMP_ROW_BORDER}`}>
+            <button key={p.player_id} type="button" onClick={() => setTempPlayer({ name: p.name, photo_url: p.photo_url })} className="flex w-full items-center gap-3 py-3 hover:bg-accent/50">
               {body}
             </button>
           ) : (

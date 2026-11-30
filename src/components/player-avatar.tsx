@@ -39,18 +39,37 @@ export function LineupPortraits({ sources, children, ready = true }: { sources: 
 const SIZES = { sm: "h-10 w-10", md: "h-14 w-14", lg: "h-24 w-24" } as const;
 const ICONS = { sm: "h-5 w-5", md: "h-7 w-7", lg: "h-12 w-12" } as const;
 
+/** Unique player + hourglass icon for temporary match-only players without a full profile. */
+function TemporaryPlayerIcon({ className, label }: { className: string; label: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={label} className={className}>
+      <circle cx="10" cy="7.5" r="3.2" />
+      <path d="M4.2 19.5c.4-3.3 2.7-5.3 5.8-5.3 1.3 0 2.5.4 3.4 1" />
+      <path d="M15.8 11.2h5m-5 8.6h5m-4.4-8.6c0 2.1 1.9 2.7 1.9 4.3s-1.9 2.2-1.9 4.3m3.8-8.6c0 2.1-1.9 2.7-1.9 4.3s1.9 2.2 1.9 4.3" />
+    </svg>
+  );
+}
+
 /** Player photo with a person icon fallback (never a bare question mark). */
-export function PlayerAvatar({ src, name, size = "sm", className = "" }: { src?: string | null; name?: string | null; size?: keyof typeof SIZES; className?: string }) {
+export function PlayerAvatar({ src, name, size = "sm", temporary = false, className = "" }: { src?: string | null; name?: string | null; size?: keyof typeof SIZES; temporary?: boolean; className?: string }) {
   const batch = useContext(PortraitBatch);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [failedOptimizedSrc, setFailedOptimizedSrc] = useState<string | null>(null);
   const resolvedSrc = batch ? (src ? batch.photos[src] : null) : src === failedOptimizedSrc ? src : portraitSource(src);
   const hasPhoto = Boolean(src && src !== failedSrc && (!batch || resolvedSrc));
   return (
-    <div className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted ${SIZES[size]} ${className}`}>
+    <div className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full ${temporary ? "border-2 border-dashed border-warning bg-card" : "border border-border bg-muted"} ${SIZES[size]} ${className}`}>
       {batch && !batch.ready && <span className="absolute inset-0 animate-pulse rounded-full bg-muted" />}
       <span className={`flex h-full w-full items-center justify-center transition-opacity duration-500 motion-reduce:transition-none ${batch && !batch.ready ? "opacity-0" : "opacity-100"}`}>
-      {hasPhoto ? <img src={resolvedSrc ?? undefined} alt={name ?? ""} width={size === "lg" ? 96 : 56} height={size === "lg" ? 96 : 56} loading={batch || size === "lg" ? "eager" : "lazy"} fetchPriority={size === "lg" ? "high" : "auto"} decoding="async" draggable={false} onDragStart={(event) => event.preventDefault()} onContextMenu={(event) => event.preventDefault()} onError={() => { if (resolvedSrc !== src) setFailedOptimizedSrc(src ?? null); else setFailedSrc(src ?? null); }} className="pointer-events-none h-full w-full object-cover" /> : <User aria-label={name ?? "Player"} className={`${ICONS[size]} text-muted-foreground`} />}
+      {hasPhoto ? (
+        <img src={resolvedSrc ?? undefined} alt={name ?? ""} width={size === "lg" ? 96 : 56} height={size === "lg" ? 96 : 56} loading={batch || size === "lg" ? "eager" : "lazy"} fetchPriority={size === "lg" ? "high" : "auto"} decoding="async" draggable={false} onDragStart={(event) => event.preventDefault()} onContextMenu={(event) => event.preventDefault()} onError={() => { if (resolvedSrc !== src) setFailedOptimizedSrc(src ?? null); else setFailedSrc(src ?? null); }} className="pointer-events-none h-full w-full object-cover" />
+      ) : temporary ? (
+        <span className="flex h-full w-full items-center justify-center bg-warning/15 text-warning-foreground dark:text-warning">
+          <TemporaryPlayerIcon label={name ?? "Temporary player"} className={ICONS[size]} />
+        </span>
+      ) : (
+        <User aria-label={name ?? "Player"} className={`${ICONS[size]} text-muted-foreground`} />
+      )}
       </span>
     </div>
   );

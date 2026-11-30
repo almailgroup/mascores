@@ -10,10 +10,6 @@ export type TemporaryPlayerInfo = {
   position?: string | null;
 };
 
-/** Dashed border indicating a match-only temporary player without a full profile. */
-export const TEMP_AVATAR_BORDER = "border-2 border-dashed border-warning";
-export const TEMP_ROW_BORDER = "rounded-xl border border-dashed border-warning/70 px-2.5";
-
 export function TemporaryPlayerDialog({
   player,
   onClose,
@@ -31,7 +27,9 @@ export function TemporaryPlayerDialog({
             <PlayerAvatar
               src={player.photo_url}
               name={player.name}
-              className={`h-16 w-16 ${TEMP_AVATAR_BORDER}`}
+              size="md"
+              temporary
+              className="h-16 w-16"
             />
           )}
           <div className="space-y-1">
