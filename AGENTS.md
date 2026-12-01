@@ -58,7 +58,7 @@
 - Refresh connection timezone on focus, visibility return and reconnection; ignore stale responses and clear old overrides when location metadata is unavailable.
 - Event navigation uses the deduplicated participant list: one participant opens directly, multiple participants open the portrait chooser.
 - Possible-lineup status travels with share data into the canvas export so projected lineups are never labelled as confirmed.
-- Batch social-link AI only proposes existing squad IDs and exact supplied URLs; review and merge links without replacing unrelated networks.
+- Social-link AI proposes only existing squad IDs and exact supplied URLs; merge without replacing other networks.
 - AFC Champions League Two syncs through an admin-triggered preview/confirm server function using the free API-Football plan's yesterday–tomorrow window; it links events only to existing squad players and never creates or edits player profiles.
 - Youth historical imports use explicit senior-club identity maps plus age groups, audited source snapshots and idempotent season/round matching; unknown kickoff times stay date-only and updates mute then restore alerts.
 - Cup imports reuse existing clubs and retain the interrupted season; unresolved teams belong in knockout placeholders, never dummy club profiles, and stage-wide date windows stay in notes until individual fixture dates are confirmed.
@@ -75,4 +75,4 @@
 - Native saving shares an add-only PhotoLibrary contract; Android uses MediaStore without gallery reads.
 - Tab indices stay logical with explicit RTL; shared rows own content swipes while excluding edges and scrolling controls.
 - Club totals and fixtures share season normalization; grant uniqueness treats null targets equally and reconciliation compares scope/club tuples.
-- Group tables count only same-group, non-knockout games (SQL, live, form) to match official tables.
+- Group tables count only same-group, non-knockout games (SQL, live, form).
