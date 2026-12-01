@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { mergeRecords } from "@/lib/owner-records.functions";
 import { inputCls, btnPrimary, btnGhost } from "./ui";
 import { GitMerge, Sparkles, ArrowRight, X } from "lucide-react";
 
@@ -49,6 +51,7 @@ function RecordSearch({ kind, value, onPick, label }: { kind: Kind; value: Pick 
 /** Owner-only: combine duplicate players or teams, with automatically detected duplicate suggestions. */
 export function MergePanel() {
   const qc = useQueryClient();
+  const runMerge = useServerFn(mergeRecords);
   const [kind, setKind] = useState<Kind>("player");
   const [keep, setKeep] = useState<Pick | null>(null);
   const [drop, setDrop] = useState<Pick | null>(null);
@@ -72,12 +75,16 @@ export function MergePanel() {
     if (!keep || !drop) return;
     if (!window.confirm(`Merge "${drop.name}" into "${keep.name}"? Everything linked to "${drop.name}" moves to "${keep.name}". It can be restored from the Recycle bin.`)) return;
     setBusy(true); setMsg(null);
-    const { error } = await supabase.rpc("merge_records", { _kind: kind, _keep: keep.id, _drop: drop.id });
-    setBusy(false);
-    if (error) { setMsg(error.message); return; }
-    setMsg(`Merged "${drop.name}" into "${keep.name}".`);
-    setKeep(null); setDrop(null);
-    void qc.invalidateQueries();
+    try {
+      await runMerge({ data: { kind, keepId: keep.id, dropId: drop.id } });
+      setMsg(`Merged "${drop.name}" into "${keep.name}".`);
+      setKeep(null); setDrop(null);
+      void qc.invalidateQueries();
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Could not merge.");
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div>
@@ -158,6 +165,7 @@ function Profile({ kind, id, name }: { kind: Kind; id: string; name: string }) {
 }
 function SuggestionCard({ kind, s, onApprove }: { kind: Kind; s: Sug; onApprove: (keepId: string, keepName: string, dropId: string, dropName: string) => void }) {
   const qc = useQueryClient();
+  const runMerge = useServerFn(mergeRecords);
   const [hidden, setHidden] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -167,11 +175,15 @@ function SuggestionCard({ kind, s, onApprove }: { kind: Kind; s: Sug; onApprove:
   const doMerge = async (keepId: string, keepName: string, dropId: string, dropName: string) => {
     if (!window.confirm(`Merge "${dropName}" into "${keepName}"? It can be restored from the Recycle bin.`)) return;
     setBusy(true); setErr(null);
-    const { error } = await supabase.rpc("merge_records", { _kind: kind, _keep: keepId, _drop: dropId });
-    setBusy(false);
-    if (error) { setErr(error.message); return; }
-    setHidden(true);
-    void qc.invalidateQueries();
+    try {
+      await runMerge({ data: { kind, keepId, dropId } });
+      setHidden(true);
+      void qc.invalidateQueries();
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "Could not merge.");
+    } finally {
+      setBusy(false);
+    }
   };
   void onApprove;
   return (

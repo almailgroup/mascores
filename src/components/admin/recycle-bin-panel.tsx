@@ -2,13 +2,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { restoreDeletedBatch } from "@/lib/owner-records.functions";
 
 type Row = { id: number; batch_id: number; table_name: string; label: string | null; deleted_at: string; restored_at: string | null };
 
 /** Everything deleted from the app, grouped by the single action that removed it. */
 export function RecycleBinPanel() {
   const qc = useQueryClient();
+  const runRestore = useServerFn(restoreDeletedBatch);
   const [busy, setBusy] = useState<number | null>(null);
   const q = useQuery({
     queryKey: ["recycle-bin"],
@@ -26,11 +29,16 @@ export function RecycleBinPanel() {
 
   const restore = async (batch: number) => {
     setBusy(batch);
-    const { data, error } = await supabase.rpc("restore_deleted_batch", { _batch_id: batch });
-    setBusy(null);
-    if (error) return toast.error(`Could not restore: ${error.message}`);
-    toast.success(`Restored ${data} item${data === 1 ? "" : "s"}`);
-    qc.invalidateQueries();
+    try {
+      const { count } = await runRestore({ data: { batchId: batch } });
+      toast.success(`Restored ${count} item${count === 1 ? "" : "s"}`);
+      void qc.invalidateQueries();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not restore";
+      toast.error(`Could not restore: ${message}`);
+    } finally {
+      setBusy(null);
+    }
   };
 
   if (q.isLoading) return <Loader2 className="h-5 w-5 animate-spin" />;
