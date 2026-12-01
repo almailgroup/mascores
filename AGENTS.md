@@ -75,3 +75,4 @@
 - Native saving shares an add-only PhotoLibrary contract; Android uses MediaStore without gallery reads.
 - Tab indices stay logical with explicit RTL; shared rows own content swipes while excluding edges and scrolling controls.
 - Club totals and fixtures share season normalization; grant uniqueness treats null targets equally and reconciliation compares scope/club tuples.
+- Group standings count only group-stage games between same-group teams (recompute_standings, live table, form); qualifying and knockout ties stay out so cup groups match official tables.

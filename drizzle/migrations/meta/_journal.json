@@ -547,6 +547,13 @@
       "when": 1796115218044,
       "tag": "0077_restrict_restore_and_merge_to_service_role",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796130020224,
+      "tag": "0078_group_aware_standings",
+      "breakpoints": true
     }
   ]
 }

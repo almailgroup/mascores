@@ -11,4 +11,10 @@ describe("knockout group labels", () => {
   it("preserves groups for league rounds", () => {
     expect(isKnockoutRound("Round 1")).toBe(false);
   });
+  it("keeps qualifying-round games out of group tables", () => {
+    expect(isKnockoutRound("Qualification round 1")).toBe(true);
+  });
+  it("counts group-stage rounds in group tables", () => {
+    expect(isKnockoutRound("Group Stage - Round 2")).toBe(false);
+  });
 });

@@ -8,7 +8,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { ShareCardButton } from "@/components/share-image";
 import { drawStandingsCard } from "@/lib/share-cards";
 import { useNum, useTx } from "@/lib/auto-translate";
-import { compareGroupLabels } from "@/lib/group-order";
+import { compareGroupLabels, isKnockoutRound } from "@/lib/group-order";
 import { Button } from "@/components/ui/button";
 
 type Label = Database["public"]["Tables"]["standings_position_labels"]["Row"];
@@ -29,14 +29,16 @@ function grouped(rows: PublicStandingRow[]) {
 function useForm(rows: PublicStandingRow[], enabled: boolean) {
   const competitionId = rows[0]?.competition_id ?? null;
   const season = rows[0]?.season ?? null;
+  // Group tables only reflect group-stage games, so their form skips qualifying and knockout ties.
+  const groupStage = rows.some((r) => !!r.group_label);
   return useQuery({
     enabled: enabled && !!competitionId,
-    queryKey: ["standings-form", competitionId, season],
+    queryKey: ["standings-form", competitionId, season, groupStage],
     queryFn: async () => {
       if (!competitionId) return {};
       let query = supabase
         .from("matches")
-        .select("home_team_id,away_team_id,home_score,away_score,kickoff_at,status")
+        .select("home_team_id,away_team_id,home_score,away_score,kickoff_at,status,round")
         .eq("competition_id", competitionId)
         .in("status", ["ft", "aet", "pen", "awarded"])
         .order("kickoff_at", { ascending: false })
@@ -45,6 +47,7 @@ function useForm(rows: PublicStandingRow[], enabled: boolean) {
       const { data } = await query;
       const map = new Map<string, ("W" | "D" | "L")[]>();
       for (const match of data ?? []) {
+        if (groupStage && isKnockoutRound(match.round)) continue;
         const hs = match.home_score ?? 0;
         const as = match.away_score ?? 0;
         const add = (teamId: string | null, own: number, other: number) => {
@@ -74,7 +77,9 @@ function FormStrip({ results }: { results: ("W" | "D" | "L")[] }) {
   );
 }
 
-type LiveMatch = { home_team_id: string | null; away_team_id: string | null; home_score: number | null; away_score: number | null };
+type LiveMatch = { home_team_id: string | null; away_team_id: string | null; home_score: number | null; away_score: number | null; round?: string | null };
+
+const h0Grouped = (rows: PublicStandingRow[]) => rows.some((r) => !!r.group_label);
 
 /** Adds in-progress results to the table so points and positions move live; returns movement per team. */
 export function applyLiveResults(rows: PublicStandingRow[], live: LiveMatch[]) {
@@ -83,6 +88,7 @@ export function applyLiveResults(rows: PublicStandingRow[], live: LiveMatch[]) {
   const liveIds: string[] = [];
   const next = rows.map((r) => ({ ...r }));
   for (const m of live) {
+    if (h0Grouped(next) && isKnockoutRound(m.round)) continue;
     const h = next.find((r) => r.team_id === m.home_team_id);
     const a = next.find((r) => r.team_id === m.away_team_id && r.group_label === h?.group_label);
     if (!h || !a) continue;
@@ -119,7 +125,7 @@ export function StandingsTable({ rows: savedRows, labels, highlightTeamId, highl
     queryKey: ["standings-live", savedRows[0]?.competition_id, savedRows[0]?.season],
     refetchInterval: 30_000,
     queryFn: async () => {
-      let q = supabase.from("matches").select("home_team_id,away_team_id,home_score,away_score").eq("competition_id", savedRows[0].competition_id).in("status", ["live", "ht"]);
+      let q = supabase.from("matches").select("home_team_id,away_team_id,home_score,away_score,round").eq("competition_id", savedRows[0].competition_id).in("status", ["live", "ht"]);
       if (savedRows[0].season) q = q.eq("season", savedRows[0].season);
       return ((await q).data ?? []) as LiveMatch[];
     },
