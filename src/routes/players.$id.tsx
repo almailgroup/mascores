@@ -3,7 +3,7 @@ import { ShareCardButton } from "@/components/share-image";
 import { drawPlayerCard } from "@/lib/share-cards";
 import { TeamCrest } from "@/components/team-crest";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { PlayerNotificationButton } from "@/components/player-notification-button";
@@ -21,10 +21,19 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { SocialLinksSection } from "@/components/social-links";
 import { LinkedNews } from "@/components/linked-news";
 import { formatMoney, useCurrency } from "@/lib/currency";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { ArrowRight, CalendarClock } from "lucide-react";
 import { useTx } from "@/lib/auto-translate";
 import { useDates, useNum } from "@/lib/auto-translate";
 import { fetchPlayerNationalTeams, findNationalTeamByCountry } from "@/lib/national";
+import { isScheduledMove } from "@/lib/club-transfers";
+import {
+  computePlayerStats,
+  isGoalkeeperPosition,
+  playerMatchSeasons,
+  playerRecentForm,
+  type PlayerEventLite,
+  type PlayerLineupLite,
+} from "@/lib/player-stats";
 
 export const Route = createFileRoute("/players/$id")({
   loader: ({ params }) => (typeof window === "undefined" ? getSeoInfo({ data: { kind: "player", id: params.id } }) : null),
@@ -38,7 +47,13 @@ type Tab = "details" | "matches" | "media" | "news";
 
 type Comp = { id: string; slug: string; name: string; logo_url: string | null; country: string | null; country_code: string | null; sport: string | null };
 type PlayerMatch = Match & { home: Team | null; away: Team | null; competition: Comp | null };
-type PlayerMatchData = { rows: PlayerMatch[]; events: { match_id: string; type: string; player_id: string | null; assist_player_id: string | null }[]; ratings: Record<string, number>; benches: Record<string, boolean> };
+type PlayerMatchData = {
+  rows: PlayerMatch[];
+  events: PlayerEventLite[];
+  ratings: Record<string, number>;
+  benches: Record<string, boolean>;
+  lineups: Record<string, PlayerLineupLite>;
+};
 
 function age(dob: string | null | undefined) {
   if (!dob) return null;
@@ -57,6 +72,7 @@ function PlayerPage() {
   const { currency } = useCurrency();
   const { heightUnit } = useHeightUnit();
   const [tab, setTab] = useState<Tab>("details");
+  const [statsSeason, setStatsSeason] = useState<string | null>(null);
 
   const qc = useQueryClient();
   const followers = useQuery({ queryKey: ["player-followers", id], queryFn: async () => {
@@ -82,21 +98,34 @@ function PlayerPage() {
     queryFn: () => findNationalTeamByCountry(q.data?.nationality, q.data?.nationality_code),
   });
   const matches = useQuery({ enabled: !!q.data, queryKey: ["player-matches", id], queryFn: async () => {
-    const { data: lineups } = await supabase.from("match_lineups").select("match_id,is_starting").eq("player_id", id);
+    const { data: lineups } = await supabase.from("match_lineups").select("match_id,team_id,is_starting").eq("player_id", id);
     const ids = [...new Set((lineups ?? []).map((l) => l.match_id))];
-    if (!ids.length) return { rows: [], events: [], ratings: {} as Record<string, number>, benches: {} as Record<string, boolean> };
+    if (!ids.length) {
+      return {
+        rows: [],
+        events: [],
+        ratings: {} as Record<string, number>,
+        benches: {} as Record<string, boolean>,
+        lineups: {} as Record<string, PlayerLineupLite>,
+      };
+    }
     const [{ data }, { data: events }, { data: ratings }] = await Promise.all([
       supabase.from("matches")
         .select("*, home:home_team_id(id,name,logo_url), away:away_team_id(id,name,logo_url), competition:competition_id(id,slug,name,logo_url,country,country_code,sport)")
         .in("id", ids).order("kickoff_at", { ascending: false }),
-      supabase.from("match_events").select("match_id,type,player_id,assist_player_id").in("match_id", ids),
+      supabase.from("match_events").select("match_id,type,minute,player_id,assist_player_id,sub_out_player_id").in("match_id", ids),
       supabase.from("player_ratings").select("match_id,rating").eq("player_id", id).in("match_id", ids),
     ]);
+    const lineupMap: Record<string, PlayerLineupLite> = {};
+    for (const l of lineups ?? []) {
+      if (l.match_id) lineupMap[l.match_id] = { match_id: l.match_id, team_id: l.team_id ?? null, is_starting: Boolean(l.is_starting) };
+    }
     return {
       rows: (data ?? []) as unknown as PlayerMatch[],
-      events: (events ?? []).filter((e) => e.player_id === id || e.assist_player_id === id) as { match_id: string; type: string; player_id: string | null; assist_player_id: string | null }[],
+      events: (events ?? []).filter((e) => e.player_id === id || e.assist_player_id === id || e.sub_out_player_id === id) as PlayerEventLite[],
       ratings: Object.fromEntries((ratings ?? []).filter((r) => r.match_id).map((r) => [r.match_id as string, Number(r.rating)])) as Record<string, number>,
       benches: Object.fromEntries((lineups ?? []).filter((l) => l.match_id && l.is_starting === false).map((l) => [l.match_id as string, true])) as Record<string, boolean>,
+      lineups: lineupMap,
     };
   }});
   const transferClubs = useQuery({
@@ -111,11 +140,41 @@ function PlayerPage() {
   });
 
   const headerAccent = useLogoAccent(q.data?.team?.logo_url);
+  const matchRows = matches.data?.rows ?? [];
+  const matchSeasons = useMemo(() => playerMatchSeasons(matchRows), [matchRows]);
+  const seasonOptions = useMemo(() => (matchSeasons.length > 1 ? ["all", ...matchSeasons] : matchSeasons), [matchSeasons]);
+  const activeStatsSeason = statsSeason && seasonOptions.includes(statsSeason) ? statsSeason : (matchSeasons[0] ?? "all");
+  const seasonStats = useMemo(
+    () => computePlayerStats({
+      playerId: id,
+      matches: matchRows,
+      lineups: matches.data?.lineups ?? {},
+      events: matches.data?.events ?? [],
+      ratings: matches.data?.ratings ?? {},
+      seasonFilter: activeStatsSeason,
+      fallbackTeamId: q.data?.team_id ?? null,
+    }),
+    [id, matchRows, matches.data, activeStatsSeason, q.data?.team_id],
+  );
+  const recentForm = useMemo(
+    () => playerRecentForm({
+      playerId: id,
+      matches: matchRows,
+      lineups: matches.data?.lineups ?? {},
+      events: matches.data?.events ?? [],
+      ratings: matches.data?.ratings ?? {},
+      fallbackTeamId: q.data?.team_id ?? null,
+      limit: 6,
+    }),
+    [id, matchRows, matches.data, q.data?.team_id],
+  );
+
   if (q.isLoading) return <AppShell><LoadingSkeleton /></AppShell>;
   if (!q.data) return <AppShell><EmptyState title={tx("Player not found")} /></AppShell>;
   const p = q.data;
   const nat = p.nationality_code ?? p.nationality;
   const followerCount = followers.data ?? 0;
+  const isGk = isGoalkeeperPosition(p.position);
 
   return (
     <AppShell>
@@ -181,7 +240,90 @@ function PlayerPage() {
 
       <div data-tab-panels>
       {tab === "details" && (
-        <>
+        <div className="space-y-5">
+          {seasonStats.appearances > 0 && (
+            <section className="overflow-hidden rounded-2xl border border-border bg-card p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{tx("Season stats")}</h2>
+                {seasonOptions.length > 0 && (
+                  <SeasonMenu
+                    seasons={seasonOptions}
+                    value={activeStatsSeason}
+                    onChange={setStatsSeason}
+                    formatValue={(v) => (v === "all" ? (tx("All seasons") ?? "All seasons") : v)}
+                  />
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                <MetricCard
+                  label={tx("Matches")}
+                  value={num(String(seasonStats.appearances))}
+                  sub={`${num(String(seasonStats.starts))} ${tx("Started")}`}
+                />
+                {isGk ? (
+                  <MetricCard label={tx("Clean sheets")} value={num(String(seasonStats.cleanSheets))} accent />
+                ) : (
+                  <MetricCard label={tx("Goals")} value={num(String(seasonStats.goals))} accent />
+                )}
+                <MetricCard label={tx("Assists")} value={num(String(seasonStats.assists))} />
+                <MetricCard label={tx("Minutes")} value={`${num(String(seasonStats.minutes))}'`} />
+                <div className="col-span-2 flex flex-col items-center justify-center rounded-xl border border-border/80 bg-background/70 px-3 py-2.5 text-center sm:col-span-1">
+                  <div className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">{tx("Avg rating")}</div>
+                  <div className="mt-1">
+                    {seasonStats.averageRating != null ? (
+                      <span className={`inline-block rounded-lg px-2.5 py-0.5 text-sm font-black tabular-nums ${ratingClass(seasonStats.averageRating)}`}>
+                        {num(seasonStats.averageRating.toFixed(2))}
+                      </span>
+                    ) : (
+                      <span className="text-base font-black text-muted-foreground">—</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {recentForm.length > 0 && (
+            <section className="overflow-hidden rounded-2xl border border-border bg-card p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{tx("Recent form & ratings")}</h2>
+                <button type="button" onClick={() => setTab("matches")} className="text-xs font-semibold text-primary hover:underline">
+                  {tx("All matches")}
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {recentForm.map((item) => (
+                  <Link
+                    key={item.match.id}
+                    to="/matches/$id"
+                    params={{ id: item.match.id }}
+                    className="flex flex-col items-center gap-1.5 rounded-xl border border-border/80 bg-background/70 px-2 py-2.5 text-center transition-colors hover:border-primary/50 hover:bg-accent/35"
+                  >
+                    <TeamCrest name={item.opponent?.name} logo={item.opponent?.logo_url} className="h-7 w-7" />
+                    <span className="w-full truncate text-[0.65rem] font-semibold text-muted-foreground">
+                      {tx(item.opponent?.name) ?? "—"}
+                    </span>
+                    {item.rating != null ? (
+                      <span className={`min-w-[2.4rem] rounded-md px-1.5 py-0.5 text-xs font-black tabular-nums ${ratingClass(item.rating)}`}>
+                        {num(item.rating.toFixed(1))}
+                      </span>
+                    ) : (
+                      <span className="rounded-md bg-muted px-2 py-0.5 text-[0.65rem] font-bold text-muted-foreground">
+                        {item.outcome ?? "—"}
+                      </span>
+                    )}
+                    {(item.goals > 0 || item.assists > 0) && (
+                      <span className="flex items-center gap-1 text-[0.6rem] font-bold text-foreground">
+                        {item.goals > 0 && <span className="inline-flex items-center gap-0.5"><EventIcon type="goal" className="h-3 w-3" />{item.goals > 1 ? num(String(item.goals)) : ""}</span>}
+                        {item.assists > 0 && <span className="inline-flex items-center gap-0.5"><EventIcon type="assist" className="h-3 w-3" />{item.assists > 1 ? num(String(item.assists)) : ""}</span>}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           <div className="grid grid-cols-3 gap-y-4 rounded-2xl border border-border bg-card px-2 py-4 text-center">
              {countryTeam.data ? (
                <Link to="/teams/$id" params={{ id: countryTeam.data.id }} className="block transition hover:opacity-80">
@@ -197,35 +339,67 @@ function PlayerPage() {
              <Stat label={tx("Shirt number")} value={p.shirt_number != null ? num(String(p.shirt_number)) : "—"} />
           </div>
 
-           <h2 className="mb-2 mt-6 text-xs font-bold uppercase text-muted-foreground">{tx("Transfer history")}</h2>
-          {transfers.data && transfers.data.length > 0 ? (
-            <div className="overflow-hidden rounded-2xl border border-border bg-card">
-              {transfers.data.map((r) => {
-                const from = transferClubs.data?.find((team) => team.name === r.from_club);
-                const to = transferClubs.data?.find((team) => team.name === r.to_club);
-                 const loanish = /loan/i.test(r.transfer_type ?? "");
-                 const price = r.fee ? tx(r.fee) : loanish ? "-" : tx("Free");
-                 const row = <>
-                   <TeamCrest name={to?.name ?? r.to_club} logo={to?.logo_url ?? r.to_club_logo_url ?? null} className="h-10 w-10 shrink-0" />
-                   <div className="min-w-0 flex-1">
-                     <div className="truncate text-sm font-semibold">{tx(r.to_club) ?? tx("Free agent")}</div>
-                     <div className="mt-0.5 text-xs text-muted-foreground">{r.moved_on ? num(dates.date(r.moved_on)) : r.season ? num(r.season) : ""}</div>
-                   </div>
-                   <div className="min-w-0 shrink-0 text-end">
-                     <div className={`text-sm font-semibold ${price === "-" ? "text-muted-foreground" : "text-success"}`}>{price}</div>
-                     <div className="mt-0.5 max-w-[9rem] truncate text-xs text-muted-foreground">{r.transfer_type && !/^(transfer|permanent)$/i.test(r.transfer_type) ? <span className="text-success">{tx(r.transfer_type)}</span> : r.from_club ? `${tx("from")}: ${tx(r.from_club)}` : ""}</div>
-                   </div>
-                 </>;
-                 const cls = "flex items-center gap-3 border-b border-border px-3 py-3 last:border-b-0";
-                 return to && !to.is_temporary
-                   ? <Link key={r.id} to="/teams/$id" params={{ id: to.id }} className={`${cls} transition hover:bg-accent`}>{row}</Link>
-                   : <div key={r.id} className={cls}>{row}</div>;
-              })}
-            </div>
-          ) : <EmptyState title={tx("No transfers recorded")} />}
+          <section>
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">{tx("Career & transfer timeline")}</h2>
+            {transfers.data && transfers.data.length > 0 ? (
+              <div className="relative space-y-3 ps-5">
+                <span aria-hidden="true" className="absolute bottom-4 start-[7px] top-4 w-0.5 rounded-full bg-border" />
+                {transfers.data.map((r, idx) => {
+                  const from = transferClubs.data?.find((team) => team.name === r.from_club);
+                  const to = transferClubs.data?.find((team) => team.name === r.to_club);
+                  const loanish = /loan/i.test(r.transfer_type ?? "");
+                  const deal = r.transfer_type ?? "Transfer";
+                  const scheduled = isScheduledMove(r.moved_on);
+                  const dateText = r.moved_on ? num(dates.date(r.moved_on, { day: "numeric", month: "short", year: "numeric" })) : r.season ? num(r.season) : "";
+                  const nodeTone = idx === 0 ? "bg-primary ring-4 ring-primary/15" : loanish ? "bg-warning" : "bg-muted-foreground/50";
+                  const inner = (
+                    <div className="flex items-center gap-3 p-3.5">
+                      <TeamCrest name={to?.name ?? r.to_club} logo={to?.logo_url ?? r.to_club_logo_url ?? null} className="h-10 w-10 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-sm font-bold text-foreground">{tx(r.to_club) ?? tr("player.freeAgent")}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider ${loanish ? "bg-warning/15 text-warning-foreground dark:text-warning" : "bg-primary/12 text-primary"}`}>
+                            {tx(deal)}
+                          </span>
+                        </div>
+                        {r.from_club && (
+                          <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span>{tx("From")}</span>
+                            <TeamCrest name={from?.name ?? r.from_club} logo={from?.logo_url ?? r.from_club_logo_url ?? null} className="h-4 w-4 shrink-0" rounded="rounded" />
+                            <span className="truncate font-medium text-foreground/80">{tx(r.from_club)}</span>
+                            <ArrowRight className="h-3 w-3 shrink-0 text-primary rtl:rotate-180" />
+                          </div>
+                        )}
+                        {dateText && (
+                          <div className="mt-1 inline-flex items-center gap-1 text-[0.68rem] tabular-nums text-muted-foreground">
+                            {scheduled && <CalendarClock className="h-3 w-3 text-warning-foreground dark:text-warning" />}
+                            <span>{scheduled ? `${tx("Scheduled")} · ${dateText}` : dateText}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="shrink-0 text-end">
+                        <div className="text-xs font-bold tabular-nums text-foreground">
+                          {r.fee ? tx(r.fee) : loanish ? tx("Loan") : tx("Free")}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                  const cls = "block overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/40 hover:bg-accent/35";
+                  return (
+                    <div key={r.id} className="relative">
+                      <span aria-hidden="true" className={`absolute -start-[17px] top-5 h-2.5 w-2.5 rounded-full ${nodeTone}`} />
+                      {to && !to.is_temporary
+                        ? <Link to="/teams/$id" params={{ id: to.id }} className={cls}>{inner}</Link>
+                        : <div className={cls}>{inner}</div>}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : <EmptyState title={tx("No transfers recorded")} />}
+          </section>
 
-          <div className="mt-6"><SocialLinksSection value={p.social_links} /></div>
-        </>
+          <div><SocialLinksSection value={p.social_links} /></div>
+        </div>
       )}
 
       {tab === "matches" && (
@@ -251,6 +425,16 @@ function Stat({ label, value, icon }: { label: string; value: string; icon?: Rea
      <div className="min-w-0 px-1">
        <div className="truncate text-[0.6rem] font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
        <div className="mt-0.5 flex items-center justify-center gap-1.5 truncate text-sm font-medium">{icon}{value}</div>
+    </div>
+  );
+}
+
+function MetricCard({ label, value, sub, accent = false }: { label: string; value: string; sub?: string; accent?: boolean }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-border/80 bg-background/70 px-3 py-2.5 text-center">
+      <div className="truncate text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className={`mt-0.5 text-lg font-black leading-tight tabular-nums ${accent ? "text-primary" : "text-foreground"}`}>{value}</div>
+      {sub && <div className="mt-0.5 truncate text-[0.62rem] text-muted-foreground">{sub}</div>}
     </div>
   );
 }

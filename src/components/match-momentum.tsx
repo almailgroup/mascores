@@ -1,7 +1,7 @@
 import { type Team } from "@/lib/db";
 import { EventIcon } from "@/components/event-icon";
 import { TeamCrest } from "@/components/team-crest";
-import { useTx } from "@/lib/auto-translate";
+import { useNum, useTx } from "@/lib/auto-translate";
 
 export type MomentumEvent = { minute: number | null; type: string; team_id: string | null };
 
@@ -35,10 +35,12 @@ function deriveMomentum(events: MomentumEvent[], total: number, homeId?: string,
 }
 
 /** Match momentum: brand blue for home, green for away, theme-aware half-time line. */
+/** Match momentum with pressure share and half-by-half phase indicators. */
 export function MatchMomentum({
   home, away, minutes = 90, events = [],
 }: { matchId: string; home: Team | null; away: Team | null; minutes?: number; events?: MomentumEvent[] }) {
   const tx = useTx();
+  const num = useNum();
   const total = Math.max(minutes, 90, ...events.map((e) => e.minute ?? 0));
   const list = deriveMomentum(events, total, home?.id, away?.id);
   if (list.every((item) => item.value === 0)) return null;
@@ -50,8 +52,35 @@ export function MatchMomentum({
     const w = [list[i - 1]?.value ?? 0, list[i].value * 2, list[i + 1]?.value ?? 0];
     return (w[0] + w[1] + w[2]) / 4 / peak;
   });
+
+  // Compute overall and per-half pressure shares.
+  let homeTotal = 0;
+  let awayTotal = 0;
+  let h1Home = 0;
+  let h1Away = 0;
+  let h2Home = 0;
+  let h2Away = 0;
+  for (const item of list) {
+    if (item.value > 0) {
+      homeTotal += item.value;
+      if (item.minute <= 45) h1Home += item.value;
+      else h2Home += item.value;
+    } else if (item.value < 0) {
+      awayTotal += -item.value;
+      if (item.minute <= 45) h1Away += -item.value;
+      else h2Away += -item.value;
+    }
+  }
+  const sumAll = Math.max(1, homeTotal + awayTotal);
+  const homeShare = Math.round((homeTotal / sumAll) * 100);
+  const awayShare = 100 - homeShare;
+  const phaseWinner = (h: number, a: number) => (h === 0 && a === 0 ? null : h >= a ? "home" : "away");
+  const firstHalfLead = phaseWinner(h1Home, h1Away);
+  const secondHalfLead = phaseWinner(h2Home, h2Away);
+
   const W = 300, H = 120, mid = H / 2;
   const x = (i: number) => ((i + 0.5) / total) * W;
+  const barW = Math.max(1.5, W / total - 0.8);
 
 
   // Stack icons that would overlap (closer than ~5% of the width) into extra rows.
@@ -78,7 +107,43 @@ export function MatchMomentum({
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4">
-      <h3 className="mb-3 text-center text-sm font-bold uppercase tracking-wide">{tx("Match momentum")}</h3>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{tx("Match momentum")}</h3>
+        <div className="flex items-center gap-2 text-[0.65rem] font-semibold text-muted-foreground">
+          {firstHalfLead && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
+              <span>{tx("1st half")}</span>
+              <span className={`h-2 w-2 rounded-full ${firstHalfLead === "home" ? "bg-primary" : "bg-foreground/70"}`} />
+            </span>
+          )}
+          {secondHalfLead && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
+              <span>{tx("2nd half")}</span>
+              <span className={`h-2 w-2 rounded-full ${secondHalfLead === "home" ? "bg-primary" : "bg-foreground/70"}`} />
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="mb-3 space-y-1.5">
+        <div className="flex items-center justify-between gap-2 text-xs font-bold">
+          <span className="flex min-w-0 items-center gap-1.5 text-primary">
+            <TeamCrest name={home?.name} logo={home?.logo_url} className="h-4 w-4 shrink-0" />
+            <span className="truncate">{tx(home?.name)}</span>
+            <span className="tabular-nums">{num(String(homeShare))}%</span>
+          </span>
+          <span className="flex min-w-0 items-center gap-1.5 text-foreground/80">
+            <span className="tabular-nums">{num(String(awayShare))}%</span>
+            <span className="truncate">{tx(away?.name)}</span>
+            <TeamCrest name={away?.name} logo={away?.logo_url} className="h-4 w-4 shrink-0" />
+          </span>
+        </div>
+        <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="h-full bg-primary transition-all duration-300" style={{ width: `${homeShare}%` }} />
+          <div className="h-full bg-foreground/65 transition-all duration-300" style={{ width: `${awayShare}%` }} />
+        </div>
+      </div>
+
       <div className="flex items-stretch gap-2">
         <div className="flex w-7 shrink-0 flex-col justify-between">
           <TeamCrest name={home?.name} logo={home?.logo_url} className="h-6 w-6" />
@@ -86,15 +151,32 @@ export function MatchMomentum({
         </div>
         <div className="min-w-0 flex-1">
           {lane("home")}
-          <div className="relative my-1 h-32 overflow-hidden rounded-lg bg-muted/40">
+          <div className="relative my-1 h-36 overflow-hidden rounded-xl border border-border/70 bg-muted/35">
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-              {vals.map((value, i) => value !== 0 && (
-                <line key={i} x1={x(i)} x2={x(i)} y1={mid} y2={mid - value * (mid - 4)} className={value > 0 ? "stroke-primary" : "stroke-success"} strokeWidth={1.6} />
-              ))}
+              <rect x="0" y="0" width={W} height={mid} className="fill-primary/5" />
+              <rect x="0" y={mid} width={W} height={mid} className="fill-foreground/[0.03]" />
+              {vals.map((value, i) => {
+                if (value === 0) return null;
+                const h = Math.max(2, Math.abs(value) * (mid - 6));
+                const y = value > 0 ? mid - h : mid;
+                return (
+                  <rect
+                    key={i}
+                    x={x(i) - barW / 2}
+                    y={y}
+                    width={barW}
+                    height={h}
+                    rx={0.8}
+                    className={value > 0 ? "fill-primary" : "fill-foreground/70"}
+                  />
+                );
+              })}
               <line x1="0" x2={W} y1={mid} y2={mid} className="stroke-border" strokeWidth="1" vectorEffect="non-scaling-stroke" />
               <line x1={(45 / total) * W} x2={(45 / total) * W} y1="0" y2={H} className="stroke-muted-foreground" strokeDasharray="3 3" strokeWidth="1" vectorEffect="non-scaling-stroke" />
             </svg>
-            <span className="absolute bottom-0.5 text-[0.55rem] font-semibold text-muted-foreground" style={{ left: `calc(${(45 / total) * 100}% + 3px)` }}>HT</span>
+            <span className="absolute bottom-1 left-1.5 text-[0.55rem] font-semibold tabular-nums text-muted-foreground">0&apos;</span>
+            <span className="absolute bottom-1 text-[0.55rem] font-bold text-muted-foreground" style={{ left: `calc(${(45 / total) * 100}% + 4px)` }}>HT</span>
+            <span className="absolute bottom-1 right-1.5 text-[0.55rem] font-semibold tabular-nums text-muted-foreground">{num(String(total))}&apos;</span>
           </div>
           {lane("away")}
         </div>

@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabs } from "@/components/app-shell";
 import { supabase, STATUS_LABELS, roundLabel, matchClockSeconds, formatClock, formatLiveClock, eventLabel, ratingClass, formatRating, type Match, type Team, type MatchEvent, type Lineup, type Player, type StandingRow } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
-import { ChevronRight, MessageCircle, PlayCircle, Radio } from "lucide-react";
+import { ChevronRight, LayoutGrid, List, MessageCircle, PlayCircle, Radio } from "lucide-react";
 import { useTx, useNum, useDates } from "@/lib/auto-translate";
 import { useI18n } from "@/lib/i18n";
 import { MatchVoice } from "@/components/match-voice";
@@ -114,6 +114,8 @@ function MatchPage() {
   const [selectedEvent, setSelectedEvent] = useState<(MatchEvent & { player: Player | null; sub_out: { id: string; name: string; photo_url?: string | null; is_temporary?: boolean } | null; assister?: { id: string; name: string; photo_url: string | null; is_temporary?: boolean } | null }) | null>(null);
   const [tempPlayer, setTempPlayer] = useState<TemporaryPlayerInfo | null>(null);
   const [lineupSide, setLineupSide] = useState<"home" | "away">("home");
+  const [lineupView, setLineupView] = useState<"pitch" | "list">("pitch");
+  const [timelineFilter, setTimelineFilter] = useState<"all" | "key">("all");
   useRealtime(["matches", "match_events", "match_lineups", "player_ratings", "match_stats", "match_chat_messages", "media_items", "standings_rows"]);
   const m = useQuery({
     queryKey: ["match", id],
@@ -395,39 +397,121 @@ function MatchPage() {
           })() : null}
       </div>}
       {tab === "details" && <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
-        {hasStarted && !match.result_only && <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="border-b border-border bg-muted/40 px-4 py-2.5 text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{tx("Timeline")}</div>
-          {events.data && events.data.length > 0 ? (
-            <ul className="divide-y divide-border">
-              {timelineWithBreaks(events.data, match.status, match.home_team_id).slice().reverse().map((entry) => entry.kind === "divider" ? (
-                <li key={entry.key} className="flex items-center justify-center gap-2 bg-muted/40 px-4 py-1.5 text-[0.6rem] font-bold uppercase tracking-widest text-muted-foreground">
-                  {tx(entry.label)}{entry.score ? <span className="tabular-nums">{num(entry.score)}</span> : null}
-                </li>
-              ) : (
-                <li key={entry.event.id} className="min-w-0"><Button variant="ghost" onClick={() => { const choices=eventPlayers(entry.event); const only=choices[0]; if(choices.length===1 && only){ if(only.player.is_temporary)setTempPlayer(only.player); else void navigate({to:"/players/$id",params:{id:only.player.id}}); } else if(choices.length>1)setSelectedEvent(entry.event); }} className={`relative flex h-auto w-full min-w-0 items-center justify-start gap-2.5 whitespace-normal rounded-none px-3 py-2 ${entry.event.player ? "active:bg-muted/60 hover:bg-muted/40" : ""} ${entry.side === "away" ? "flex-row-reverse text-end" : "text-start"}`}>
-                  <span className="w-11 shrink-0 whitespace-nowrap font-mono text-[0.7rem] text-muted-foreground">{match.events_ordered ? ordinal(eventOrder.get(entry.event.id) ?? 1) : <>{entry.event.minute != null ? num(entry.event.minute) : "-"}{entry.event.extra ? `+${num(entry.event.extra)}` : ""}'</>}</span>
-                  <EventIcon type={entry.event.type} />
-                  <span className="min-w-0 flex-1">
-                    {entry.event.player ? (
-                      <span className="block min-w-0">
-                        <span className="block truncate text-sm font-semibold">{tx(displayShortName(entry.event.player.short_name, entry.event.player.name))}</span>
-                        {(() => { const other = (entry.event.assister ?? entry.event.sub_out) as { name: string; short_name?: string | null } | null | undefined; return other ? <span className="block truncate text-xs text-muted-foreground">{tx(displayShortName(other.short_name, other.name))}</span> : null; })()}
-                      </span>
-                    ) : entry.event.description ? (
-                      <>
-                        <span className="block truncate text-sm font-semibold">{entry.event.description}</span>
-                      </>
-                    ) : (
-                      <span className="block truncate text-sm font-semibold">
-                        {tx(eventLabel(entry.event.type))}
-                      </span>
-                    )}
-                  </span>
-                </Button></li>
-              ))}
-            </ul>
-          ) : <div className="px-4 py-6 text-center text-sm text-muted-foreground">{tx("No events yet.")}</div>}
-        </div>}
+        {hasStarted && !match.result_only && (() => {
+          const isKeyType = (type: string) =>
+            ["goal", "penalty_goal", "own_goal", "penalty_miss", "missed_penalty", "red", "red_card", "second_yellow", "var", "penalty_review"].includes(type);
+          const isGoalType = (type: string) => ["goal", "penalty_goal", "own_goal"].includes(type);
+          const isRedType = (type: string) => ["red", "red_card", "second_yellow", "penalty_miss", "missed_penalty"].includes(type);
+          const isSubType = (type: string) => /sub/i.test(type);
+          const allEvents = events.data ?? [];
+          const keyEvents = allEvents.filter((e) => isKeyType(e.type));
+          const canFilter = keyEvents.length > 0 && keyEvents.length < allEvents.length;
+          const activeEvents = timelineFilter === "key" && canFilter ? keyEvents : allEvents;
+          return (
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
+              <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2">
+                <span className="text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{tx("Timeline")}</span>
+                {canFilter && (
+                  <div className="inline-flex gap-0.5 rounded-lg bg-background/80 p-0.5 text-[0.65rem]">
+                    <button
+                      type="button"
+                      onClick={() => setTimelineFilter("all")}
+                      className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${timelineFilter === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    >
+                      {tx("All")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTimelineFilter("key")}
+                      className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${timelineFilter === "key" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    >
+                      {tx("Key moments")}
+                    </button>
+                  </div>
+                )}
+              </div>
+              {activeEvents.length > 0 ? (
+                <ul className="divide-y divide-border">
+                  {timelineWithBreaks(activeEvents, match.status, match.home_team_id).slice().reverse().map((entry) => entry.kind === "divider" ? (
+                    <li key={entry.key} className="flex items-center justify-center gap-2 bg-muted/40 px-4 py-1.5 text-[0.6rem] font-bold uppercase tracking-widest text-muted-foreground">
+                      {tx(entry.label)}{entry.score ? <span className="tabular-nums">{num(entry.score)}</span> : null}
+                    </li>
+                  ) : (() => {
+                    const keyMoment = isKeyType(entry.event.type);
+                    const goalMoment = isGoalType(entry.event.type);
+                    const redMoment = isRedType(entry.event.type);
+                    const subMoment = isSubType(entry.event.type);
+                    const toneSurface = goalMoment
+                      ? "bg-primary/[0.05]"
+                      : redMoment
+                        ? "bg-destructive/[0.05]"
+                        : keyMoment
+                          ? "bg-warning/[0.07]"
+                          : "";
+                    const accentRail = goalMoment
+                      ? "bg-primary"
+                      : redMoment
+                        ? "bg-destructive"
+                        : keyMoment
+                          ? "bg-warning"
+                          : "";
+                    return (
+                      <li key={entry.event.id} className={`relative min-w-0 ${toneSurface}`}>
+                        {accentRail && (
+                          <span
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-y-0 w-[3px] ${accentRail} ${entry.side === "away" ? "end-0" : "start-0"}`}
+                          />
+                        )}
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            const choices = eventPlayers(entry.event);
+                            const only = choices[0];
+                            if (choices.length === 1 && only) {
+                              if (only.player.is_temporary) setTempPlayer(only.player);
+                              else void navigate({ to: "/players/$id", params: { id: only.player.id } });
+                            } else if (choices.length > 1) setSelectedEvent(entry.event);
+                          }}
+                          className={`relative flex h-auto w-full min-w-0 items-center justify-start gap-2.5 whitespace-normal rounded-none px-3.5 ${subMoment ? "py-1.5 opacity-90" : keyMoment ? "py-3" : "py-2"} ${entry.event.player ? "active:bg-muted/60 hover:bg-muted/40" : ""} ${entry.side === "away" ? "flex-row-reverse text-end" : "text-start"}`}
+                        >
+                          <span className={`w-11 shrink-0 whitespace-nowrap font-mono tabular-nums ${keyMoment ? "text-xs font-bold text-foreground" : "text-[0.7rem] text-muted-foreground"}`}>
+                            {match.events_ordered ? ordinal(eventOrder.get(entry.event.id) ?? 1) : <>{entry.event.minute != null ? num(entry.event.minute) : "-"}{entry.event.extra ? `+${num(entry.event.extra)}` : ""}&apos;</>}
+                          </span>
+                          <EventIcon type={entry.event.type} />
+                          <span className="min-w-0 flex-1">
+                            {entry.event.player ? (
+                              <span className="block min-w-0">
+                                <span className={`flex items-center gap-1.5 ${entry.side === "away" ? "justify-end" : ""}`}>
+                                  <span className={`truncate ${subMoment ? "text-xs font-semibold" : keyMoment ? "text-sm font-bold" : "text-sm font-semibold"}`}>
+                                    {tx(displayShortName(entry.event.player.short_name, entry.event.player.name))}
+                                  </span>
+                                  {keyMoment && (
+                                    <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-wider ${goalMoment ? "bg-primary/15 text-primary" : redMoment ? "bg-destructive/15 text-destructive" : "bg-warning/20 text-warning-foreground dark:text-warning"}`}>
+                                      {tx(eventLabel(entry.event.type))}
+                                    </span>
+                                  )}
+                                </span>
+                                {(() => {
+                                  const other = (entry.event.assister ?? entry.event.sub_out) as { name: string; short_name?: string | null } | null | undefined;
+                                  return other ? <span className="block truncate text-xs text-muted-foreground">{tx(displayShortName(other.short_name, other.name))}</span> : null;
+                                })()}
+                              </span>
+                            ) : entry.event.description ? (
+                              <span className="block truncate text-sm font-semibold">{entry.event.description}</span>
+                            ) : (
+                              <span className="block truncate text-sm font-semibold">{tx(eventLabel(entry.event.type))}</span>
+                            )}
+                          </span>
+                        </Button>
+                      </li>
+                    );
+                  })())}
+                </ul>
+              ) : <div className="px-4 py-6 text-center text-sm text-muted-foreground">{tx("No events yet.")}</div>}
+            </div>
+          );
+        })()}
 
         <div className="space-y-4">
           {match.status === "scheduled" && <MatchPrediction matchId={id} homeLogo={match.home?.logo_url} awayLogo={match.away?.logo_url} fallback={prediction.data ?? null} />}
@@ -503,6 +587,7 @@ function MatchPage() {
           .map((e) => [e.player_id as string, e]));
         const activeFormation = (isPossible && team?.id ? possible.data?.formations[team.id] : formation) ?? "4-3-3";
         const showPitch = starters.length > 0;
+        const renderPitch = showPitch && lineupView === "pitch";
         const marksFor = (playerId: string) => (events.data ?? [])
           .map((e) => {
             if (e.player_id === playerId || e.player?.id === playerId) return e.type;
@@ -553,9 +638,29 @@ function MatchPage() {
         };
         return (
           <div key={side}>
-            {showPitch && <div className="mb-3 flex items-center justify-between gap-2">
+            {showPitch && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <MatchShare data={lineupShare} mode="lineups" />
-              <span className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <div data-no-gesture className="inline-flex rounded-lg border border-border bg-muted/60 p-0.5 text-[0.68rem]">
+                  <button
+                    type="button"
+                    onClick={() => setLineupView("pitch")}
+                    aria-pressed={lineupView === "pitch"}
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-colors ${lineupView === "pitch" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <span>{tx("Pitch")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLineupView("list")}
+                    aria-pressed={lineupView === "list"}
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-colors ${lineupView === "list" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    <List className="h-3.5 w-3.5" />
+                    <span>{tx("List")}</span>
+                  </button>
+                </div>
                 {(() => {
                   // Average rating of the rated starters, shown beside the formation like the reference apps.
                   const rated = starters.map((s) => ratings.data?.find((r) => r.player_id === s.player_id)?.rating).filter((r): r is number => r != null);
@@ -563,9 +668,9 @@ function MatchPage() {
                   return avg != null && <span className={`rounded px-2 py-0.5 text-[0.65rem] font-black ${ratingClass(avg)}`} title={tx("Team average rating")}>{num(formatRating(avg))}</span>;
                 })()}
                 <span className="rounded bg-muted px-2 py-0.5 text-[0.65rem] font-semibold">{num(activeFormation)}</span>
-              </span>
+              </div>
             </div>}
-            {showPitch && (
+            {renderPitch && (
               // Turf and markings live on a clipped layer so player cards (and the
               // goalkeeper's rating on the bottom row) are never cut off.
               <div className="relative mx-auto mb-4 aspect-[7/10] w-full max-w-lg px-2 pb-10 pt-6" data-lineup-pitch>
@@ -629,9 +734,9 @@ function MatchPage() {
               </div>
             )}
             {(() => {
-              const list = showPitch ? bench : rows;
-              const startersList = showPitch ? [] : list.filter((r) => r.is_starting);
-              const benchList = showPitch ? bench : list.filter((r) => !r.is_starting);
+              const list = renderPitch ? bench : rows;
+              const startersList = renderPitch ? [] : list.filter((r) => r.is_starting);
+              const benchList = renderPitch ? bench : list.filter((r) => !r.is_starting);
               const row = (lu: (typeof rows)[number]) => {
                  const rating = ratings.data?.find((item) => item.player_id === lu.player_id)?.rating;
                 const marks = marksFor(lu.player_id);
@@ -643,7 +748,11 @@ function MatchPage() {
                     <span className="min-w-0 flex-1 truncate text-start text-sm font-semibold">{tx(displayShortName(lu.player?.short_name, lu.player?.name))}</span>
                     {marks.length > 0 && <span className="flex shrink-0 items-center gap-1">{marks.filter((t) => hasEventArt(t)).slice(0, 4).map((t, k) => <EventArt key={k} type={t} className="h-4 w-4" />)}</span>}
                     {rating != null && <span className={`shrink-0 rounded px-2 py-1 text-xs font-black ${ratingClass(Number(rating))}`}>{num(formatRating(rating))}</span>}
-                    {lu.is_starting && <span className="shrink-0 text-xs text-muted-foreground">{tx(lu.position_code ?? "XI")}</span>}
+                    {lu.is_starting && (
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {tx(lu.player?.position && lu.player.position !== "Unknown" ? lu.player.position : (lu.position_code === "GK" ? "Goalkeeper" : "XI"))}
+                      </span>
+                    )}
                   </>
                 );
                 return isTemp ? (
@@ -694,7 +803,14 @@ function MatchPage() {
               };
               return (
                 <>
-                  {startersList.length > 0 && <div>{startersList.map(row)}</div>}
+                  {startersList.length > 0 && (
+                    <div className="mb-3 overflow-hidden rounded-2xl border border-border bg-card px-3">
+                      <div className="border-b border-border py-2 text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">
+                        {tx("Starting XI")} · {num(activeFormation)}
+                      </div>
+                      {startersList.map(row)}
+                    </div>
+                  )}
                   <TeamCoach coach={side === "home" ? coachNames.data?.home : coachNames.data?.away} />
                   {subsIn.length > 0 && (
                     <div className="mt-3">
