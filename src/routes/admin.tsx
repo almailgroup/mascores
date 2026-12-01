@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/app-shell";
@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { unlockAdmin } from "@/lib/admin.functions";
-import { Loader2, ShieldCheck, ArrowLeft, Bot, CalendarDays, Newspaper, Radio, Repeat2, Trophy, Landmark, Shield, Users, LogOut, Flag, Globe, Ticket, UserCog, Mic, Megaphone, KeyRound, CheckCheck, LifeBuoy, ClipboardList, Trash2 } from "lucide-react";
+import { Loader2, ShieldCheck, ArrowLeft, Bot, CalendarDays, Newspaper, Radio, Repeat2, Trophy, Landmark, Shield, Users, LogOut, Flag, Globe, Ticket, UserCog, Mic, Megaphone, KeyRound, CheckCheck, LifeBuoy, ClipboardList, Trash2, Tv } from "lucide-react";
 import type { Competition } from "@/lib/db";
 import { CompetitionsPanel } from "@/components/admin/competitions-panel";
 import { TeamsPanel } from "@/components/admin/teams-panel";
@@ -189,6 +189,11 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
           </div>
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {isOwner && <button onClick={() => setTab("voice users")} className="flex min-h-20 flex-col items-start justify-between rounded-lg border border-border bg-card p-3 text-left font-semibold"><ShieldCheck className="h-4 w-4" />Voice users</button>}
+            {(isOwner || everything || scopes.has("channels") || scopes.has("matches")) && (
+              <Link to="/admin/broadcast" className="flex min-h-20 flex-col items-start justify-between rounded-lg border border-primary/40 bg-primary/10 p-3 text-left font-semibold text-primary hover:border-primary">
+                <Tv className="h-4 w-4" />Broadcast Studio
+              </Link>
+            )}
             {([
               ["matches", CalendarDays], ["competitions", Trophy], ["teams", Shield], ["countries", Globe], ["players", Users], ["news", Newspaper], ["ai", Bot], ["venues", Landmark], ["channels", Radio], ["transfers", Repeat2], ["tickets", Ticket], ["reports", Flag], ["voice", Mic], ...(canRabta ? [["rabta", Megaphone] as const] : []), ...(isOwner ? [["users", UserCog] as const, ["approvals", CheckCheck] as const, ["appeals", LifeBuoy] as const] : []), ...(!isOwner ? [["requests", ClipboardList] as const] : []), ...(isOwner ? [["notifications", BellRing] as const, ["manage", KeyRound] as const, ["merge", GitMerge] as const, ["bin", Trash2] as const, ["verify", BadgeCheck] as const] : []),
             ] as const)

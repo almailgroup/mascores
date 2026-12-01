@@ -119,6 +119,168 @@ body.broadcast-overlay-transparent {
   .broadcast-animate-in, .broadcast-score-pop, .broadcast-live-dot { animation: none; }
 }
 
+/* Standalone Broadcast & Production Studio themes and intro/outro motion */
+.broadcast-studio-stage {
+  --bs-surface: oklch(0.11 0.02 258 / 94%);
+  --bs-surface-strong: oklch(0.08 0.015 260 / 97%);
+  --bs-surface-soft: oklch(0.18 0.035 258 / 90%);
+  --bs-accent: oklch(0.56 0.22 258);
+  --bs-accent-bright: oklch(0.74 0.16 248);
+  --bs-gold: oklch(0.82 0.16 82);
+  --bs-gold-deep: oklch(0.58 0.14 74);
+  --bs-ink: oklch(0.985 0.004 240);
+  --bs-ink-muted: oklch(0.78 0.02 250);
+  --bs-border: oklch(1 0 0 / 16%);
+  --bs-live: oklch(0.58 0.23 25);
+  --bs-red: oklch(0.56 0.23 24);
+  --bs-yellow: oklch(0.84 0.17 88);
+  --bs-pitch-top: oklch(0.28 0.09 152 / 94%);
+  --bs-pitch-bottom: oklch(0.2 0.07 152 / 96%);
+  --bs-pitch-stripe: oklch(1 0 0 / 5%);
+  --bs-chroma: oklch(0.64 0.2 145);
+  --bs-shadow: 0 14px 36px oklch(0 0 0 / 55%);
+  color: var(--bs-ink);
+}
+
+.broadcast-studio-stage[data-bs-theme="champions-modern"] {
+  --bs-surface: oklch(0.13 0.04 264 / 86%);
+  --bs-surface-strong: oklch(0.09 0.035 266 / 94%);
+  --bs-accent: oklch(0.62 0.24 252);
+  --bs-accent-bright: oklch(0.8 0.16 232);
+  --bs-border: oklch(0.82 0.12 246 / 32%);
+}
+
+.broadcast-studio-stage[data-bs-theme="mascores-editorial"] {
+  --bs-surface: oklch(0.09 0.012 256 / 96%);
+  --bs-surface-strong: oklch(0.05 0.008 258 / 98%);
+  --bs-accent: oklch(0.56 0.22 258);
+  --bs-accent-bright: oklch(0.72 0.16 250);
+  --bs-border: oklch(1 0 0 / 15%);
+}
+
+.broadcast-studio-stage[data-bs-theme="gulf-classic"] {
+  --bs-surface: oklch(0.14 0.025 256 / 95%);
+  --bs-surface-strong: oklch(0.09 0.02 256 / 98%);
+  --bs-accent: oklch(0.79 0.15 80);
+  --bs-accent-bright: oklch(0.89 0.13 86);
+  --bs-border: oklch(0.82 0.15 82 / 42%);
+}
+
+.broadcast-studio-stage[data-bs-theme="minimalist-streamer"] {
+  --bs-surface: oklch(0.08 0.01 258 / 82%);
+  --bs-surface-strong: oklch(0.06 0.01 258 / 90%);
+  --bs-accent: oklch(0.6 0.22 255);
+  --bs-accent-bright: oklch(0.76 0.15 246);
+  --bs-border: oklch(1 0 0 / 20%);
+}
+
+@keyframes bs-scorebug-in {
+  0% { opacity: 0; transform: translateY(-28px) scaleX(0.86); filter: blur(6px); }
+  65% { opacity: 1; transform: translateY(2px) scaleX(1.01); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scaleX(1); filter: blur(0); }
+}
+@keyframes bs-scorebug-out {
+  0% { opacity: 1; transform: translateY(0) scaleX(1); filter: blur(0); }
+  45% { opacity: 0.85; transform: translateY(-4px) scaleX(0.92); }
+  100% { opacity: 0; transform: translateY(-34px) scaleX(0.74); filter: blur(6px); }
+}
+@keyframes bs-pitch-in {
+  0% { opacity: 0; transform: perspective(900px) rotateX(18deg) translateY(36px) scale(0.94); filter: blur(6px); }
+  100% { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes bs-pitch-out {
+  0% { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0) scale(1); filter: blur(0); }
+  100% { opacity: 0; transform: perspective(900px) rotateX(14deg) translateY(34px) scale(0.93); filter: blur(8px); }
+}
+@keyframes bs-player-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.55) translateY(10px); }
+  70% { opacity: 1; transform: translate(-50%, -50%) scale(1.06) translateY(-1px); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1) translateY(0); }
+}
+@keyframes bs-lower-in {
+  0% { opacity: 0; transform: translateX(-34px) scale(0.97); clip-path: inset(0 100% 0 0); }
+  100% { opacity: 1; transform: translateX(0) scale(1); clip-path: inset(0 0 0 0); }
+}
+@keyframes bs-lower-out {
+  0% { opacity: 1; transform: translateX(0) scale(1); clip-path: inset(0 0 0 0); }
+  100% { opacity: 0; transform: translateX(-26px) scale(0.97); clip-path: inset(0 100% 0 0); }
+}
+@keyframes bs-lower-in-rtl {
+  0% { opacity: 0; transform: translateX(34px) scale(0.97); clip-path: inset(0 0 0 100%); }
+  100% { opacity: 1; transform: translateX(0) scale(1); clip-path: inset(0 0 0 0); }
+}
+@keyframes bs-lower-out-rtl {
+  0% { opacity: 1; transform: translateX(0) scale(1); clip-path: inset(0 0 0 0); }
+  100% { opacity: 0; transform: translateX(26px) scale(0.97); clip-path: inset(0 0 0 100%); }
+}
+@keyframes bs-bug-in {
+  0% { opacity: 0; transform: translateX(22px) scale(0.92); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes bs-bug-out {
+  0% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateX(22px) scale(0.9); }
+}
+@keyframes bs-goal-wipe-in {
+  0% { opacity: 0; transform: scale(1.06); clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+  55% { opacity: 1; clip-path: polygon(0 0, 108% 0, 96% 100%, 0 100%); }
+  100% { opacity: 1; transform: scale(1); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+}
+@keyframes bs-goal-wipe-out {
+  0% { opacity: 1; clip-path: inset(0 0 0 0); transform: scale(1); }
+  100% { opacity: 0; clip-path: inset(0 50% 0 50%); transform: scale(1.04); }
+}
+@keyframes bs-goal-sheen {
+  0% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  35% { opacity: 0.75; }
+  100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+}
+@keyframes bs-tv-wipe {
+  0% { transform: translateX(-115%) skewX(-18deg); opacity: 0.96; }
+  45% { transform: translateX(0%) skewX(-18deg); opacity: 1; }
+  100% { transform: translateX(120%) skewX(-18deg); opacity: 0; }
+}
+@keyframes bs-ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes bs-attach-in {
+  0% { opacity: 0; transform: scale(0.92) translateY(12px); filter: blur(4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+}
+@keyframes bs-attach-out {
+  0% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+  100% { opacity: 0; transform: scale(0.92) translateY(-10px); filter: blur(6px); }
+}
+
+.bs-scorebug-in { animation: bs-scorebug-in 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bs-scorebug-out { animation: bs-scorebug-out 360ms cubic-bezier(0.4, 0, 1, 1) both; }
+.bs-pitch-in { animation: bs-pitch-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bs-pitch-out { animation: bs-pitch-out 400ms cubic-bezier(0.4, 0, 1, 1) both; }
+.bs-player-pop { animation: bs-player-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bs-lower-in { animation: bs-lower-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bs-lower-out { animation: bs-lower-out 340ms cubic-bezier(0.4, 0, 1, 1) both; }
+[dir="rtl"] .bs-lower-in { animation-name: bs-lower-in-rtl; }
+[dir="rtl"] .bs-lower-out { animation-name: bs-lower-out-rtl; }
+.bs-bug-in { animation: bs-bug-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bs-bug-out { animation: bs-bug-out 260ms cubic-bezier(0.4, 0, 1, 1) both; }
+.bs-goal-in { animation: bs-goal-wipe-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bs-goal-out { animation: bs-goal-wipe-out 440ms cubic-bezier(0.4, 0, 1, 1) both; }
+.bs-goal-sheen { animation: bs-goal-sheen 1.2s cubic-bezier(0.22, 1, 0.36, 1) 240ms both; }
+.bs-tv-wipe { animation: bs-tv-wipe 760ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+.bs-ticker-track { animation: bs-ticker-scroll 26s linear infinite; }
+.bs-attach-in { animation: bs-attach-in 400ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bs-attach-out { animation: bs-attach-out 340ms cubic-bezier(0.4, 0, 1, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-scorebug-in, .bs-scorebug-out, .bs-pitch-in, .bs-pitch-out,
+  .bs-player-pop, .bs-lower-in, .bs-lower-out, .bs-bug-in, .bs-bug-out,
+  .bs-goal-in, .bs-goal-out, .bs-goal-sheen, .bs-tv-wipe,
+  .bs-ticker-track, .bs-attach-in, .bs-attach-out {
+    animation: none;
+  }
+}
+
 /* Safe-area insets. In the Android app the native shell injects the real
    status/navigation bar heights as --safe-area-inset-* on <html> (older
    Android WebViews report env(safe-area-inset-*) as 0), so prefer the

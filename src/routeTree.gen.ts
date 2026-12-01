@@ -27,10 +27,12 @@ import { Route as SupportRouteImport } from './routes/support'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TransfersRouteImport } from './routes/transfers'
 import { Route as VerifyRouteImport } from './routes/verify'
+import { Route as AdminBroadcastRouteImport } from './routes/admin_.broadcast'
 import { Route as ApiAiPhotoEditRouteImport } from './routes/api/ai-photo-edit'
 import { Route as ApiRemoveBgRouteImport } from './routes/api/remove-bg'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthNativeRouteImport } from './routes/auth.native'
+import { Route as BroadcastOverlayRouteImport } from './routes/broadcast.overlay'
 import { Route as CoachesIdRouteImport } from './routes/coaches.$id'
 import { Route as CompetitionsIndexRouteImport } from './routes/competitions.index'
 import { Route as CompetitionsSlugRouteImport } from './routes/competitions.$slug'
@@ -136,6 +138,11 @@ const VerifyRoute = VerifyRouteImport.update({
   path: '/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminBroadcastRoute = AdminBroadcastRouteImport.update({
+  id: '/admin_/broadcast',
+  path: '/admin/broadcast',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAiPhotoEditRoute = ApiAiPhotoEditRouteImport.update({
   id: '/api/ai-photo-edit',
   path: '/api/ai-photo-edit',
@@ -155,6 +162,11 @@ const AuthNativeRoute = AuthNativeRouteImport.update({
   id: '/native',
   path: '/native',
   getParentRoute: () => AuthRoute,
+} as any)
+const BroadcastOverlayRoute = BroadcastOverlayRouteImport.update({
+  id: '/broadcast/overlay',
+  path: '/broadcast/overlay',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const CoachesIdRoute = CoachesIdRouteImport.update({
   id: '/coaches/$id',
@@ -246,10 +258,12 @@ export interface FileRoutesByFullPath {
   '/tickets': typeof TicketsRoute
   '/transfers': typeof TransfersRoute
   '/verify': typeof VerifyRoute
+  '/admin/broadcast': typeof AdminBroadcastRoute
   '/api/ai-photo-edit': typeof ApiAiPhotoEditRoute
   '/api/remove-bg': typeof ApiRemoveBgRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/native': typeof AuthNativeRoute
+  '/broadcast/overlay': typeof BroadcastOverlayRoute
   '/coaches/$id': typeof CoachesIdRoute
   '/competitions/$slug': typeof CompetitionsSlugRoute
   '/matches/$id': typeof MatchesIdRoute
@@ -284,10 +298,12 @@ export interface FileRoutesByTo {
   '/tickets': typeof TicketsRoute
   '/transfers': typeof TransfersRoute
   '/verify': typeof VerifyRoute
+  '/admin/broadcast': typeof AdminBroadcastRoute
   '/api/ai-photo-edit': typeof ApiAiPhotoEditRoute
   '/api/remove-bg': typeof ApiRemoveBgRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/native': typeof AuthNativeRoute
+  '/broadcast/overlay': typeof BroadcastOverlayRoute
   '/coaches/$id': typeof CoachesIdRoute
   '/competitions/$slug': typeof CompetitionsSlugRoute
   '/matches/$id': typeof MatchesIdRoute
@@ -323,10 +339,12 @@ export interface FileRoutesById {
   '/tickets': typeof TicketsRoute
   '/transfers': typeof TransfersRoute
   '/verify': typeof VerifyRoute
+  '/admin_/broadcast': typeof AdminBroadcastRoute
   '/api/ai-photo-edit': typeof ApiAiPhotoEditRoute
   '/api/remove-bg': typeof ApiRemoveBgRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/native': typeof AuthNativeRoute
+  '/broadcast/overlay': typeof BroadcastOverlayRoute
   '/coaches/$id': typeof CoachesIdRoute
   '/competitions/$slug': typeof CompetitionsSlugRoute
   '/matches/$id': typeof MatchesIdRoute
@@ -363,10 +381,12 @@ export interface FileRouteTypes {
     | '/tickets'
     | '/transfers'
     | '/verify'
+    | '/admin/broadcast'
     | '/api/ai-photo-edit'
     | '/api/remove-bg'
     | '/auth/callback'
     | '/auth/native'
+    | '/broadcast/overlay'
     | '/coaches/$id'
     | '/competitions/$slug'
     | '/matches/$id'
@@ -401,10 +421,12 @@ export interface FileRouteTypes {
     | '/tickets'
     | '/transfers'
     | '/verify'
+    | '/admin/broadcast'
     | '/api/ai-photo-edit'
     | '/api/remove-bg'
     | '/auth/callback'
     | '/auth/native'
+    | '/broadcast/overlay'
     | '/coaches/$id'
     | '/competitions/$slug'
     | '/matches/$id'
@@ -439,10 +461,12 @@ export interface FileRouteTypes {
     | '/tickets'
     | '/transfers'
     | '/verify'
+    | '/admin_/broadcast'
     | '/api/ai-photo-edit'
     | '/api/remove-bg'
     | '/auth/callback'
     | '/auth/native'
+    | '/broadcast/overlay'
     | '/coaches/$id'
     | '/competitions/$slug'
     | '/matches/$id'
@@ -478,8 +502,10 @@ export interface RootRouteChildren {
   TicketsRoute: typeof TicketsRoute
   TransfersRoute: typeof TransfersRoute
   VerifyRoute: typeof VerifyRoute
+  AdminBroadcastRoute: typeof AdminBroadcastRoute
   ApiAiPhotoEditRoute: typeof ApiAiPhotoEditRoute
   ApiRemoveBgRoute: typeof ApiRemoveBgRoute
+  BroadcastOverlayRoute: typeof BroadcastOverlayRoute
   CoachesIdRoute: typeof CoachesIdRoute
   CompetitionsSlugRoute: typeof CompetitionsSlugRoute
   MatchesIdRoute: typeof MatchesIdRoute
@@ -624,6 +650,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/broadcast': {
+      id: '/admin_/broadcast'
+      path: '/admin/broadcast'
+      fullPath: '/admin/broadcast'
+      preLoaderRoute: typeof AdminBroadcastRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/ai-photo-edit': {
       id: '/api/ai-photo-edit'
       path: '/api/ai-photo-edit'
@@ -651,6 +684,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/native'
       preLoaderRoute: typeof AuthNativeRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/broadcast/overlay': {
+      id: '/broadcast/overlay'
+      path: '/broadcast/overlay'
+      fullPath: '/broadcast/overlay'
+      preLoaderRoute: typeof BroadcastOverlayRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/coaches/$id': {
       id: '/coaches/$id'
@@ -784,8 +824,10 @@ const rootRouteChildren: RootRouteChildren = {
   TicketsRoute: TicketsRoute,
   TransfersRoute: TransfersRoute,
   VerifyRoute: VerifyRoute,
+  AdminBroadcastRoute: AdminBroadcastRoute,
   ApiAiPhotoEditRoute: ApiAiPhotoEditRoute,
   ApiRemoveBgRoute: ApiRemoveBgRoute,
+  BroadcastOverlayRoute: BroadcastOverlayRoute,
   CoachesIdRoute: CoachesIdRoute,
   CompetitionsSlugRoute: CompetitionsSlugRoute,
   MatchesIdRoute: MatchesIdRoute,
