@@ -509,6 +509,9 @@ a:has([aria-label*="match notifications"]):active { filter: none; transform: non
 .sports-header .profile-title { font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .sports-header .profile-expanded-identity { overflow: visible; }
 @media (min-width: 640px) { .sports-header .profile-title { font-size: 18px; } .club-profile-header { margin-top: -1.5rem; } }
+@media (min-width: 80rem) {
+  .sports-header { margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); }
+}
 
 .round-team-pitch { position: relative; background: var(--card); }
 .match-lineup-turf { background: repeating-linear-gradient(180deg, var(--lineup-turf) 0 40px, var(--lineup-turf-stripe) 40px 80px); }
