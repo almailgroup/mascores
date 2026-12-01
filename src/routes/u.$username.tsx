@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Loader2, Lock, BadgeCheck, UserRound, Settings, Grid3X3, Repeat2, Mail, Phone } from 'lucide-react';
+import { Loader2, Lock, BadgeCheck, UserRound, Settings, Grid3X3, Repeat2, Mail, Phone, Bell, Share2, Ban, ChevronRight, Search } from 'lucide-react';
 import { AppShell, BackButton, SwipeTabs } from '@/components/app-shell';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -26,22 +26,64 @@ export const Route = createFileRoute('/u/$username')({
 });
 type Person = {id:string; username:string|null; display_name:string|null; avatar_url:string|null};
 type Profile = Person & {bio:string|null;is_public:boolean;can_view:boolean;followers:number|null;following:number|null;recordings:number;badge:string|null;hide_follows?:boolean};
-function FollowList({userId,kind,onClose}:{userId:string;kind:'followers'|'following';onClose:()=>void}) {
-  const [q,setQ]=useState(''); const {lang}=useI18n();
-  const people=useQuery({queryKey:['follow-list',userId,kind],queryFn:async()=>{const {data,error}=await supabase.rpc('social_follow_list',{_user:userId,_kind:kind});if(error)throw error;return data??[];}});
-  const list=(people.data??[]).filter(p=>`${p.display_name??''} ${p.username??''}`.toLowerCase().includes(q.toLowerCase().trim()));
-  return <SocialScreen open title={kind==='followers'?(lang==='ar'?'المتابعون':'Followers'):(lang==='ar'?'يتابع':'Following')} onClose={onClose}>
-    <input autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off" autoFocus aria-label="Search users" placeholder={lang==='ar'?'البحث عن أشخاص…':'Search people…'} value={q} onChange={e=>setQ(e.target.value)} className="mb-5 w-full rounded-md border border-border bg-muted px-4 py-3 text-base"/>
-    {people.isLoading&&<Loader2 className="mx-auto animate-spin"/>}
-    {people.isError&&<Button onClick={()=>void people.refetch()}>Try again</Button>}
-    {list.map(p=><Link key={p.id} to="/u/$username" params={{username:p.username??p.id}} onClick={onClose} className="flex items-center gap-3 py-3">
-      <Avatar person={p}/><div className="min-w-0 flex-1"><div className="break-words text-sm font-semibold">{p.display_name??p.username}</div><div className="text-sm text-muted-foreground">@{p.username}</div></div>
-    </Link>)}{!people.isLoading&&list.length===0&&<p className="py-10 text-center text-sm text-muted-foreground">{lang==='ar'?'لا توجد نتائج':'No people found'}</p>}
-  </SocialScreen>;
+function FollowList({ userId, kind, onClose }: { userId: string; kind: 'followers' | 'following'; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const { lang } = useI18n();
+  const people = useQuery({
+    queryKey: ['follow-list', userId, kind],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('social_follow_list', { _user: userId, _kind: kind });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const list = (people.data ?? []).filter((p) => `${p.display_name ?? ''} ${p.username ?? ''}`.toLowerCase().includes(q.toLowerCase().trim()));
+  return (
+    <SocialScreen open title={kind === 'followers' ? (lang === 'ar' ? 'المتابعون' : 'Followers') : (lang === 'ar' ? 'يتابع' : 'Following')} onClose={onClose}>
+      <div className="mb-5 flex items-center gap-2.5 rounded-2xl border border-border bg-card px-4 py-2.5 shadow-xs">
+        <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <input
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          autoComplete="off"
+          autoFocus
+          aria-label="Search users"
+          placeholder={lang === 'ar' ? 'البحث عن أشخاص…' : 'Search people…'}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          className="min-w-0 flex-1 bg-transparent text-base outline-none"
+        />
+      </div>
+      {people.isLoading && <Loader2 className="mx-auto my-8 animate-spin text-muted-foreground" />}
+      {people.isError && <Button onClick={() => void people.refetch()}>{lang === 'ar' ? 'حاول مجددًا' : 'Try again'}</Button>}
+      <div className="divide-y divide-border/70 rounded-3xl border border-border/80 bg-card px-3">
+        {list.map((p) => (
+          <Link key={p.id} to="/u/$username" params={{ username: p.username ?? p.id }} onClick={onClose} className="flex items-center gap-3 py-3 transition hover:opacity-80">
+            <Avatar person={p} />
+            <div className="min-w-0 flex-1">
+              <div className="break-words text-sm font-bold">{p.display_name ?? p.username}</div>
+              <div className="text-xs text-muted-foreground">@{p.username}</div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 rtl:rotate-180" />
+          </Link>
+        ))}
+        {!people.isLoading && list.length === 0 && (
+          <p className="py-12 text-center text-sm text-muted-foreground">{lang === 'ar' ? 'لا توجد نتائج' : 'No people found'}</p>
+        )}
+      </div>
+    </SocialScreen>
+  );
 }
-function Avatar({person,large=false}:{person:Person;large?:boolean}) {
-  const [failed,setFailed]=useState(false);
-  return <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted ${large?'h-20 w-20 sm:h-28 sm:w-28':'h-11 w-11'}`}>{person.avatar_url&&!failed?<img alt="" src={person.avatar_url} onError={()=>setFailed(true)} className="h-full w-full object-cover"/>:<UserRound className={large?'h-9 w-9 text-muted-foreground':'h-5 w-5 text-muted-foreground'}/>}</div>;
+function Avatar({ person, large = false }: { person: Person; large?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 ${large ? 'h-20 w-20 border-primary/25 bg-muted shadow-md ring-4 ring-background sm:h-24 sm:w-24' : 'h-11 w-11 border-border bg-muted'}`}>
+      {person.avatar_url && !failed
+        ? <img alt="" src={person.avatar_url} onError={() => setFailed(true)} className="h-full w-full object-cover" />
+        : <UserRound className={large ? 'h-9 w-9 text-muted-foreground' : 'h-5 w-5 text-muted-foreground'} />}
+    </div>
+  );
 }
 function ProfilePage() {
   const {username}=Route.useParams(); const {recording}=Route.useSearch(); const {user}=useAuth();const qc=useQueryClient(); const signIn=useSignInAction();const {lang}=useI18n();const label=(en:string,ar:string)=>lang==='ar'?ar:en;
@@ -59,38 +101,264 @@ function ProfilePage() {
   if(profile.isLoading)return <AppShell><Loader2 className="mx-auto my-16 animate-spin"/></AppShell>;
   if(profile.isError)return <AppShell><BackButton/><Button onClick={()=>void profile.refetch()}>Try again</Button></AppShell>;
   if(!target)return <AppShell><BackButton/><p className="py-12 text-center">{label('Profile not found','الحساب غير موجود')}</p></AppShell>;
-  return <AppShell><SwipeTabs tabs={['recordings','reposts']} value={tab} onChange={setTab}>
-    <div className="mx-auto w-full max-w-2xl">
-      <header className="mb-6 flex items-center gap-2"><BackButton iconOnly/><div className="flex min-w-0 flex-1 items-center gap-1.5"><h1 className="min-w-0 break-words text-lg font-bold">{!target.is_public&&<Lock className="mr-1 inline h-4 w-4"/>}{target.username}</h1><VoiceBadge badge={target.badge}/></div>{own&&<><SocialActivityButton/><Button asChild variant="ghost" size="icon" aria-label={label('Settings','الإعدادات')}><Link to="/settings"><Settings/></Link></Button></>}</header>
-      <div className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-4 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-8">
-        <Avatar person={target} large/>
-        <div className="grid min-w-0 grid-cols-3 gap-1 text-center">
-          <div className="flex h-16 min-w-0 flex-col items-center justify-center gap-1"><span className="block w-full text-center text-lg font-bold leading-6 tabular-nums">{target.recordings}</span><span className="block w-full text-center text-xs font-normal leading-4">{label('recordings','تسجيلات')}</span></div>
-          <Button variant="ghost" className="flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0 py-0 disabled:opacity-100" disabled={(!target.can_view&&!own)||!!target.hide_follows} onClick={()=>setFollowList('followers')}><span className="block w-full text-center text-lg font-bold leading-6 tabular-nums">{target.hide_follows?<Lock className="mx-auto h-4 w-4"/>:target.followers}</span><span className="block w-full text-center text-xs font-normal leading-4">{label('followers','متابعون')}</span></Button>
-          <Button variant="ghost" className="flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0 py-0 disabled:opacity-100" disabled={(!target.can_view&&!own)||!!target.hide_follows} onClick={()=>setFollowList('following')}><span className="block w-full text-center text-lg font-bold leading-6 tabular-nums">{target.hide_follows?<Lock className="mx-auto h-4 w-4"/>:target.following}</span><span className="block w-full text-center text-xs font-normal leading-4">{label('following','يتابع')}</span></Button>
+  return (
+    <AppShell>
+      <SwipeTabs tabs={['recordings', 'reposts']} value={tab} onChange={setTab}>
+        <div className="mx-auto w-full max-w-2xl">
+          <header className="mb-4 flex items-center gap-2">
+            <BackButton iconOnly />
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <h1 className="min-w-0 break-words text-lg font-extrabold tracking-tight">
+                {!target.is_public && <Lock className="me-1 inline h-4 w-4 text-muted-foreground" />}
+                {target.username}
+              </h1>
+              <VoiceBadge badge={target.badge} />
+            </div>
+            {own && (
+              <div className="flex items-center gap-1">
+                <SocialActivityButton />
+                <Button asChild variant="ghost" size="icon" className="rounded-full" aria-label={label('Settings', 'الإعدادات')}>
+                  <Link to="/settings"><Settings className="h-5 w-5" /></Link>
+                </Button>
+              </div>
+            )}
+          </header>
+
+          <section className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-sm">
+            <div className="h-14 bg-gradient-to-r from-[var(--sports-header-surface)] via-primary/80 to-[var(--sports-header-surface)]" />
+            <div className="px-4 pb-5 sm:px-6">
+              <div className="-mt-8 grid grid-cols-[80px_minmax(0,1fr)] items-end gap-4 sm:-mt-10 sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-6">
+                <Avatar person={target} large />
+                <div className="grid min-w-0 grid-cols-3 gap-1 pt-9 text-center sm:pt-11">
+                  <div className="flex h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl">
+                    <span className="block w-full text-center text-lg font-bold leading-6 tabular-nums">{target.recordings}</span>
+                    <span className="block w-full text-center text-xs font-normal leading-4 text-muted-foreground">{label('recordings', 'تسجيلات')}</span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    className="flex h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0 py-0 disabled:opacity-100"
+                    disabled={(!target.can_view && !own) || !!target.hide_follows}
+                    onClick={() => setFollowList('followers')}
+                  >
+                    <span className="block w-full text-center text-lg font-bold leading-6 tabular-nums">{target.hide_follows ? <Lock className="mx-auto h-4 w-4" /> : target.followers}</span>
+                    <span className="block w-full text-center text-xs font-normal leading-4 text-muted-foreground">{label('followers', 'متابعون')}</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="flex h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0 py-0 disabled:opacity-100"
+                    disabled={(!target.can_view && !own) || !!target.hide_follows}
+                    onClick={() => setFollowList('following')}
+                  >
+                    <span className="block w-full text-center text-lg font-bold leading-6 tabular-nums">{target.hide_follows ? <Lock className="mx-auto h-4 w-4" /> : target.following}</span>
+                    <span className="block w-full text-center text-xs font-normal leading-4 text-muted-foreground">{label('following', 'يتابع')}</span>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <h2 className="min-w-0 break-words text-base font-bold [overflow-wrap:anywhere]">{target.display_name ?? target.username}</h2>
+                {target.bio && <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/90">{target.bio}</p>}
+                <PublicContacts userId={target.id} />
+              </div>
+
+              <div className="mt-5 flex items-center gap-2" data-no-gesture>
+                {own ? (
+                  <>
+                    <Button
+                      variant="secondary"
+                      className="h-10 flex-1 rounded-xl font-semibold"
+                      onClick={async () => {
+                        setName(target.display_name ?? '');
+                        setBio(target.bio ?? '');
+                        setEditing(true);
+                        if (user) {
+                          const { data } = await supabase.from('profile_contacts').select('phone,email').eq('user_id', user.id).maybeSingle();
+                          setPhone(data?.phone ?? '');
+                          setEmail(data?.email ?? user.email ?? '');
+                        }
+                      }}
+                    >
+                      {label('Edit profile', 'تعديل الملف الشخصي')}
+                    </Button>
+                    <Button asChild variant="outline" className="h-10 flex-1 rounded-xl font-semibold">
+                      <Link to="/verify"><BadgeCheck className="h-4 w-4 text-primary" />{label('Verification', 'التوثيق')}</Link>
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      className="h-10 flex-1 rounded-xl font-bold"
+                      variant={relationship.data?.following || relationship.data?.requested ? 'secondary' : 'default'}
+                      disabled={blocked || followBusy || relationship.isLoading}
+                      onClick={() => void toggleFollow()}
+                    >
+                      {followBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : relationship.data?.following ? label('Following', 'يتابع') : relationship.data?.requested ? label('Requested', 'تم الطلب') : label('Follow', 'متابعة')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label="Share profile"
+                      onClick={() => setShareOpen(true)}
+                      className="h-10 w-10 rounded-xl border-border/80 bg-card/80 text-muted-foreground hover:text-foreground"
+                    >
+                      <Share2 className="h-4 w-4" />
+                    </Button>
+                    <SocialReport targetUserId={target.id} />
+                    <BlockUserButton targetUserId={target.id} name={target.display_name ?? target.username ?? ''} className="h-10 w-10" />
+                  </>
+                )}
+              </div>
+
+              {own && (
+                <Link
+                  to="/notifications"
+                  className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/8 px-3.5 py-2.5 text-xs font-bold text-primary transition hover:bg-primary/12"
+                >
+                  <span className="inline-flex items-center gap-2"><Bell className="h-4 w-4" />{label('Follow requests and activity', 'طلبات المتابعة والإشعارات')}</span>
+                  <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+                </Link>
+              )}
+            </div>
+          </section>
+
+          <div className="mt-5">
+            {blocked ? (
+              <div className="rounded-3xl border border-border/80 bg-card px-6 py-12 text-center shadow-xs">
+                <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+                  <Ban className="h-7 w-7" />
+                </span>
+                <h2 className="text-base font-bold">{label('You blocked this account', 'لقد حظرت هذا الحساب')}</h2>
+                <p className="mt-1.5 text-sm text-muted-foreground">{label('Unblock to see their recordings and activity again.', 'ألغِ الحظر لرؤية تسجيلاته ونشاطه مجددًا.')}</p>
+              </div>
+            ) : target.can_view || own ? (
+              <>
+                <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-border/80 bg-muted/60 p-1" data-no-gesture>
+                  <button
+                    type="button"
+                    aria-label="Recordings"
+                    onClick={() => setTab('recordings')}
+                    className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${tab === 'recordings' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    <Grid3X3 className={`h-4 w-4 ${tab === 'recordings' ? 'text-primary' : ''}`} />
+                    {label('Recordings', 'التسجيلات')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Reposts"
+                    onClick={() => setTab('reposts')}
+                    className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${tab === 'reposts' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    <Repeat2 className={`h-4 w-4 ${tab === 'reposts' ? 'text-primary' : ''}`} />
+                    {label('Reposts', 'إعادة النشر')}
+                  </button>
+                </div>
+                <div data-tab-panels>
+                  <VoiceReplays hostId={target.id} publicOnly={!own} reposts={tab === 'reposts'} focusId={recording} />
+                </div>
+              </>
+            ) : (
+              <div className="rounded-3xl border border-border/80 bg-card px-6 py-12 text-center shadow-xs">
+                <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-foreground">
+                  <Lock className="h-6 w-6" />
+                </span>
+                <h2 className="text-base font-bold">{label('This account is private', 'هذا الحساب خاص')}</h2>
+                <p className="mt-1.5 text-sm text-muted-foreground">{label('Follow this account to see their recordings.', 'تابع هذا الحساب لرؤية تسجيلاته.')}</p>
+              </div>
+            )}
+          </div>
+
+          <SocialShare open={shareOpen} onOpenChange={setShareOpen} title={target.display_name ?? target.username ?? 'MaScores'} url={`https://mascores.live/u/${encodeURIComponent(target.username ?? target.id)}`} />
+          {followList && <FollowList userId={target.id} kind={followList} onClose={() => setFollowList(null)} />}
+          <SocialScreen open={editing} title={label('Edit profile', 'تعديل الملف الشخصي')} onClose={() => { if (!saving) setEditing(false); }}>
+            <div className="mb-5 flex items-center gap-4 rounded-3xl border border-border/80 bg-card p-4 shadow-xs">
+              <Avatar person={target} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-bold">{target.display_name ?? target.username}</div>
+                <div className="truncate text-xs text-muted-foreground">@{target.username}</div>
+              </div>
+              <Button asChild variant="outline" size="sm" className="rounded-xl font-semibold">
+                <Link to="/settings" onClick={() => setEditing(false)}>{label('Change photo', 'تغيير الصورة')}</Link>
+              </Button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!user || saving) return;
+                setSaving(true);
+                if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) {
+                  setSaving(false);
+                  toast.error(label('Enter a valid email', 'أدخل بريدًا صحيحًا'));
+                  return;
+                }
+                await supabase.from('profile_contacts').upsert({ user_id: user.id, phone: phone.trim() || null, email: email.trim() || null, updated_at: new Date().toISOString() });
+                const { error } = await supabase.from('profiles').update({ display_name: name.trim() || null, bio: bio.trim() || null }).eq('id', user.id);
+                setSaving(false);
+                if (error) {
+                  toast.error(error.message.startsWith('DISPLAY_COOLDOWN') ? label('You can change your display name once every 2 days.', 'يمكن تغيير الاسم الظاهر مرة كل يومين.') : label('Could not save profile', 'تعذر حفظ الملف'));
+                  return;
+                }
+                await qc.invalidateQueries({ queryKey: ['profile'] });
+                setEditing(false);
+              }}
+              className="space-y-4 rounded-3xl border border-border/80 bg-card p-5 shadow-xs"
+            >
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {label('Name', 'الاسم')}
+                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base font-normal text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+              </label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {label('Bio', 'النبذة')}
+                <textarea rows={4} maxLength={500} value={bio} onChange={(e) => setBio(e.target.value)} className="mt-1.5 w-full rounded-xl border border-border bg-background p-3.5 text-base font-normal text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {label('Phone number', 'رقم الهاتف')}
+                  <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} placeholder="+965…" className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base font-normal text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                </label>
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {label('Email', 'البريد الإلكتروني')}
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={160} className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base font-normal text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                </label>
+              </div>
+              <p className="text-xs text-muted-foreground">{label('Shown on your profile. Leave empty to hide.', 'يظهر في ملفك الشخصي. اتركه فارغاً لإخفائه.')}</p>
+              <Button type="submit" className="h-11 w-full rounded-xl font-bold" disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : label('Save changes', 'حفظ التغييرات')}
+              </Button>
+            </form>
+            {user && <div className="mt-4"><AccountPrivacy userId={user.id} isPublic={target.is_public} /></div>}
+            <Link to="/verify" className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-4 text-sm font-semibold shadow-xs transition hover:border-primary/40">
+              <span className="inline-flex items-center gap-2.5"><BadgeCheck className="h-5 w-5 text-primary" />{label('Request verification', 'طلب التوثيق')}</span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground rtl:rotate-180" />
+            </Link>
+          </SocialScreen>
         </div>
-      </div>
-      <div className="mt-4"><h2 className="min-w-0 break-words text-base font-bold [overflow-wrap:anywhere]">{target.display_name??target.username}</h2>{target.bio&&<p className="mt-1 whitespace-pre-wrap break-words text-sm">{target.bio}</p>}<PublicContacts userId={target.id}/></div>
-      <div className="my-5 flex gap-2" data-no-gesture>{own?<><Button variant="secondary" className="flex-1" onClick={async()=>{setName(target.display_name??'');setBio(target.bio??'');setEditing(true);if(user){const {data}=await supabase.from('profile_contacts').select('phone,email').eq('user_id',user.id).maybeSingle();setPhone(data?.phone??'');setEmail(data?.email??user.email??'');}}}>{label('Edit profile','تعديل الملف الشخصي')}</Button><Button asChild variant="outline" className="flex-1"><Link to="/verify"><BadgeCheck/>{label('Verification','التوثيق')}</Link></Button></>:<><Button className="flex-1" variant={relationship.data?.following||relationship.data?.requested?'secondary':'default'} disabled={blocked||followBusy||relationship.isLoading} onClick={()=>void toggleFollow()}>{followBusy?<Loader2 className="animate-spin"/>:relationship.data?.following?label('Following','يتابع'):relationship.data?.requested?label('Requested','تم الطلب'):label('Follow','متابعة')}</Button><Button variant="outline" size="icon" aria-label="Share profile" onClick={()=>setShareOpen(true)}><Repeat2/></Button><SocialReport targetUserId={target.id}/><BlockUserButton targetUserId={target.id} name={target.display_name??target.username??''}/></>}</div>
-      {own&&<Link to="/notifications" className="mb-5 block text-sm font-semibold text-primary">{label('Follow requests and activity','طلبات المتابعة والإشعارات')}</Link>}
-      {blocked?<div className="border-t border-border py-14 text-center"><h2 className="font-bold">{label('You blocked this account','لقد حظرت هذا الحساب')}</h2><p className="mt-2 text-sm text-muted-foreground">{label('Unblock to see their recordings again.','ألغِ الحظر لرؤية تسجيلاته مجددًا.')}</p></div>:target.can_view||own?<><div className="mb-5 grid grid-cols-2 border-y border-border"><Button variant="ghost" className={`h-12 rounded-none ${tab==='recordings'?'border-b-2 border-foreground':'text-muted-foreground'}`} aria-label="Recordings" onClick={()=>setTab('recordings')}><Grid3X3/>{label('Recordings','التسجيلات')}</Button><Button variant="ghost" className={`h-12 rounded-none ${tab==='reposts'?'border-b-2 border-foreground':'text-muted-foreground'}`} aria-label="Reposts" onClick={()=>setTab('reposts')}><Repeat2/>{label('Reposts','إعادة النشر')}</Button></div><div data-tab-panels><VoiceReplays hostId={target.id} publicOnly={!own} reposts={tab==='reposts'} focusId={recording}/></div></>:<div className="border-t border-border py-14 text-center"><Lock className="mx-auto mb-3 h-10 w-10"/><h2 className="font-bold">{label('This account is private','هذا الحساب خاص')}</h2><p className="mt-2 text-sm text-muted-foreground">{label('Follow this account to see their recordings.','تابع هذا الحساب لرؤية تسجيلاته.')}</p></div>}
-      <SocialShare open={shareOpen} onOpenChange={setShareOpen} title={target.display_name??target.username??'MaScores'} url={`https://mascores.live/u/${encodeURIComponent(target.username??target.id)}`}/>
-      {followList&&<FollowList userId={target.id} kind={followList} onClose={()=>setFollowList(null)}/>}
-      <SocialScreen open={editing} title={label('Edit profile','تعديل الملف الشخصي')} onClose={()=>{if(!saving)setEditing(false);}}>
-        <div className="mb-6 flex items-center gap-4"><Avatar person={target}/><Button asChild variant="link"><Link to="/settings" onClick={()=>setEditing(false)}>{label('Change profile photo','تغيير صورة الملف')}</Link></Button></div>
-        <form onSubmit={async e=>{e.preventDefault();if(!user||saving)return;setSaving(true);if(email.trim()&&!/^\S+@\S+\.\S+$/.test(email.trim())){setSaving(false);toast.error(label('Enter a valid email','أدخل بريدًا صحيحًا'));return;}await supabase.from('profile_contacts').upsert({user_id:user.id,phone:phone.trim()||null,email:email.trim()||null,updated_at:new Date().toISOString()});const {error}=await supabase.from('profiles').update({display_name:name.trim()||null,bio:bio.trim()||null}).eq('id',user.id);setSaving(false);if(error){toast.error(error.message.startsWith('DISPLAY_COOLDOWN')?label('You can change your display name once every 2 days.','يمكن تغيير الاسم الظاهر مرة كل يومين.'):label('Could not save profile','تعذر حفظ الملف'));return;}await qc.invalidateQueries({queryKey:['profile']});setEditing(false);}} className="space-y-5">
-          <label className="block text-sm font-medium">{label('Name','الاسم')}<input value={name} onChange={e=>setName(e.target.value)} maxLength={100} className="mt-2 w-full rounded-md border border-border bg-background p-3 text-base"/></label>
-          <label className="block text-sm font-medium">{label('Bio','النبذة')}<textarea rows={4} maxLength={500} value={bio} onChange={e=>setBio(e.target.value)} className="mt-2 w-full rounded-md border border-border bg-background p-3 text-base"/></label>
-          <label className="block text-sm font-medium">{label('Phone number','رقم الهاتف')}<input type="tel" inputMode="tel" value={phone} onChange={e=>setPhone(e.target.value)} maxLength={40} placeholder="+965…" className="mt-2 w-full rounded-md border border-border bg-background p-3 text-base"/></label>
-          <label className="block text-sm font-medium">{label('Email','البريد الإلكتروني')}<input type="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={160} className="mt-2 w-full rounded-md border border-border bg-background p-3 text-base"/></label>
-          <p className="text-xs text-muted-foreground">{label('Shown on your profile. Leave empty to hide.','يظهر في ملفك الشخصي. اتركه فارغاً لإخفائه.')}</p>
-          <Button type="submit" className="w-full" disabled={saving}>{saving?<Loader2 className="animate-spin"/>:label('Save changes','حفظ التغييرات')}</Button>
-        </form>
-        {user&&<div className="mt-6 border-y border-border"><AccountPrivacy userId={user.id} isPublic={target.is_public}/></div>}
-        <Button asChild variant="link" className="mt-4 px-0"><Link to="/verify"><BadgeCheck/>{label('Request verification','طلب التوثيق')}</Link></Button>
-      </SocialScreen>
-    </div>
-  </SwipeTabs></AppShell>;
+      </SwipeTabs>
+    </AppShell>
+  );
 }
 
-function PublicContacts({userId}:{userId:string}){const q=useQuery({queryKey:['profile','contacts',userId],queryFn:async()=>{const {data}=await supabase.rpc('public_contacts',{_user:userId});return (data as {phone:string|null;email:string|null}[]|null)?.[0]??null;}});const c=q.data;if(!c||(!c.phone&&!c.email))return null;return <div className="mt-2 flex flex-col gap-1 text-sm" data-no-gesture>{c.phone&&<a href={`tel:${c.phone}`} className="inline-flex items-center gap-1.5 text-primary break-all"><Phone className="h-4 w-4 shrink-0"/>{c.phone}</a>}{c.email&&<a href={`mailto:${c.email}`} className="inline-flex items-center gap-1.5 text-primary break-all"><Mail className="h-4 w-4 shrink-0"/>{c.email}</a>}</div>;}
+function PublicContacts({ userId }: { userId: string }) {
+  const q = useQuery({
+    queryKey: ['profile', 'contacts', userId],
+    queryFn: async () => {
+      const { data } = await supabase.rpc('public_contacts', { _user: userId });
+      return (data as { phone: string | null; email: string | null }[] | null)?.[0] ?? null;
+    },
+  });
+  const c = q.data;
+  if (!c || (!c.phone && !c.email)) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold" data-no-gesture>
+      {c.phone && (
+        <a href={`tel:${c.phone}`} className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/50 px-3 py-1.5 text-primary transition hover:border-primary/40 break-all">
+          <Phone className="h-3.5 w-3.5 shrink-0" />{c.phone}
+        </a>
+      )}
+      {c.email && (
+        <a href={`mailto:${c.email}`} className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/50 px-3 py-1.5 text-primary transition hover:border-primary/40 break-all">
+          <Mail className="h-3.5 w-3.5 shrink-0" />{c.email}
+        </a>
+      )}
+    </div>
+  );
+}

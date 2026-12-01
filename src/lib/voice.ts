@@ -20,11 +20,11 @@ export type VoiceHost = { id: string; display_name: string | null; avatar_url: s
 
 const PALETTES = [
   ["#0f172a", "#2563eb"],
-  ["#1b1035", "#7c3aed"],
-  ["#0b2a23", "#059669"],
-  ["#2b1008", "#ea580c"],
-  ["#2a0a1c", "#db2777"],
+  ["#0c1935", "#3b82f6"],
+  ["#111827", "#1d4ed8"],
   ["#082032", "#0891b2"],
+  ["#17172b", "#4f46e5"],
+  ["#0f172a", "#0284c7"],
 ];
 
 function hash(text: string) {

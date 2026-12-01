@@ -1,13 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, MicOff, Loader2, Lock, Globe2, Hand, LogOut, Copy, Check, UserPlus, UserCheck, PhoneOff, Radio, EyeOff, Trash2, UserMinus } from "lucide-react";
+import { Mic, MicOff, Loader2, Lock, Globe2, Hand, LogOut, Copy, Check, UserPlus, UserCheck, PhoneOff, Radio, EyeOff, Trash2, UserMinus, Disc3, ShieldAlert, Users, Headphones } from "lucide-react";
 import { AppShell, BackButton } from "@/components/app-shell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { useTx } from "@/lib/auto-translate";
 import { voiceProfiles, liveFor, roomCover, type VoiceHost, type VoiceRoom } from "@/lib/voice";
+import { isRoomAlreadyGoneError, isVoiceRoomDismissed, markVoiceRoomDismissed } from "@/lib/voice-room-state";
 import { useVoiceRoom, type VoiceRole } from "@/lib/use-voice-room";
 import { suspensionMessage, useMySuspension } from "@/lib/suspension";
 import { uploadMedia } from "@/components/admin/upload";
@@ -48,11 +49,17 @@ function VoiceRoomPage() {
   const [recDescription, setRecDescription] = useState("");
   const [showCode, setShowCode] = useState(false);
   const [confirmChoice, setConfirmChoice] = useState<null | "save" | "delete">(null);
+  const dismissed = isVoiceRoomDismissed(id);
 
   const room = useQuery({
     queryKey: ["voice-room", id],
-    refetchInterval: 15000,
+    enabled: !dismissed,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: dismissed ? false : 15000,
     queryFn: async () => {
+      if (isVoiceRoomDismissed(id)) return null;
       const { data } = await supabase
         .from("voice_rooms")
         .select("id, host_id, title, description, photo_url, visibility, invite_code, status, started_at, ended_at, match_id")
@@ -177,7 +184,20 @@ function VoiceRoomPage() {
   const leave = async () => {
     setJoined(false);
     if (user) await supabase.from("voice_room_participants").delete().eq("room_id", id).eq("user_id", user.id);
-    void navigate({ to: "/voice" });
+    void navigate({ to: "/voice", replace: true });
+  };
+
+  const exitDeletedRoom = async () => {
+    markVoiceRoomDismissed(id);
+    setEnding(false);
+    setConfirmChoice(null);
+    setJoined(false);
+    qc.setQueryData(["voice-room", id], null);
+    qc.removeQueries({ queryKey: ["voice-room", id] });
+    void qc.invalidateQueries({ queryKey: ["voice-rooms"] });
+    void qc.invalidateQueries({ queryKey: ["match-voice-rooms"] });
+    await qc.invalidateQueries({ queryKey: ["voice-replays"] });
+    void navigate({ to: "/voice", replace: true });
   };
 
   const endRoom = () => setEnding(true);
@@ -195,17 +215,14 @@ function VoiceRoomPage() {
       if (keep) {
         if (recording) await saveRecording();
         const { error } = await supabase.rpc("voice_end_room", { _room_id: id });
-        if (error) throw error;
+        if (error && !isRoomAlreadyGoneError(error.message)) throw error;
       } else {
         if (recording) await stopRecording().catch(() => null);
         await supabase.from("voice_recordings").delete().eq("room_id", id).eq("host_id", user.id);
         const { error } = await supabase.rpc("voice_delete_room", { _room_id: id });
-        if (error) throw error;
-        void qc.invalidateQueries({ queryKey: ["voice-rooms"] });
+        if (error && !isRoomAlreadyGoneError(error.message)) throw error;
       }
-      await qc.invalidateQueries({ queryKey: ["voice-replays"] });
-      setJoined(false);
-      void navigate({ to: "/voice" });
+      await exitDeletedRoom();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : tx("Could not end the room. Please try again."));
     } finally { setSaving(false); }
@@ -213,10 +230,8 @@ function VoiceRoomPage() {
 
   const deleteRoom = async () => {
     const { error } = await supabase.rpc("voice_delete_room", { _room_id: id });
-    if (error) { setActionError(error.message); return; }
-    setJoined(false);
-    void qc.invalidateQueries({ queryKey: ["voice-rooms"] });
-    void navigate({ to: "/voice" });
+    if (error && !isRoomAlreadyGoneError(error.message)) { setActionError(error.message); return; }
+    await exitDeletedRoom();
   };
 
   // Saved replays stay private until the host publishes them from their profile.
@@ -297,20 +312,22 @@ function VoiceRoomPage() {
 
   useEffect(() => { if (membership.data?.anonymous) setAnon(true); }, [membership.data?.anonymous]);
 
-  useEffect(() => { if (isHost && live && !joined) setJoined(true); }, [isHost, live, joined]);
+  useEffect(() => { if (isHost && live && !joined && !dismissed) setJoined(true); }, [isHost, live, joined, dismissed]);
 
-  if (room.isLoading) {
+  if (!dismissed && room.isLoading) {
     return <AppShell><div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div></AppShell>;
   }
-  if (!room.data) {
+  if (dismissed || !room.data) {
     return (
       <AppShell>
-
         <BackButton />
-        <div className="rounded-2xl border border-dashed border-border p-8 text-center">
-          <div className="text-sm font-bold">{tx("This room is not available")}</div>
-          <p className="mt-1 text-xs text-muted-foreground">{tx("It may be private or already finished.")}</p>
-          <Link to="/voice" className="mt-3 inline-flex h-9 items-center rounded-full bg-primary px-4 text-xs font-bold text-primary-foreground">{tx("Browse rooms")}</Link>
+        <div className="mx-auto max-w-md rounded-3xl border border-border/80 bg-card p-8 text-center shadow-sm">
+          <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+            <Radio className="h-6 w-6" />
+          </span>
+          <div className="text-base font-bold">{tx("This room is not available")}</div>
+          <p className="mt-1.5 text-sm text-muted-foreground">{tx("It may be private or already finished.")}</p>
+          <Link to="/voice" replace className="mt-5 inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-bold text-primary-foreground shadow-xs">{tx("Browse rooms")}</Link>
         </div>
       </AppShell>
     );
@@ -323,53 +340,124 @@ function VoiceRoomPage() {
   return (
     <AppShell>
       <Dialog open={ending} onOpenChange={(open) => { if (!saving) { setEnding(open); setConfirmChoice(null); } }}>
-        <DialogContent><DialogHeader><DialogTitle>{confirmChoice ? (lang === "ar" ? "هل أنت متأكد؟" : "Are you sure?") : (lang === "ar" ? "إنهاء الغرفة" : "End room")}</DialogTitle><DialogDescription>{confirmChoice === "save" ? (lang === "ar" ? "سيتم إنهاء الغرفة وحفظ التسجيل في ملفك الشخصي." : "The room will end and the replay will be saved to your profile.") : confirmChoice === "delete" ? (lang === "ar" ? "سيتم إنهاء الغرفة وحذفها مع التسجيل نهائياً." : "The room and its recording will be ended and deleted permanently.") : (lang === "ar" ? "الغرفة تُسجَّل تلقائياً. احفظها في ملفك الشخصي أو احذفها." : "The room is recorded automatically. Save it to your profile or delete it.")}</DialogDescription></DialogHeader>
-          {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
-          {confirmChoice === "save" && <label className="block text-sm font-medium">{lang === "ar" ? "الوصف (اختياري)" : "Description (optional)"}<textarea rows={3} maxLength={1000} value={recDescription} onChange={(e) => setRecDescription(e.target.value)} placeholder={lang === "ar" ? "عن ماذا كان الحديث؟" : "What was this conversation about?"} className="mt-2 w-full rounded-xl border border-border bg-background p-3 text-base" /></label>}
-          {confirmChoice ? (<>
-            <button disabled={saving} onClick={() => void finishRoom(confirmChoice === "save")} className={`inline-flex items-center justify-center gap-2 rounded-xl p-3 font-bold disabled:opacity-50 ${confirmChoice === "save" ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}{lang === "ar" ? "نعم، تأكيد" : "Yes, confirm"}</button>
-            <button disabled={saving} onClick={() => setConfirmChoice(null)} className="rounded-xl border border-border p-3 font-bold disabled:opacity-50">{lang === "ar" ? "رجوع" : "Back"}</button>
-          </>) : (<>
-            <button onClick={() => setConfirmChoice("save")} className="rounded-xl bg-primary p-3 font-bold text-primary-foreground">{lang === "ar" ? "حفظ في الملف الشخصي" : "Save to profile"}</button>
-            <button onClick={() => setConfirmChoice("delete")} className="rounded-xl bg-destructive p-3 font-bold text-destructive-foreground">{lang === "ar" ? "حذف" : "Delete"}</button>
-          </>)}
+        <DialogContent
+          overlayClassName="z-[149] bg-foreground/55 backdrop-blur-sm"
+          dir={lang === "ar" ? "rtl" : "ltr"}
+          className="z-[150] w-[calc(100%-2rem)] max-w-md rounded-3xl border-border/80 bg-card p-6 shadow-2xl"
+        >
+          <div className="flex flex-col items-center text-center">
+            <span className={`mb-3 flex h-13 w-13 items-center justify-center rounded-2xl ${confirmChoice === "delete" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
+              {confirmChoice === "delete" ? <ShieldAlert className="h-6 w-6" /> : confirmChoice === "save" ? <Disc3 className="h-6 w-6" /> : <PhoneOff className="h-6 w-6" />}
+            </span>
+            <DialogHeader className="items-center text-center sm:text-center">
+              <DialogTitle className="text-xl font-bold tracking-tight">
+                {confirmChoice ? (lang === "ar" ? "هل أنت متأكد؟" : "Are you sure?") : (lang === "ar" ? "إنهاء الغرفة" : "End room")}
+              </DialogTitle>
+              <DialogDescription className="mt-1 text-sm leading-relaxed">
+                {confirmChoice === "save"
+                  ? (lang === "ar" ? "سيتم إنهاء الغرفة وحفظ التسجيل في ملفك الشخصي." : "The room will end and the replay will be saved to your profile.")
+                  : confirmChoice === "delete"
+                    ? (lang === "ar" ? "سيتم إنهاء الغرفة وحذفها مع التسجيل نهائياً." : "The room and its recording will be ended and deleted permanently.")
+                    : (lang === "ar" ? "الغرفة تُسجَّل تلقائياً. احفظها في ملفك الشخصي أو احذفها." : "The room is recorded automatically. Save it to your profile or delete it.")}
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+          {actionError && <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">{actionError}</p>}
+          {confirmChoice === "save" && (
+            <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              {lang === "ar" ? "الوصف (اختياري)" : "Description (optional)"}
+              <textarea
+                rows={3}
+                maxLength={1000}
+                value={recDescription}
+                onChange={(e) => setRecDescription(e.target.value)}
+                placeholder={lang === "ar" ? "عن ماذا كان الحديث؟" : "What was this conversation about?"}
+                className="mt-2 w-full rounded-2xl border border-border bg-background p-3.5 text-base font-normal text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+            </label>
+          )}
+          {confirmChoice ? (
+            <div className="mt-1 grid grid-cols-2 gap-3">
+              <button disabled={saving} onClick={() => { setEnding(false); setConfirmChoice(null); }} className="h-11 rounded-xl border border-border bg-muted/40 font-semibold text-foreground transition hover:bg-muted disabled:opacity-50">
+                {lang === "ar" ? "إلغاء" : "Cancel"}
+              </button>
+              <button disabled={saving} onClick={() => void finishRoom(confirmChoice === "save")} className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl font-bold transition disabled:opacity-50 ${confirmChoice === "save" ? "bg-primary text-primary-foreground hover:brightness-110" : "bg-destructive text-destructive-foreground hover:brightness-110"}`}>
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                {lang === "ar" ? "تأكيد" : "Confirm"}
+              </button>
+            </div>
+          ) : (
+            <div className="mt-1 space-y-2.5">
+              <button onClick={() => setConfirmChoice("save")} className="flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/8 p-3.5 text-start transition hover:bg-primary/14">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                  <Disc3 className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-foreground">{lang === "ar" ? "حفظ في الملف الشخصي" : "Save to profile"}</span>
+                  <span className="block text-xs text-muted-foreground">{lang === "ar" ? "يُحفظ كمسودة خاصة حتى تقوم بنشره" : "Saved privately until you publish it"}</span>
+                </span>
+              </button>
+              <button onClick={() => setConfirmChoice("delete")} className="flex w-full items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/8 p-3.5 text-start transition hover:bg-destructive/14">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive text-destructive-foreground">
+                  <Trash2 className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-destructive">{lang === "ar" ? "حذف الغرفة نهائياً" : "Delete room"}</span>
+                  <span className="block text-xs text-muted-foreground">{lang === "ar" ? "إنهاء وحذف الغرفة والتسجيل" : "End and remove the room and replay"}</span>
+                </span>
+              </button>
+              <button onClick={() => setEnding(false)} className="h-10 w-full rounded-xl text-sm font-semibold text-muted-foreground hover:bg-muted">
+                {lang === "ar" ? "متابعة البث" : "Keep room live"}
+              </button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
       {isHost && live ? (
-        <div className="mb-3 flex justify-start">
-          <button onClick={endRoom} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-destructive px-4 text-xs font-bold text-destructive-foreground">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <button onClick={endRoom} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-destructive px-4 text-xs font-bold text-destructive-foreground shadow-xs transition hover:brightness-110">
             <PhoneOff className="h-3.5 w-3.5" /> {tx("End room")}
           </button>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[0.68rem] font-semibold text-muted-foreground">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-destructive" /> {lang === "ar" ? "جاري التسجيل" : "Recording"}
+          </span>
         </div>
       ) : <BackButton />}
       {remote.map((entry) => <RemoteAudio key={entry.userId} stream={entry.stream} />)}
 
-      <div className="overflow-hidden rounded-3xl border border-border bg-card">
-        <div className="relative h-40 w-full overflow-hidden sm:h-52">
+      <div className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-sm">
+        <div className="relative h-44 w-full overflow-hidden bg-[var(--sports-header-surface)] sm:h-56">
           <img src={roomCover(room.data)} alt="" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-            <div className="flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-widest">
-              {live
-                ? <span className="inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> {tx("Live")}</span>
-                : <span className="rounded-full bg-white/20 px-2 py-0.5">{tx("Ended")}</span>}
-              {live && <span>{liveFor(room.data.started_at, lang)}</span>}
-              {room.data.visibility === "private" ? <Lock className="h-3 w-3" /> : <Globe2 className="h-3 w-3" />}
-            </div>
-            <h1 className="mt-1 text-xl font-black tracking-tight sm:text-2xl">{room.data.title}</h1>
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--sports-header-surface)] via-[var(--sports-header-surface)]/45 to-transparent" />
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 text-[var(--sports-header-foreground)]">
+            {live ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-3 py-1 text-[0.68rem] font-bold uppercase tracking-widest text-destructive-foreground shadow-xs">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" /> {tx("Live")} · {liveFor(room.data.started_at, lang)}
+              </span>
+            ) : (
+              <span className="rounded-full bg-[var(--sports-header-chip)] px-3 py-1 text-[0.68rem] font-bold uppercase tracking-widest backdrop-blur-sm">{tx("Ended")}</span>
+            )}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sports-header-surface)]/75 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
+              {room.data.visibility === "private" ? <Lock className="h-3.5 w-3.5" /> : <Globe2 className="h-3.5 w-3.5" />}
+              {live && joined && <span className="tabular-nums">· {roster.length}</span>}
+            </span>
+          </div>
+          <div className="absolute inset-x-0 bottom-0 p-5 text-[var(--sports-header-foreground)]">
+            <h1 className="text-xl font-black tracking-tight sm:text-3xl">{room.data.title}</h1>
           </div>
         </div>
 
-        <div className="border-b border-border p-4">
+        <div className="border-b border-border/80 bg-muted/20 p-4">
           <div className="flex items-center gap-3">
             {host.data?.avatar_url
-              ? <img src={host.data.avatar_url} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-              : <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold">{(host.data?.display_name ?? "?").slice(0, 1).toUpperCase()}</span>}
+              ? <img src={host.data.avatar_url} alt="" className="h-11 w-11 shrink-0 rounded-full border-2 border-primary/30 object-cover" />
+              : <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card text-sm font-bold">{(host.data?.display_name ?? "?").slice(0, 1).toUpperCase()}</span>}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1 text-sm font-bold leading-snug"><span className="break-words">{host.data?.display_name ?? tx("Host")}</span><VoiceUserBadge userId={room.data.host_id} /></div>
+              <div className="text-xs text-muted-foreground">{tx("Host")}</div>
             </div>
             {!isHost && (
-              <button onClick={toggleFollow} className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold ${following.data ? "border border-border bg-card text-muted-foreground" : "bg-primary text-primary-foreground"}`}>
+              <button onClick={toggleFollow} className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition ${following.data ? "border border-border bg-card text-muted-foreground hover:text-foreground" : "bg-primary text-primary-foreground shadow-xs hover:brightness-110"}`}>
                 {following.data ? <UserCheck className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
                 {following.data ? tx("Following") : tx("Follow")}
               </button>
@@ -406,23 +494,32 @@ function VoiceRoomPage() {
         <div className="p-4">
           {!live && <p className="text-sm text-muted-foreground">{tx("This room has ended.")}</p>}
           {live && !joined && (
-            <div className="flex flex-wrap gap-2">
-              <button disabled={joining} onClick={() => join(false)} className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground shadow disabled:opacity-60">
-                {joining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />} {tx("Join to listen")}
-              </button>
-              <button disabled={joining} onClick={() => join(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-bold disabled:opacity-60">
-                <EyeOff className="h-4 w-4" /> {tx("Listen anonymously")}
-              </button>
+            <div className="rounded-2xl border border-border/80 bg-muted/30 p-5 text-center">
+              <Headphones className="mx-auto mb-2 h-7 w-7 text-primary" />
+              <p className="text-sm font-semibold">{lang === "ar" ? "انضم للاستماع إلى البث المباشر" : "Tune in to the live conversation"}</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+                <button disabled={joining} onClick={() => join(false)} className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60">
+                  {joining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />} {tx("Join to listen")}
+                </button>
+                <button disabled={joining} onClick={() => join(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-bold transition hover:bg-muted disabled:opacity-60">
+                  <EyeOff className="h-4 w-4" /> {tx("Listen anonymously")}
+                </button>
+              </div>
             </div>
           )}
 
           {live && joined && (
             <>
-              <div className="mb-3 flex items-center gap-2 text-[0.7rem] font-semibold text-muted-foreground">
-                {connected ? <span className="inline-flex items-center gap-1 text-primary"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> {tx("Connected")}</span> : <span className="inline-flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> {tx("Connecting…")}</span>}
-                <span>· {roster.length} {tx("in the room")}</span>
-                <span>· {speakerCount} {tx("speaking")}</span>
-                <span>· {listenerCount} {tx("listening")}</span>
+              <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.7rem] font-bold ${connected ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+                  {connected ? <span className="h-1.5 w-1.5 rounded-full bg-primary" /> : <Loader2 className="h-3 w-3 animate-spin" />}
+                  {connected ? tx("Connected") : tx("Connecting…")}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted/70 px-2.5 py-1 text-[0.7rem] tabular-nums">
+                  <Users className="h-3 w-3" /> {roster.length} {tx("in the room")}
+                </span>
+                <span className="rounded-full bg-muted/70 px-2.5 py-1 text-[0.7rem] tabular-nums">{speakerCount} {tx("speaking")}</span>
+                <span className="rounded-full bg-muted/70 px-2.5 py-1 text-[0.7rem] tabular-nums">{listenerCount} {tx("listening")}</span>
               </div>
               {micError && (
                 <div className="mb-3 rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">
@@ -475,20 +572,20 @@ function VoiceRoomPage() {
 
       {live && joined && (
         <div className="fixed inset-x-0 bottom-[calc(5rem+var(--sa-bottom))] z-40 mx-auto flex max-w-md items-center justify-center gap-2 px-4 md:bottom-6">
-          <div className="flex w-full flex-wrap items-center justify-center gap-2 rounded-3xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur">
+          <div className="flex w-full flex-wrap items-center justify-center gap-2 rounded-3xl border border-border/80 bg-card/95 p-2 shadow-xl backdrop-blur-md">
 
             {role === "listener" ? (
-              <button onClick={() => setHand(!hand)} className={`inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold ${hand ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
+              <button onClick={() => setHand(!hand)} className={`inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold transition ${hand ? "bg-primary text-primary-foreground shadow-sm" : "bg-muted text-foreground hover:bg-muted/80"}`}>
                 <Hand className="h-4 w-4" /> {hand ? tx("Hand raised") : tx("Raise hand")}
               </button>
             ) : (
-              <button onClick={() => void toggleMute()} className={`inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold ${muted ? "bg-muted text-foreground" : "bg-primary text-primary-foreground"}`}>
+              <button onClick={() => void toggleMute()} className={`inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold transition ${muted ? "bg-muted text-foreground hover:bg-muted/80" : "bg-primary text-primary-foreground shadow-sm"}`}>
                  {muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />} {muted ? tx(audioReady ? "Unmute" : "Start microphone") : tx("Mute")}
               </button>
             )}
 
             {!isHost && (
-              <button onClick={leave} className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-bold">
+              <button onClick={leave} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border bg-background px-4 text-sm font-bold text-destructive transition hover:bg-destructive/10">
                 <LogOut className="h-4 w-4" /> {tx("Leave")}
               </button>
             )}

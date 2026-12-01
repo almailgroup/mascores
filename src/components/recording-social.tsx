@@ -9,6 +9,7 @@ import { useSignInAction } from '@/lib/sign-in-action';
 import { recordingShareUrl } from '@/lib/social';
 import { SocialScreen } from './social-screen';
 import { Button } from './ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 import { SocialShare } from './social-share';
 import { SocialReport } from './social-report';
 import { useI18n } from '@/lib/i18n';
@@ -21,6 +22,7 @@ export function RecordingSocial({ recordingId, hostId, title }: { recordingId: s
   const [commentsOpen,setCommentsOpen] = useState(false); const [shareOpen,setShareOpen] = useState(false);
   const [body,setBody] = useState(''); const [busy,setBusy] = useState(false);
   const [replyTo,setReplyTo] = useState<{ id: string; name: string } | null>(null);
+  const [deleteCommentId, setDeleteCommentId] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const interactions = useQuery({ queryKey: ['recording-social',recordingId,user?.id], queryFn: async () => {
     const { data,error } = await supabase.from('recording_interactions').select('*').eq('recording_id',recordingId).order('created_at');
@@ -67,20 +69,20 @@ export function RecordingSocial({ recordingId, hostId, title }: { recordingId: s
         <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-snug">{r.body}</p>
         <div className="mt-1 flex items-center gap-3 text-xs font-semibold text-muted-foreground">
           <button type="button" onClick={()=>{if(!user){signIn();return;}setReplyTo({id:replyParent(r),name});setOpenReplies(o=>({...o,[replyParent(r)]:true}));inputRef.current?.focus();}}>{label('Reply','رد')}</button>
-          <SocialReport targetUserId={r.user_id} recordingId={recordingId} commentId={r.id}/>
-          {(r.user_id===user?.id || hostId===user?.id) && <button type="button" aria-label={label('Delete comment','حذف التعليق')} onClick={async()=>{if(!confirm(label('Delete this comment and its replies?','حذف هذا التعليق وردوده؟')))return;const {error}=await supabase.from('recording_interactions').delete().eq('id',r.id);if(error)toast.error(label('Could not delete','تعذر الحذف'));else await invalidate();}}><Trash2 className="h-3.5 w-3.5"/></button>}
+          <SocialReport compact targetUserId={r.user_id} recordingId={recordingId} commentId={r.id}/>
+          {(r.user_id===user?.id || hostId===user?.id) && <button type="button" aria-label={label('Delete comment','حذف التعليق')} className="hover:text-destructive" onClick={()=>setDeleteCommentId(r.id)}><Trash2 className="h-3.5 w-3.5"/></button>}
         </div>
       </div>
       <button type="button" aria-label={label('Like comment','إعجاب بالتعليق')} aria-pressed={liked} disabled={busy} className={`flex w-10 shrink-0 flex-col items-center pt-2 text-xs ${liked?'text-destructive':'text-muted-foreground'}`} onClick={async()=>{if(!user){signIn();return;}setBusy(true);try{const {error}=liked?await supabase.from('recording_comment_likes').delete().eq('comment_id',r.id).eq('user_id',user.id):await supabase.from('recording_comment_likes').insert({comment_id:r.id,user_id:user.id});if(error)throw error;await invalidate();}catch{toast.error(label('Could not save like','تعذر حفظ الإعجاب'));}finally{setBusy(false);}}}><Heart className={`h-5 w-5 ${liked?'fill-current':''}`}/>{likes.length ? <span className="mt-0.5">{likes.length.toLocaleString()}</span> : null}</button>
     </div>;
   };
   return <>
-    <div className="flex items-center gap-2 pt-3" data-no-gesture>
-      <Button variant="ghost" aria-label={label('Like','إعجاب')} aria-pressed={rows.some(r => r.kind==='like' && r.user_id===user?.id)} disabled={busy} onClick={() => void toggle('like')} className={rows.some(r => r.kind==='like' && r.user_id===user?.id) ? 'text-destructive' : ''}><Heart className={rows.some(r => r.kind==='like' && r.user_id===user?.id) ? 'fill-current' : ''}/>{rows.filter(r => r.kind==='like').length || ''}</Button>
-      <Button variant="ghost" aria-label={label('Comments','التعليقات')} onClick={() => setCommentsOpen(true)}><MessageCircle/>{rows.filter(r => r.kind==='comment').length || ''}</Button>
-      <Button variant="ghost" aria-label={label('Repost','إعادة نشر')} aria-pressed={rows.some(r => r.kind==='repost' && r.user_id===user?.id)} disabled={busy} className={rows.some(r => r.kind==='repost' && r.user_id===user?.id) ? 'text-primary' : ''} onClick={() => void toggle('repost')}><Repeat2/>{rows.filter(r => r.kind==='repost').length || ''}</Button>
-      <Button variant="ghost" size="icon" className="ml-auto" aria-label={label('Share','مشاركة')} onClick={() => setShareOpen(true)}><Send/></Button>
-      {user?.id!==hostId&&<SocialReport targetUserId={hostId} recordingId={recordingId}/>}
+    <div className="flex items-center gap-1 pt-3" data-no-gesture>
+      <Button variant="ghost" size="sm" aria-label={label('Like','إعجاب')} aria-pressed={rows.some(r => r.kind==='like' && r.user_id===user?.id)} disabled={busy} onClick={() => void toggle('like')} className={`rounded-full px-3 ${rows.some(r => r.kind==='like' && r.user_id===user?.id) ? 'bg-destructive/10 text-destructive' : 'text-muted-foreground'}`}><Heart className={`h-4 w-4 ${rows.some(r => r.kind==='like' && r.user_id===user?.id) ? 'fill-current' : ''}`}/>{rows.filter(r => r.kind==='like').length || ''}</Button>
+      <Button variant="ghost" size="sm" aria-label={label('Comments','التعليقات')} onClick={() => setCommentsOpen(true)} className="rounded-full px-3 text-muted-foreground"><MessageCircle className="h-4 w-4"/>{rows.filter(r => r.kind==='comment').length || ''}</Button>
+      <Button variant="ghost" size="sm" aria-label={label('Repost','إعادة نشر')} aria-pressed={rows.some(r => r.kind==='repost' && r.user_id===user?.id)} disabled={busy} className={`rounded-full px-3 ${rows.some(r => r.kind==='repost' && r.user_id===user?.id) ? 'bg-primary/10 text-primary' : 'text-muted-foreground'}`} onClick={() => void toggle('repost')}><Repeat2 className="h-4 w-4"/>{rows.filter(r => r.kind==='repost').length || ''}</Button>
+      <Button variant="ghost" size="icon" className="ms-auto h-9 w-9 rounded-full text-muted-foreground" aria-label={label('Share','مشاركة')} onClick={() => setShareOpen(true)}><Send className="h-4 w-4"/></Button>
+      {user?.id!==hostId&&<SocialReport compact targetUserId={hostId} recordingId={recordingId}/>}
     </div>
     <SocialScreen open={commentsOpen} title={label('Comments','التعليقات')} onClose={() => setCommentsOpen(false)}>
       <h2 className="mb-5 text-sm font-semibold">{title}</h2>
@@ -96,6 +98,17 @@ export function RecordingSocial({ recordingId, hostId, title }: { recordingId: s
         <div className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">{me.data?.avatar_url?<img src={me.data.avatar_url} alt="" className="h-full w-full object-cover"/>:<UserRound className="h-4 w-4 text-muted-foreground"/>}</div>
           <div className="flex min-w-0 flex-1 items-center rounded-full border border-border bg-background ps-4 pe-1"><textarea ref={inputRef} aria-label={label('Comment','تعليق')} maxLength={1000} rows={1} value={body} onChange={e=>setBody(e.target.value)} placeholder={replyTo?label('Write a reply…','اكتب ردًا…'):label('Join the conversation…','شارك في الحديث…')} className="min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base outline-none"/>{body.trim()&&<Button type="submit" disabled={busy} size="sm" variant="ghost" className="rounded-full font-semibold text-primary">{label('Post','نشر')}</Button>}</div></div></form> : <Button onClick={signIn}>{label('Sign in to comment','سجل الدخول للتعليق')}</Button>}
     </SocialScreen>
+    <Dialog open={!!deleteCommentId} onOpenChange={(open)=>{if(!open&&!busy)setDeleteCommentId(null);}}>
+      <DialogContent overlayClassName="z-[159] bg-foreground/55 backdrop-blur-sm" dir={lang==='ar'?'rtl':'ltr'} className="z-[160] w-[calc(100%-2rem)] max-w-sm rounded-3xl border-border/80 bg-card p-6 text-center shadow-2xl">
+        <span className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-destructive/10 text-destructive"><Trash2 className="h-6 w-6"/></span>
+        <DialogTitle className="text-lg font-bold">{label('Delete comment?','حذف التعليق؟')}</DialogTitle>
+        <DialogDescription className="text-sm">{label('This comment and its replies will be permanently removed.','سيتم حذف هذا التعليق وجميع ردوده نهائيًا.')}</DialogDescription>
+        <div className="mt-2 grid grid-cols-2 gap-3 pt-1">
+          <Button variant="secondary" className="h-11 rounded-xl font-semibold" disabled={busy} onClick={()=>setDeleteCommentId(null)}>{label('Cancel','إلغاء')}</Button>
+          <Button variant="destructive" className="h-11 rounded-xl font-semibold" disabled={busy} onClick={async()=>{if(!deleteCommentId)return;setBusy(true);const {error}=await supabase.from('recording_interactions').delete().eq('id',deleteCommentId);setBusy(false);if(error)toast.error(label('Could not delete','تعذر الحذف'));else {setDeleteCommentId(null);await invalidate();}}}>{label('Delete','حذف')}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
     <SocialShare open={shareOpen} onOpenChange={setShareOpen} title={title} url={url} onRepost={()=>void toggle('repost')}/>
   </>;
 }

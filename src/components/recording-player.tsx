@@ -62,7 +62,7 @@ export function RecordingPlayer({ src, loading, failed, onRetry, duration, cover
 
   const unavailable = failed || error;
   return (
-    <div className="rounded-2xl border border-border bg-card p-3">
+    <div className="rounded-2xl border border-border/80 bg-muted/30 p-3.5 sm:p-4">
       <div className="mb-3 flex min-h-14 items-center gap-3">
         {talking.length && playing ? (
           <>
@@ -83,7 +83,7 @@ export function RecordingPlayer({ src, loading, failed, onRetry, duration, cover
           </>
         ) : (
           <>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
               {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <Mic className="h-5 w-5 text-muted-foreground" />}
             </div>
             <div className="text-xs font-semibold text-muted-foreground">
@@ -103,21 +103,21 @@ export function RecordingPlayer({ src, loading, failed, onRetry, duration, cover
       <div className="mt-1 flex justify-between text-[0.65rem] font-semibold tabular-nums text-muted-foreground"><span>{fmt(time)}</span><span>{fmt(length)}</span></div>
 
       <div className="mt-2 flex items-center justify-center gap-5">
-        <button type="button" disabled={!src} onClick={() => seek(time - 10)} aria-label={label("Back 10 seconds", "رجوع 10 ثوانٍ")} className="text-muted-foreground disabled:opacity-40"><RotateCcw className="h-5 w-5" /></button>
+        <button type="button" disabled={!src} onClick={() => seek(time - 10)} aria-label={label("Back 10 seconds", "رجوع 10 ثوانٍ")} className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-card hover:text-foreground disabled:opacity-40"><RotateCcw className="h-5 w-5" /></button>
         {unavailable ? (
           <button type="button" onClick={() => { setError(false); onRetry(); }} className="inline-flex h-12 items-center rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground">{label("Retry", "إعادة المحاولة")}</button>
         ) : (
-          <button type="button" disabled={!src || loading} onClick={() => void toggle()} aria-label={playing ? label("Pause", "إيقاف") : label("Play", "تشغيل")} className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow disabled:opacity-50">
+          <button type="button" disabled={!src || loading} onClick={() => void toggle()} aria-label={playing ? label("Pause", "إيقاف") : label("Play", "تشغيل")} className="inline-flex h-13 w-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition hover:brightness-110 active:scale-95 disabled:opacity-50">
             {loading || buffering ? <Loader2 className="h-5 w-5 animate-spin" /> : playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 translate-x-0.5" />}
           </button>
         )}
-        <button type="button" disabled={!src} onClick={() => seek(time + 10)} aria-label={label("Forward 10 seconds", "تقديم 10 ثوانٍ")} className="text-muted-foreground disabled:opacity-40"><RotateCw className="h-5 w-5" /></button>
+        <button type="button" disabled={!src} onClick={() => seek(time + 10)} aria-label={label("Forward 10 seconds", "تقديم 10 ثوانٍ")} className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-card hover:text-foreground disabled:opacity-40"><RotateCw className="h-5 w-5" /></button>
       </div>
 
       <div className="mt-3 flex items-center justify-center gap-1.5" role="group" aria-label={label("Playback speed", "سرعة التشغيل")}>
         {SPEEDS.map((v) => (
           <button key={v} type="button" onClick={() => setSpeed(v)} aria-pressed={speed === v}
-            className={`h-8 min-w-11 rounded-full px-2 text-xs font-bold tabular-nums ${speed === v ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{v}x</button>
+            className={`h-7 min-w-10 rounded-full px-2.5 text-[0.7rem] font-bold tabular-nums transition ${speed === v ? "bg-primary text-primary-foreground shadow-xs" : "border border-border/70 bg-card text-muted-foreground hover:text-foreground"}`}>{v}x</button>
         ))}
       </div>
 

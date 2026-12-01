@@ -51,10 +51,10 @@ export function useVoiceReactions(roomId: string, userId: string | undefined) {
 
 export function VoiceReactions({ onReact }: { onReact: (emoji: string) => void }) {
   return (
-    <div className="mt-4 flex items-center justify-center gap-1 rounded-full border border-border bg-card p-1.5 shadow-sm">
+    <div className="mx-auto mt-4 flex w-fit items-center justify-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-1.5 shadow-sm">
       {EMOJIS.map((emoji) => (
         <button key={emoji} type="button" onClick={() => onReact(emoji)}
-          className="grid h-9 w-9 place-items-center rounded-full text-lg transition hover:bg-muted active:scale-90" aria-label={`React ${emoji}`}>
+          className="grid h-10 w-10 place-items-center rounded-full text-lg transition hover:scale-110 hover:bg-muted active:scale-90" aria-label={`React ${emoji}`}>
           {emoji}
         </button>
       ))}

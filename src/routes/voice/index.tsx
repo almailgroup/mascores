@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, Loader2, Lock, Globe2, Users, Plus, Radio, UserPlus, UserCheck, ImagePlus, Link2 } from "lucide-react";
+import { Mic, Loader2, Lock, Globe2, Users, Plus, Radio, UserPlus, UserCheck, ImagePlus, Link2, Headphones, Disc3, X } from "lucide-react";
 import { VoiceReplays } from "@/components/voice-replays";
 import { VoicePeople, VoiceUserBadge } from "@/components/voice-people";
 import { AppShell, BackButton, EmptyState, SectionHeader } from "@/components/app-shell";
+import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { ImageCropper } from "@/components/image-cropper";
 import { uploadMedia } from "@/components/admin/upload";
 import { supabase } from "@/integrations/supabase/client";
@@ -113,31 +114,58 @@ function VoicePage() {
     <AppShell>
       <BackButton />
       <VoicePeople />
-      <div className="overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-card to-card p-6 sm:p-8">
-        <div className="inline-flex items-center gap-2 text-[0.7rem] font-bold uppercase tracking-widest text-primary">
-          <Radio className="h-4 w-4" /> {tx("Voice rooms")}
-        </div>
-        <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{tx("Live football talk")}</h1>
-        <p className="mt-1 max-w-xl text-sm text-muted-foreground">{tx("Join a room to listen, raise your hand to speak, or start your own room. Follow hosts to know when they go live.")}</p>
-        <div className="mt-5 flex flex-col items-start gap-3">
-          <button onClick={() => (user ? (suspension.data ? setCodeError(tx(suspensionMessage(suspension.data))) : setCreating(true)) : navigate({ to: "/auth" }))} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground shadow">
-            <Plus className="h-4 w-4" /> {tx("Start a room")}
-          </button>
-          <div className="flex items-center gap-2">
-            <input aria-label={lang === "ar" ? "رمز الدعوة" : "Invite code"} onKeyDown={(e) => { if (e.key === "Enter") void openCode(joinCode); }} value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder={tx("Invite code")}
-              className="h-10 w-40 rounded-full border border-border bg-background px-4 text-base outline-none focus:ring-2 focus:ring-primary/40" />
-            <button onClick={() => openCode(joinCode)} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-semibold">
-              <Link2 className="h-3.5 w-3.5" /> {lang === "ar" ? "دخول" : "Enter"}
-            </button>
+      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-[var(--sports-header-surface)] p-6 text-[var(--sports-header-foreground)] shadow-lg sm:p-8">
+        <SportsHeaderBackground start="var(--primary)" end="var(--sports-header-surface)" />
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--sports-header-chip)] px-3 py-1 text-[0.68rem] font-bold uppercase tracking-widest">
+              <Radio className="h-3.5 w-3.5 text-primary" /> {tx("Voice rooms")}
+            </div>
+            {(rooms.data?.list.length ?? 0) > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/90 px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-wider text-destructive-foreground">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" />
+                <span className="tabular-nums">{rooms.data?.list.length}</span> {tx("Live")}
+              </span>
+            )}
           </div>
+          <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-4xl">{tx("Live football talk")}</h1>
+          <p className="mt-1.5 max-w-xl text-sm opacity-80">{tx("Join a room to listen, raise your hand to speak, or start your own room. Follow hosts to know when they go live.")}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => (user ? (suspension.data ? setCodeError(tx(suspensionMessage(suspension.data))) : setCreating(true)) : navigate({ to: "/auth" }))}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground shadow-md transition hover:brightness-110 active:scale-[0.98]"
+            >
+              <Plus className="h-4 w-4" /> {tx("Start a room")}
+            </button>
+            <div className="flex items-center gap-1.5 rounded-full bg-[var(--sports-header-chip)] p-1 backdrop-blur-sm">
+              <input
+                aria-label={lang === "ar" ? "رمز الدعوة" : "Invite code"}
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                onKeyDown={(e) => { if (e.key === "Enter") void openCode(joinCode); }}
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value)}
+                placeholder={tx("Invite code")}
+                className="h-9 w-36 bg-transparent px-3.5 text-base text-[var(--sports-header-foreground)] outline-none placeholder:text-[var(--sports-header-foreground)]/60 sm:w-44 sm:text-sm"
+              />
+              <button
+                onClick={() => openCode(joinCode)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-3.5 text-xs font-bold text-foreground shadow-xs transition hover:bg-muted"
+              >
+                <Link2 className="h-3.5 w-3.5" /> {lang === "ar" ? "دخول" : "Enter"}
+              </button>
+            </div>
+          </div>
+          {codeError && <p className="mt-3 rounded-xl bg-destructive/20 px-3 py-2 text-xs font-semibold text-destructive-foreground">{codeError}</p>}
         </div>
-        {codeError && <p className="mt-2 text-xs font-semibold text-destructive">{codeError}</p>}
       </div>
 
-      <div className="mt-6 grid grid-cols-2 rounded-full border border-border bg-card p-1" role="tablist">
+      <div className="mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-border/80 bg-muted/60 p-1" role="tablist" data-no-gesture>
         {(["live", "recordings"] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={`h-10 rounded-full text-sm font-bold ${tab === k ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+            className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+            {k === "live" ? <Headphones className={`h-4 w-4 ${tab === k ? "text-primary" : ""}`} /> : <Disc3 className={`h-4 w-4 ${tab === k ? "text-primary" : ""}`} />}
             {k === "live" ? (lang === "ar" ? "مباشر" : "Live") : (lang === "ar" ? "التسجيلات" : "Recordings")}
           </button>
         ))}
@@ -176,7 +204,7 @@ function VoicePage() {
         </section>
       )}
 
-      {creating && <CreateRoom matchId={match ?? null} onClose={() => setCreating(false)} onCreated={(id) => navigate({ to: "/voice/$id", params: { id } })} />}
+      {creating && <CreateRoom matchId={match ?? null} onClose={() => setCreating(false)} onCreated={(id) => navigate({ to: "/voice/$id", params: { id }, replace: !!match })} />}
     </AppShell>
   );
 }
@@ -187,31 +215,48 @@ function RoomCard({ room, host, lang, following, onFollow, isSelf }: {
   const tx = useTx();
   const compact = useCompact();
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition hover:shadow-md">
+    <div className="group overflow-hidden rounded-3xl border border-border/80 bg-card shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
       <Link to="/voice/$id" params={{ id: room.id }} className="block">
-        <div className="relative aspect-[16/9] w-full overflow-hidden">
-          <img src={roomCover(room)} alt="" className="h-full w-full object-cover" />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3">
-            <div className="flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-widest text-white">
-              <span className="inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> {tx("Live")}</span>
+        <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
+          <img src={roomCover(room)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--sports-header-surface)]/90 via-[var(--sports-header-surface)]/25 to-transparent" />
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3 text-[var(--sports-header-foreground)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-widest text-destructive-foreground shadow-xs">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" /> {tx("Live")}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sports-header-surface)]/75 px-2.5 py-0.5 text-[0.68rem] font-bold backdrop-blur-sm tabular-nums">
+              <Users className="h-3 w-3" /> {room.listeners}
+            </span>
+          </div>
+          <div className="absolute inset-x-0 bottom-0 p-3.5 text-[var(--sports-header-foreground)]">
+            <div className="flex items-center gap-2 text-[0.65rem] font-semibold opacity-90">
               <span>{liveFor(room.started_at, lang)}</span>
+              <span>·</span>
               {room.visibility === "private" ? <Lock className="h-3 w-3" /> : <Globe2 className="h-3 w-3" />}
             </div>
-          </div>
-        </div>
-        <div className="p-4">
-          <div className="line-clamp-2 text-sm font-bold">{room.title}</div>
-          <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-            {host?.avatar_url ? <img src={host.avatar_url} alt="" className="h-6 w-6 rounded-full object-cover" /> : <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-muted text-[0.6rem] font-bold">{(host?.display_name ?? "?").slice(0, 1).toUpperCase()}</span>}
-            <span className="truncate">{host?.display_name ?? tx("Host")}</span><VoiceUserBadge userId={room.host_id} />
-            <span className="ms-auto inline-flex items-center gap-1"><Users className="h-3 w-3" /> {room.listeners}</span>
+            <div className="mt-1 line-clamp-2 text-base font-extrabold leading-snug tracking-tight">{room.title}</div>
           </div>
         </div>
       </Link>
-      <div className="flex items-center justify-between border-t border-border px-4 py-3">
-        <span className="text-[0.65rem] text-muted-foreground">{tx("Followers")}: {compact(host?.followers ?? 0)}</span>
+      <div className="flex items-center gap-3 px-4 py-3">
+        <Link to="/voice/$id" params={{ id: room.id }} className="flex min-w-0 flex-1 items-center gap-2.5">
+          {host?.avatar_url ? (
+            <img src={host.avatar_url} alt="" className="h-9 w-9 shrink-0 rounded-full border border-border object-cover" />
+          ) : (
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs font-bold">
+              {(host?.display_name ?? "?").slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-1 text-xs font-bold">
+              <span className="truncate">{host?.display_name ?? tx("Host")}</span>
+              <VoiceUserBadge userId={room.host_id} />
+            </div>
+            <span className="block text-[0.68rem] text-muted-foreground tabular-nums">{compact(host?.followers ?? 0)} {tx("Followers")}</span>
+          </div>
+        </Link>
         {!isSelf && (
-          <button onClick={onFollow} className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold ${following ? "border border-border bg-card text-muted-foreground" : "bg-primary text-primary-foreground"}`}>
+          <button onClick={onFollow} className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition ${following ? "border border-border bg-muted/60 text-muted-foreground hover:text-foreground" : "bg-primary text-primary-foreground shadow-xs hover:brightness-110"}`}>
             {following ? <UserCheck className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
             {following ? tx("Following") : tx("Follow")}
           </button>
@@ -272,21 +317,28 @@ function CreateRoom({ onClose, onCreated, matchId = null }: { onClose: () => voi
   const preview = photo ?? generatedCover(title || "Voice room");
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/55 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
       {/* Scrolls inside itself and clears the phone tab bar so "Go live" is always reachable. */}
       <div
-        className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border bg-background p-5 sm:max-h-[85vh] sm:rounded-3xl"
+        className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border/80 bg-card p-6 shadow-2xl sm:max-h-[85vh] sm:rounded-3xl"
         style={{ paddingBottom: "calc(6rem + var(--sa-bottom))" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-lg font-bold">{tx("Start a voice room")}</h2>
-        {matchId && <p className="mt-1 text-xs font-semibold text-primary">{tx("This room will appear on the match page.")}</p>}
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-black tracking-tight">{tx("Start a voice room")}</h2>
+            {matchId && <p className="mt-0.5 text-xs font-semibold text-primary">{tx("This room will appear on the match page.")}</p>}
+          </div>
+          <button type="button" onClick={onClose} aria-label={tx("Cancel")} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
         <div className="mt-4 flex gap-3">
-          <img src={preview} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
+          <img src={preview} alt="" className="h-20 w-20 shrink-0 rounded-2xl border border-border object-cover shadow-xs" />
           <div className="flex-1 space-y-2">
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx("Room title")}
-              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-base outline-none focus:ring-2 focus:ring-primary/40" />
-            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold">
+              className="h-10 w-full rounded-xl border border-border bg-background px-3.5 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" />
+            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3.5 text-xs font-semibold transition hover:bg-muted">
               <ImagePlus className="h-3.5 w-3.5" /> {photo ? tx("Change photo") : tx("Add photo (optional)")}
               <input type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) setCropFile(file); e.currentTarget.value = ""; }} />
             </label>
@@ -294,12 +346,12 @@ function CreateRoom({ onClose, onCreated, matchId = null }: { onClose: () => voi
           </div>
         </div>
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder={tx("What is this room about? (optional)")}
-          className="mt-3 w-full rounded-xl border border-border bg-card p-3 text-base outline-none focus:ring-2 focus:ring-primary/40" />
+          className="mt-3 w-full rounded-xl border border-border bg-background p-3.5 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" />
         {!matchId && (
           <label className="mt-3 block">
             <span className="text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{tx("Link to a match (optional)")}</span>
             <select value={linkedMatch} onChange={(e) => setLinkedMatch(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-3 text-base outline-none focus:ring-2 focus:ring-primary/40">
+              className="mt-1.5 h-10 w-full rounded-xl border border-border bg-background px-3 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20">
               <option value="">{tx("No match")}</option>
               {(matches.data ?? []).map((m) => (
                 <option key={m.id} value={m.id}>
@@ -312,17 +364,17 @@ function CreateRoom({ onClose, onCreated, matchId = null }: { onClose: () => voi
         <div className="mt-3 grid grid-cols-2 gap-2">
           {([["public", Globe2, tx("Public — anyone can join")], ["private", Lock, tx("Private — invite code only")]] as const).map(([value, Icon, label]) => (
             <button key={value} onClick={() => setVisibility(value)}
-              className={`flex items-start gap-2 rounded-2xl border p-3 text-start text-xs font-semibold ${visibility === value ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>
+              className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-start text-xs font-semibold transition ${visibility === value ? "border-primary bg-primary/10 text-primary shadow-xs" : "border-border bg-muted/30 text-muted-foreground hover:bg-muted/60"}`}>
               <Icon className="mt-0.5 h-4 w-4 shrink-0" /> {label}
             </button>
           ))}
         </div>
         {error && <p className="mt-2 text-xs font-semibold text-destructive">{error}</p>}
-        <div className="mt-4 flex gap-2">
-          <button onClick={create} disabled={busy || !title.trim()} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-sm font-bold text-primary-foreground disabled:opacity-50">
+        <div className="mt-5 flex gap-2.5">
+          <button onClick={create} disabled={busy || !title.trim()} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-50">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mic className="h-4 w-4" />} {tx("Go live")}
           </button>
-          <button onClick={onClose} className="inline-flex h-10 items-center rounded-full border border-border bg-card px-4 text-sm font-semibold">{tx("Cancel")}</button>
+          <button onClick={onClose} className="inline-flex h-11 items-center rounded-xl border border-border bg-background px-5 text-sm font-semibold hover:bg-muted">{tx("Cancel")}</button>
         </div>
       </div>
       {cropFile && (

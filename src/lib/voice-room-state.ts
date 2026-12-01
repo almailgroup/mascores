@@ -1,0 +1,22 @@
+/** Tracks rooms ended or deleted in this session so Back navigation never reopens a stale live room. */
+const dismissedRoomIds = new Set<string>();
+
+export function markVoiceRoomDismissed(roomId: string) {
+  if (roomId) dismissedRoomIds.add(roomId);
+}
+
+export function isVoiceRoomDismissed(roomId: string) {
+  return dismissedRoomIds.has(roomId);
+}
+
+export function clearVoiceRoomDismissed(roomId?: string) {
+  if (roomId) dismissedRoomIds.delete(roomId);
+  else dismissedRoomIds.clear();
+}
+
+/** Detect server errors returned when deleting/ending a room that was already deleted. */
+export function isRoomAlreadyGoneError(message?: string | null) {
+  if (!message) return false;
+  const m = message.toLowerCase();
+  return m.includes("only the room host can delete this room") || m.includes("only the room host can end this room") || m.includes("not found");
+}

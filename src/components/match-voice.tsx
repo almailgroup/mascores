@@ -35,12 +35,12 @@ export function MatchVoice({ matchId }: { matchId: string }) {
   });
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5">
+    <section className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-xs">
+      <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-muted/35 px-4 py-3">
         <span className="inline-flex items-center gap-2 text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">
           <Radio className="h-3.5 w-3.5 text-primary" /> {tx("Match voice rooms")}
         </span>
-        <Link to="/voice" search={{ match: matchId }} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-[0.7rem] font-bold text-primary-foreground">
+        <Link to="/voice" search={{ match: matchId }} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[0.7rem] font-bold text-primary-foreground shadow-xs transition hover:brightness-110">
           <Plus className="h-3.5 w-3.5" /> {tx("Start a room")}
         </Link>
       </div>
