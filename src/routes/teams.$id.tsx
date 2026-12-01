@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MediaGallery } from "@/components/media-gallery";
 import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabs } from "@/components/app-shell";
-import { supabase, formatKickoff, type Team, type Player, type Match, type StandingRow, type Coach, type Transfer } from "@/lib/db";
+import { supabase, formatKickoff, type Team, type Player, type Match, type StandingRow, type Coach } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
 import { FavoriteButton } from "@/hooks/use-favorites";
 import { FlagIcon } from "@/components/flag";
@@ -21,6 +21,7 @@ import { hasStandings } from "@/lib/match-result";
 import { type NationalPlayer, fetchNationalSquad } from "@/lib/national";
 import { useDates, useNum, useTx } from "@/lib/auto-translate";
 import { TeamStats, type TeamComp } from "@/components/team-stats";
+import { TeamTransfers } from "@/components/team-transfers";
 import { SeasonMenu } from "@/components/season-menu";
 import { StandingsTable } from "@/components/standings-table";
 import { Button } from "@/components/ui/button";
@@ -100,12 +101,6 @@ function TeamPage() {
   const coaches = useQuery({ queryKey: ["team-coaches", id], queryFn: async () => {
     const { data } = await supabase.from("coaches").select("*").eq("team_id", id);
     return (data ?? []) as Coach[];
-  }});
-  const transfers = useQuery({ queryKey: ["team-transfers", id, team.data?.name], enabled: !!team.data, queryFn: async () => {
-    const name = team.data!.name;
-    const { data } = await supabase.from("transfers").select("*")
-       .or(`from_club.eq.${name},to_club.eq.${name}`).in("season", ["25/26", "26/27"]).order("moved_on", { ascending: false, nullsFirst: false });
-    return (data ?? []) as Transfer[];
   }});
   const venue = useQuery({ queryKey: ["team-venue", team.data?.venue_name], enabled: !!team.data?.venue_name, queryFn: async () => {
     const { data } = await supabase.from("venues").select("id,name,city,capacity").eq("name", team.data!.venue_name!).maybeSingle();
@@ -343,20 +338,7 @@ function TeamPage() {
         ) : <EmptyState title={tx("No media yet")} />
       )}
 
-      {tab === "transfers" && (
-        transfers.data && transfers.data.length > 0 ? (
-          <div className="grid gap-2">
-            {transfers.data.map((r) => (
-              <div key={r.id} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-sm">
-                <span className="flex-1 truncate">{r.from_club ?? "—"}</span>
-                <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                <span className="flex-1 truncate">{r.to_club ?? "—"}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{r.moved_on ? num(dates.date(r.moved_on)) : ""}</span>
-              </div>
-            ))}
-          </div>
-        ) : <EmptyState title={tx("No transfers yet")} />
-      )}
+      {tab === "transfers" && <TeamTransfers teamId={t.id} teamName={t.name} />}
 
       {tab === "news" && <LinkedNews kind="team" id={t.id} />}
       </div>
