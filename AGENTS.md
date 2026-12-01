@@ -47,7 +47,7 @@
 - Competition round ordering uses the shared comparison helper so missing or rescheduled kickoffs never move numbered rounds out of sequence.
 - Club match lists use one chronological sort key; undated fixtures get list-only anchors from adjacent same-season rounds, never invented kickoff dates.
 - Announced date-only fixtures store kickoff_date with NULL kickoff_at; shared formatting displays 12 PM and round-derived dates are labelled estimated, but neither becomes a stored kickoff instant or reminder.
-- Shared card renderers finalize through one canvas export footer so every saved/shared image has consistent branding without obscuring content.
+- Shared card renderers finalize through one canvas export footer for consistent branding.
 - Edge functions must not import from src/; deploys bundle only supabase/functions, so a shared import silently keeps the old sender live.
 - Historical imports retain source attribution and label calculated ratings as estimates; validate with scripts/verify-rounds-1-6.sql; bench additions follow scripts/mfsoccer_bench.py with confirmed entries recorded in scripts/mfsoccer-bench-import.json — never infer conflicting identities.
 - AFC historical imports retain source athlete IDs in their audit, verify name aliases before reuse, reconcile participant links consistently, and hold conflicting substitution sets back; this prevents shirt-number guesses from becoming false identities or duplicate events.
