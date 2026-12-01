@@ -44,6 +44,7 @@ import { Route as VenuesIdRouteImport } from './routes/venues.$id'
 import { Route as VoiceIndexRouteImport } from './routes/voice/index'
 import { Route as VoiceIdRouteImport } from './routes/voice/$id'
 import { Route as MatchesIdChatRouteImport } from './routes/matches_.$id.chat'
+import { Route as MatchesIdOverlayRouteImport } from './routes/matches_.$id.overlay'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -220,6 +221,11 @@ const MatchesIdChatRoute = MatchesIdChatRouteImport.update({
   path: '/matches/$id/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MatchesIdOverlayRoute = MatchesIdOverlayRouteImport.update({
+  id: '/matches_/$id/overlay',
+  path: '/matches/$id/overlay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -257,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/news/': typeof NewsIndexRoute
   '/voice/': typeof VoiceIndexRoute
   '/matches/$id/chat': typeof MatchesIdChatRoute
+  '/matches/$id/overlay': typeof MatchesIdOverlayRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -294,6 +301,7 @@ export interface FileRoutesByTo {
   '/news': typeof NewsIndexRoute
   '/voice': typeof VoiceIndexRoute
   '/matches/$id/chat': typeof MatchesIdChatRoute
+  '/matches/$id/overlay': typeof MatchesIdOverlayRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/news/': typeof NewsIndexRoute
   '/voice/': typeof VoiceIndexRoute
   '/matches_/$id/chat': typeof MatchesIdChatRoute
+  '/matches_/$id/overlay': typeof MatchesIdOverlayRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -371,6 +380,7 @@ export interface FileRouteTypes {
     | '/news/'
     | '/voice/'
     | '/matches/$id/chat'
+    | '/matches/$id/overlay'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -408,6 +418,7 @@ export interface FileRouteTypes {
     | '/news'
     | '/voice'
     | '/matches/$id/chat'
+    | '/matches/$id/overlay'
   id:
     | '__root__'
     | '/'
@@ -445,6 +456,7 @@ export interface FileRouteTypes {
     | '/news/'
     | '/voice/'
     | '/matches_/$id/chat'
+    | '/matches_/$id/overlay'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -481,6 +493,7 @@ export interface RootRouteChildren {
   NewsIndexRoute: typeof NewsIndexRoute
   VoiceIndexRoute: typeof VoiceIndexRoute
   MatchesIdChatRoute: typeof MatchesIdChatRoute
+  MatchesIdOverlayRoute: typeof MatchesIdOverlayRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -730,6 +743,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchesIdChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/matches_/$id/overlay': {
+      id: '/matches_/$id/overlay'
+      path: '/matches/$id/overlay'
+      fullPath: '/matches/$id/overlay'
+      preLoaderRoute: typeof MatchesIdOverlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -779,6 +799,7 @@ const rootRouteChildren: RootRouteChildren = {
   NewsIndexRoute: NewsIndexRoute,
   VoiceIndexRoute: VoiceIndexRoute,
   MatchesIdChatRoute: MatchesIdChatRoute,
+  MatchesIdOverlayRoute: MatchesIdOverlayRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

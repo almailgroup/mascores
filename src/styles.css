@@ -75,6 +75,50 @@
   .kuwait-airways-intro, .kuwait-airways-progress { display: none; }
 }
 
+/* Broadcast overlay: transparent OBS mode & black-and-blue TV graphics tokens */
+html.broadcast-overlay-transparent,
+body.broadcast-overlay-transparent {
+  background: transparent !important;
+  overflow: hidden !important;
+}
+
+.broadcast-overlay {
+  --broadcast-surface: oklch(0.11 0.02 258 / 94%);
+  --broadcast-surface-strong: oklch(0.08 0.015 260 / 97%);
+  --broadcast-surface-soft: oklch(0.18 0.035 258 / 90%);
+  --broadcast-accent: oklch(0.56 0.22 258);
+  --broadcast-accent-bright: oklch(0.72 0.16 250);
+  --broadcast-ink: oklch(0.985 0.004 240);
+  --broadcast-ink-muted: oklch(0.78 0.02 250);
+  --broadcast-border: oklch(1 0 0 / 15%);
+  --broadcast-live: oklch(0.58 0.23 25);
+  --broadcast-card-red: oklch(0.56 0.23 24);
+  --broadcast-card-yellow: oklch(0.84 0.17 88);
+  --broadcast-chroma: oklch(0.64 0.2 145);
+  --broadcast-shadow: 0 12px 32px oklch(0 0 0 / 50%);
+  color: var(--broadcast-ink);
+}
+
+@keyframes broadcast-slide-up {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes broadcast-score-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+@keyframes broadcast-pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+.broadcast-animate-in { animation: broadcast-slide-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.broadcast-score-pop { animation: broadcast-score-pop 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+.broadcast-live-dot { animation: broadcast-pulse-dot 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .broadcast-animate-in, .broadcast-score-pop, .broadcast-live-dot { animation: none; }
+}
+
 /* Safe-area insets. In the Android app the native shell injects the real
    status/navigation bar heights as --safe-area-inset-* on <html> (older
    Android WebViews report env(safe-area-inset-*) as 0), so prefer the

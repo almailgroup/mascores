@@ -11,8 +11,9 @@ import {
 } from "@/lib/db";
 import { Field, Modal, inputCls, btnPrimary, btnGhost, btnDanger } from "./ui";
 import { VenueSelect } from "./venue-select";
-import { Play, Pause, Plus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil } from "lucide-react";
+import { Play, Pause, Plus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv } from "lucide-react";
 import { TeamCrest } from "@/components/team-crest";
+import { MatchBroadcastModal } from "./match-broadcast-panel";
 import { EventIcon, hasEventArt } from "@/components/event-icon";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { MediaManager } from "./media-manager";
@@ -65,6 +66,7 @@ export function MatchEditor({ match: initial, teams, onClose }: { match: Match; 
   const qc = useQueryClient();
   const [tab, setTab] = useState<"main" | "lineups" | "live" | "extras">("main");
   const [advanced, setAdvanced] = useState(false);
+  const [broadcast, setBroadcast] = useState(false);
 
   const matchQ = useQuery({
     queryKey: ["admin", "match", initial.id],
@@ -96,8 +98,12 @@ export function MatchEditor({ match: initial, teams, onClose }: { match: Match; 
             className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-md px-2 font-semibold ${tab === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}><Icon className="h-4 w-4" />{l}</button>
         ))}
       </div>
-      <button type="button" onClick={() => setAdvanced(true)} className="mb-5 flex min-h-11 w-full items-center justify-center rounded-lg border border-border bg-background text-sm font-semibold hover:bg-accent">Advanced</button>
+      <div className="mb-5 grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setAdvanced(true)} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-border bg-background text-sm font-semibold hover:bg-accent">Advanced</button>
+        <button type="button" onClick={() => setBroadcast(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-semibold text-primary hover:bg-primary/15"><Tv className="h-4 w-4" /> Broadcast overlay</button>
+      </div>
       {advanced && <AdvancedSettings match={match} onClose={() => setAdvanced(false)} onSaved={refresh} />}
+      {broadcast && <MatchBroadcastModal match={match} teams={teams} onClose={() => setBroadcast(false)} />}
       {tab === "main" && <MainTab match={match} teams={teams} onSaved={refresh} />}
       {tab === "lineups" && <LineupsTab match={match} teams={teams} onSaved={refresh} />}
       {tab === "live" && <LiveTab match={match} teams={teams} onSaved={refresh} />}
