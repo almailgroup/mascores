@@ -241,6 +241,21 @@ function PlayerPage() {
       <div data-tab-panels>
       {tab === "details" && (
         <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+             {countryTeam.data ? (
+               <Link to="/teams/$id" params={{ id: countryTeam.data.id }} className="block bg-card transition-colors hover:bg-accent">
+                 <Stat label={tx("Nationality")} value={(p.nationality_code ?? tx(p.nationality) ?? "—").toUpperCase()} icon={<FlagIcon value={nat} size="sm" className="!h-4 !w-4 rounded-full object-cover" />} />
+               </Link>
+             ) : (
+               <Stat label={tx("Nationality")} value={(p.nationality_code ?? tx(p.nationality) ?? "—").toUpperCase()} icon={<FlagIcon value={nat} size="sm" className="!h-4 !w-4 rounded-full object-cover" />} />
+             )}
+             <Stat label={p.dob ? num(dates.dob(p.dob)).toUpperCase() : tx("Age") ?? "Age"} value={p.dob && age(p.dob) != null ? num(`${age(p.dob)} ${tx("yrs") ?? "yrs"}`).toUpperCase() : "—"} />
+             <Stat label={tx("Height")} value={tx(num(formatHeight(p.height_cm, heightUnit))) ?? "—"} />
+             <Stat label={tx("Market value")} value={tx(num(formatMoney(p.market_value, currency))) ?? "—"} />
+             <Stat label={tx("Position")} value={tx(p.position) ?? "—"} />
+             <Stat label={tx("Shirt number")} value={p.shirt_number != null ? num(String(p.shirt_number)) : "—"} />
+          </div>
+
           {seasonStats.appearances > 0 && (
             <section className="overflow-hidden rounded-2xl border border-border bg-card p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -324,20 +339,7 @@ function PlayerPage() {
             </section>
           )}
 
-          <div className="grid grid-cols-3 gap-y-4 rounded-2xl border border-border bg-card px-2 py-4 text-center">
-             {countryTeam.data ? (
-               <Link to="/teams/$id" params={{ id: countryTeam.data.id }} className="block transition hover:opacity-80">
-                 <Stat label={tx("Nationality")} value={(p.nationality_code ?? tx(p.nationality) ?? "—").toUpperCase()} icon={<FlagIcon value={nat} size="sm" className="!h-4 !w-4 rounded-full object-cover" />} />
-               </Link>
-             ) : (
-               <Stat label={tx("Nationality")} value={(p.nationality_code ?? tx(p.nationality) ?? "—").toUpperCase()} icon={<FlagIcon value={nat} size="sm" className="!h-4 !w-4 rounded-full object-cover" />} />
-             )}
-             <Stat label={p.dob ? num(dates.dob(p.dob)).toUpperCase() : tx("Age") ?? "Age"} value={p.dob && age(p.dob) != null ? num(`${age(p.dob)} ${tx("yrs") ?? "yrs"}`).toUpperCase() : "—"} />
-             <Stat label={tx("Height")} value={tx(num(formatHeight(p.height_cm, heightUnit))) ?? "—"} />
-             <Stat label={tx("Market value")} value={tx(num(formatMoney(p.market_value, currency))) ?? "—"} />
-             <Stat label={tx("Position")} value={tx(p.position) ?? "—"} />
-             <Stat label={tx("Shirt number")} value={p.shirt_number != null ? num(String(p.shirt_number)) : "—"} />
-          </div>
+
 
           <section>
             <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">{tx("Career & transfer timeline")}</h2>
@@ -422,9 +424,9 @@ function PlayerPage() {
 
 function Stat({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
-     <div className="min-w-0 px-1">
-       <div className="truncate text-[0.6rem] font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
-       <div className="mt-0.5 flex items-center justify-center gap-1.5 truncate text-sm font-medium">{icon}{value}</div>
+     <div className="flex h-full min-w-0 flex-col justify-center bg-card px-4 py-4 sm:px-5">
+       <div className="break-words text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+       <div className="mt-2 flex min-w-0 items-center gap-2 text-base font-bold leading-snug text-foreground"><span className="contents">{icon}</span><span className="min-w-0 break-words">{value}</span></div>
     </div>
   );
 }
