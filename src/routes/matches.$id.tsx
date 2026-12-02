@@ -302,7 +302,7 @@ function MatchPage() {
           <Link key={player.id} to="/players/$id" params={{id:player.id}} onClick={()=>setSelectedEvent(null)} className="flex min-h-24 items-center gap-4 rounded-md px-3 py-4 transition-colors hover:bg-muted active:bg-muted">{content}</Link>
         );
       })}</div></DialogContent></Dialog>
-      <div ref={heroRef} dir="ltr" className="match-hero sports-header -mx-4 mb-4 overflow-hidden px-4 pb-0 text-match-foreground sm:-mx-6 sm:px-6">
+      <div ref={heroRef} dir="ltr" className="match-hero sports-header -mx-4 mb-4 overflow-x-clip px-4 pb-0 text-match-foreground sm:-mx-6 sm:px-6">
         <SportsHeaderBackground start={homeAccent?.color} end={awayAccent?.color} />
         <div className="relative flex items-center justify-between px-1 pb-1">
           {/* plain arrow only, matching a native phone header */}

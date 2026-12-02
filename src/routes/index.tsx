@@ -64,24 +64,11 @@ function Home() {
   const [mode, setMode] = useState<"matches" | "competitions">("matches");
 
   const comps = useQuery({
+    enabled: mode === "competitions",
     queryKey: ["home", "competitions"],
     queryFn: async () => {
       const { data } = await supabase.from("competitions").select("*").order("featured", { ascending: false }).order("sort_order").limit(12);
       return (data ?? []) as Competition[];
-    },
-  });
-
-  const upcoming = useQuery({
-    queryKey: ["home", "upcoming"],
-    queryFn: async () => {
-      const now = new Date().toISOString();
-      const { data } = await supabase
-        .from("matches")
-        .select("*, home:home_team_id(id,name,logo_url,short_name), away:away_team_id(id,name,logo_url,short_name), competition:competition_id(slug,name,logo_url,country,country_code)")
-        .gte("kickoff_at", now)
-        .order("kickoff_at")
-        .limit(9);
-      return (data ?? []) as unknown as MatchWithTeams[];
     },
   });
 
@@ -97,19 +84,6 @@ function Home() {
       return (data ?? []) as unknown as MatchWithTeams[];
     },
     refetchInterval: 30_000,
-  });
-
-  const recent = useQuery({
-    queryKey: ["home", "recent"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("matches")
-        .select("*, home:home_team_id(id,name,logo_url,short_name), away:away_team_id(id,name,logo_url,short_name), competition:competition_id(slug,name,logo_url,country,country_code)")
-        .in("status", ["ft", "aet", "pen", "awarded"])
-        .order("kickoff_at", { ascending: false })
-        .limit(6);
-      return (data ?? []) as unknown as MatchWithTeams[];
-    },
   });
 
   return (
@@ -207,6 +181,7 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
   }, [offset]);
 
   const dayQ = useQuery({
+    enabled: status !== "upcoming",
     queryKey: ["board", day.toISOString()],
     queryFn: async () => {
       const start = new Date(day);
@@ -224,9 +199,10 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
 
   // When the picked day has no matches at all, offer the next scheduled ones.
   const [showUpcoming, setShowUpcoming] = useState(false);
+  const upcomingKey = matchDateKey(day);
   const upcomingQ = useQuery({
     enabled: status === "upcoming" || (!dayQ.isLoading && (dayQ.data ?? []).length === 0),
-    queryKey: ["board", "upcoming", day.toISOString()],
+    queryKey: ["board", "upcoming", upcomingKey],
     queryFn: async () => {
       const { data } = await supabase
         .from("matches")
@@ -519,15 +495,21 @@ function TeamFilterDialog({ onClose, onPick, onPickPair }: {
 function UpcomingCountries() {
   const tx = useTx();
   const [open, setOpen] = useState<string[]>([]);
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
+  const todayKey = matchDateKey(today);
   const fixtures = useQuery({
-    queryKey: ["home", "upcoming-countries"],
+    queryKey: ["board", "upcoming", todayKey],
     queryFn: async () => {
       const { data, error } = await supabase.from("matches")
         .select("*, home:home_team_id(id,name,logo_url,short_name), away:away_team_id(id,name,logo_url,short_name), competition:competition_id(slug,name,logo_url,country,country_code)")
         .eq("status", "scheduled")
-        .or(`kickoff_at.gte.${new Date().toISOString()},and(kickoff_at.is.null,kickoff_date.gte.${matchDateKey(new Date())})`).order("kickoff_at");
+        .or(`kickoff_at.gte.${upcomingStart(today)},and(kickoff_at.is.null,kickoff_date.gte.${todayKey})`).order("kickoff_at");
       if (error) throw error;
-      return (data ?? []) as unknown as MatchWithTeams[];
+      return ((data ?? []) as unknown as MatchWithTeams[]).sort((a, b) => scheduleTime(a) - scheduleTime(b));
     },
   });
   const groups = groupUpcomingCountries(fixtures.data ?? []);

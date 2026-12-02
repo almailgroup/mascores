@@ -198,6 +198,8 @@ class MASBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NativeTabBarPlugin())
         // Remove the web-only keyboard form assistant bar (arrows + Done).
         FormAssistantBarHider.start(over: webView)
+        webView?.scrollView.showsVerticalScrollIndicator = false
+        webView?.scrollView.showsHorizontalScrollIndicator = false
     }
 }
 

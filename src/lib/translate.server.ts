@@ -5,6 +5,8 @@ export type TranslationMap = Record<string, string>;
 
 const MAX_ITEMS = 120;
 const MAX_CHARS = 6000;
+const DICT_TTL_MS = 5 * 60_000;
+const dictCache = new Map<string, { at: number; map: TranslationMap }>();
 
 function extractJson(text: string): unknown {
   const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -54,12 +56,20 @@ export async function translateTexts(texts: string[], locale: string): Promise<T
     inserts.push({ locale, source_text: source, translated_text: value });
   });
 
-  if (inserts.length > 0) await supabaseAdmin.from("translations").insert(inserts);
+  if (inserts.length > 0) {
+    await supabaseAdmin.from("translations").insert(inserts);
+    const cachedDict = dictCache.get(locale);
+    if (cachedDict) {
+      for (const item of inserts) cachedDict.map[item.source_text] = item.translated_text;
+    }
+  }
   return out;
 }
 
 /** Every cached translation for a locale (used to prewarm the client on language switch). */
 export async function loadDictionary(locale: string): Promise<TranslationMap> {
+  const hit = dictCache.get(locale);
+  if (hit && Date.now() - hit.at < DICT_TTL_MS) return hit.map;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const out: TranslationMap = {};
   const pageSize = 1000;
@@ -72,5 +82,6 @@ export async function loadDictionary(locale: string): Promise<TranslationMap> {
     for (const row of data ?? []) out[row.source_text] = row.translated_text;
     if (!data || data.length < pageSize) break;
   }
+  dictCache.set(locale, { at: Date.now(), map: out });
   return out;
 }

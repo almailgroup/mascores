@@ -69,22 +69,37 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
     queue.current = new Set();
     booted.current = false;
     if (lang !== "ar") { setMap({}); setReady(true); return; }
-    setReady(false);
     let alive = true;
+    let hasLocal = false;
     try {
       const cached = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "{}") as Record<string, string>;
       setMap(cached);
+      hasLocal = Object.keys(cached).length > 0;
     } catch { setMap({}); }
+    // Never block app entry when local translations are already cached; refresh silently behind the UI.
+    if (hasLocal) {
+      booted.current = true;
+      setReady(true);
+    } else {
+      setReady(false);
+    }
+    // Safety cap on cold Arabic launch so a slow connection never traps the user on the splash screen.
+    const maxWait = hasLocal ? null : setTimeout(() => {
+      if (!alive) return;
+      booted.current = true;
+      setReady(true);
+    }, 1200);
     // Prewarm the full server-side dictionary once so nothing waits on the AI translator.
     void loadDictionary({ data: { locale: "ar" } })
       .then((dict) => { if (alive && dict && Object.keys(dict).length > 0) setMap((prev) => ({ ...dict, ...prev })); })
       .catch(() => undefined)
       .finally(() => {
         if (!alive) return;
+        if (maxWait) clearTimeout(maxWait);
         booted.current = true;
         setReady(true);
       });
-    return () => { alive = false; };
+    return () => { alive = false; if (maxWait) clearTimeout(maxWait); };
   }, [lang, loadDictionary]);
 
   useEffect(() => {
@@ -115,7 +130,6 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
     if (lang !== "ar") return;
     const key = value.trim();
     if (!key || key.length > 6000 || asked.current.has(key)) return;
-    if (!booted.current) setReady(false);
     asked.current.add(key);
     queue.current.add(key);
     if (!timer.current) timer.current = setTimeout(() => { void flush(); }, 20);

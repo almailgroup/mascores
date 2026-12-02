@@ -351,8 +351,8 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
     onMouseUp={clear}
     onMouseLeave={clear}
     style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "none" }}
-    className={`relative select-none transition-[transform,filter,background-color] duration-150 focus:outline-none focus:ring-0 focus-visible:ring-0 ${holding ? "scale-95 bg-foreground/20 brightness-75 dark:bg-background/45" : ""} ${iconOnly ? "" : "mb-4"} ${className}`}>
-    <ArrowLeft />{!iconOnly && (lang === "ar" ? "رجوع" : "Back")}
+    className={`relative select-none focus:outline-none focus:ring-0 focus-visible:ring-0 ${holding ? "!bg-transparent hover:!bg-transparent active:!bg-transparent" : ""} ${iconOnly ? "" : "mb-4"} ${className}`}>
+    <ArrowLeft className={`transition-[transform,filter,opacity] duration-150 ${holding ? "scale-90 brightness-50 opacity-55" : ""}`} />{!iconOnly && <span className={`transition-[filter,opacity] duration-150 ${holding ? "brightness-50 opacity-55" : ""}`}>{lang === "ar" ? "رجوع" : "Back"}</span>}
   </Button>;
 }
 

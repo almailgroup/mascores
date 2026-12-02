@@ -18,5 +18,9 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this);
         registerPlugin(PhotoLibraryPlugin.class);
         super.onCreate(savedInstanceState);
+        if (bridge != null && bridge.getWebView() != null) {
+            bridge.getWebView().setVerticalScrollBarEnabled(false);
+            bridge.getWebView().setHorizontalScrollBarEnabled(false);
+        }
     }
 }

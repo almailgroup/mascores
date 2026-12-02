@@ -14,6 +14,7 @@ export function BrowseGestures() {
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [indicatorTop, setIndicatorTop] = useState(0);
+  const [overHeader, setOverHeader] = useState(false);
   const busy = useRef(false);
   // Static snapshots of recently visited pages, keyed by history index, shown under the back swipe.
   const snaps = SNAPS;
@@ -66,9 +67,10 @@ export function BrowseGestures() {
       refreshContent.style.transition = "";
       document.documentElement.style.overscrollBehaviorY = "";
       surface.style.background = "";
+      surface.removeAttribute("data-pulling-refresh");
       const glowOff = surface.querySelector<HTMLElement>("[data-browse-glow]"); if (glowOff) glowOff.style.opacity = "";
       underlay?.remove(); underlay = null;
-      setPull(0); pullOn = false;
+      setPull(0); setOverHeader(false); pullOn = false;
     };
     const settle = () => {
       // A transform on the shell makes fixed navigation relative to the page.
@@ -100,6 +102,8 @@ export function BrowseGestures() {
       const allowRefresh = !target?.closest("[data-no-pull-refresh]");
       start = { x: touch.clientX, y: touch.clientY, edge: touch.clientX <= 28 && router.history.canGoBack() && !["/","/favorites","/news","/transfers","/tickets"].includes(window.location.pathname.replace(/(.)\/$/, "$1")), top: window.scrollY <= 0, allowRefresh };
       setIndicatorTop(refreshHeader?.getBoundingClientRect().bottom ?? 0);
+      const wholePageSportsHeader = refreshContent === content && Boolean(content.querySelector(".sports-header"));
+      setOverHeader(wholePageSportsHeader);
       distance = 0; axis = null;
     };
     const onMove = (event: TouchEvent) => {
@@ -137,6 +141,9 @@ export function BrowseGestures() {
         refreshContent.style.transition = "none";
         refreshContent.style.transform = `translateY(${offset}px)`;
         surface.style.background = "var(--background)";
+        if (refreshContent === content && content.querySelector(".sports-header")) {
+          surface.setAttribute("data-pulling-refresh", "1");
+        }
         const glow = surface.querySelector<HTMLElement>("[data-browse-glow]"); if (glow) glow.style.opacity = "0";
         if (!pullOn) { pullOn = true; setPull(1); }
         const ind = document.querySelector<HTMLElement>("[data-pull-indicator]");
@@ -193,7 +200,7 @@ export function BrowseGestures() {
   }, [router, qc, location.pathname]);
   if (!pull && !refreshing) return null;
   return (
-    <div data-gesture-ui role="status" aria-label={refreshing ? "Refreshing" : "Pull to refresh"} className="pointer-events-none fixed inset-x-0 z-20 flex h-12 items-center justify-center" style={{ top: indicatorTop || "var(--sa-top)" }}>
+    <div data-gesture-ui data-over-header={overHeader ? "1" : undefined} role="status" aria-label={refreshing ? "Refreshing" : "Pull to refresh"} className={`pointer-events-none fixed inset-x-0 flex h-12 items-center justify-center ${overHeader ? "z-40" : "z-20"}`} style={{ top: indicatorTop || "var(--sa-top)" }}>
       <div data-pull-indicator className={`ios-spinner ${refreshing ? "is-spinning" : ""}`} style={refreshing ? { opacity: 1 } : undefined}>
         {Array.from({ length: 8 }, (_, i) => <span key={i} style={{ transform: `rotate(${i * 45}deg) translateY(-7px)`, ["--i" as string]: i }} />)}
       </div>
