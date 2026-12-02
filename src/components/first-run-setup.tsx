@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Search, ArrowRight, ArrowLeft, Shield, Loader2 } from "lucide-react";
@@ -12,6 +12,12 @@ import { useTx } from "@/lib/auto-translate";
 import { isNativeApp } from "@/lib/native-notify";
 
 const COMPLETED = "mas.setup.completed";
+const FirstRunActiveContext = createContext(false);
+
+/** True while first-run setup is checking storage or showing the team/language steps. */
+export function useFirstRunActive(): boolean {
+  return useContext(FirstRunActiveContext);
+}
 
 /** Device-local welcome; completing it never depends on creating an account. */
 export function FirstRunSetup({ children }: { children: ReactNode }) {
@@ -59,11 +65,14 @@ export function FirstRunSetup({ children }: { children: ReactNode }) {
     setSaving(false);
   };
   // Do not render welcome branding or step numbers before device storage is checked.
-  if (stage === "done" || stage === "checking") return children;
+  const active = stage !== "done";
+  if (stage === "done" || stage === "checking") {
+    return <FirstRunActiveContext.Provider value={active}>{children}</FirstRunActiveContext.Provider>;
+  }
   const ar = lang === "ar";
   const android = (window as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.() === "android";
   const visible = visibleWelcomeTeams(teams.data?.catalogue ?? [], teams.data?.leagueTeamIds ?? [], query, tx);
-  return <>
+  return <FirstRunActiveContext.Provider value={true}>
     <div hidden inert>{children}</div>
     {createPortal(<div data-no-gesture className="fixed inset-0 z-[110] overflow-y-auto bg-background text-foreground" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div className={`mx-auto flex min-h-dvh max-w-xl flex-col px-5 pb-6 ${android ? "pt-6" : "pt-[calc(1.5rem+var(--sa-top))]"}`}>
@@ -94,9 +103,9 @@ export function FirstRunSetup({ children }: { children: ReactNode }) {
               <Button variant="outline" disabled={saving} className="h-28 border-primary/30 bg-card text-xl font-bold" onClick={() => void finish("en")}>English</Button>
             </div>
           </div>
-          <Button variant="ghost" className="self-start" disabled={saving} onClick={() => setStage("teams")}><ArrowLeft className="h-4 w-4" />Back / رجوع</Button>
+          <Button variant="ghost" className="mb-[var(--sa-bottom)] self-start" disabled={saving} onClick={() => setStage("teams")}><ArrowLeft className="h-4 w-4" />Back / رجوع</Button>
         </>}
       </div>
     </div>, document.body)}
-  </>;
+  </FirstRunActiveContext.Provider>;
 }

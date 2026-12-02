@@ -18,6 +18,7 @@ import { isNativeApp } from "@/lib/native-notify";
 import { GlassTabBar } from "@/components/glass-tab-bar";
 import { useNativeTabBar } from "@/lib/native-tab-bar";
 import { Capacitor } from "@capacitor/core";
+import { useFirstRunActive } from "@/components/first-run-setup";
 import { triggerBackHomeHaptic } from "@/lib/haptics";
 import { useTranslationReady } from "@/lib/auto-translate";
 
@@ -127,11 +128,14 @@ export function AppShell({ children, bare = false, fullScreen = false }: { child
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const appReady = mounted && translationReady && !languageSwitching;
+  const firstRunActive = useFirstRunActive();
+  const suspension = useMySuspension(user?.id);
   const onPrimary = !bare && PRIMARY_NAV.some((item) => location.pathname === item.to || location.pathname === `${item.to}/`);
   const activeTab = PRIMARY_NAV.findIndex((item) => item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to));
+  const showBottomBar = appReady && onPrimary && !firstRunActive && !suspension.data;
   const systemBar = useNativeTabBar({
     enabled: nativeApp,
-    visible: onPrimary,
+    visible: showBottomBar,
     items: PRIMARY_NAV.map((item) => ({ title: t(item.labelKey as never), icon: SF_ICONS[item.to] ?? "circle" })),
     selected: activeTab,
     rtl: lang === "ar",
@@ -145,7 +149,6 @@ export function AppShell({ children, bare = false, fullScreen = false }: { child
   useReminderAlerts();
   useLiveEventAlerts();
   useAskForAlerts();
-  const suspension = useMySuspension(user?.id);
 
   // Short slide-fade when moving between the bottom tab pages (Home, News, …).
   const lastTabPath = useRef(location.pathname);
@@ -223,7 +226,7 @@ export function AppShell({ children, bare = false, fullScreen = false }: { child
       </div>
 
       <BrowseGestures />
-      {appReady && onPrimary && !systemBar && (iosApp ? (
+      {showBottomBar && !systemBar && (iosApp ? (
         <nav data-no-gesture aria-label="Main navigation" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 md:hidden" style={{ paddingBottom: "max(0.5rem, var(--sa-bottom))" }}>
           <GlassTabBar
             items={PRIMARY_NAV}
