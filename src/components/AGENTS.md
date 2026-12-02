@@ -8,3 +8,4 @@
 - Portal ticket overlays outside the browsing wrapper and lock background scrolling so transforms and bottom navigation cannot clip them.
 - Use TeamCrest for missing club artwork and localized free-agent labels for unattached players so national call-ups never imply club membership.
 - Avatar uploads use user-ID folders; crop dialogs portal outside page gestures to keep touch editing stable.
+- VoiceHub shares the social layout across separate live, recording, search, messaging and profile routes, keeping navigation consistent without changing the app Home page.

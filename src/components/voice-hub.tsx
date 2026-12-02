@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Lock, Globe2, Users, Plus, Radio, UserPlus, UserCheck, Link2, Headphones, Disc3, Search, Send, UserRound, Heart, Settings, ArrowLeft } from "lucide-react";
+import { Loader2, Lock, Globe2, Users, Plus, Radio, UserPlus, UserCheck, Link2, Disc3, Search, Send, UserRound, Heart, Settings } from "lucide-react";
 import { VoiceReplays } from "@/components/voice-replays";
 import { VoicePeople, VoiceUserBadge } from "@/components/voice-people";
 import { VoiceCreateDialog } from "@/components/voice-create-dialog";
@@ -112,7 +112,8 @@ export function VoiceHub({ section = "live", code, match }: { section?: "live" |
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl" dir={lang === "ar" ? "rtl" : "ltr"}>
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-background" />
+      <div className="relative mx-auto max-w-3xl" dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="flex h-14 items-center justify-between border-b border-border pb-3">
         <Button variant="ghost" size="icon" aria-label={label("Start a room", "ابدأ غرفة")} onClick={() => user ? (suspension.data ? setCodeError(tx(suspensionMessage(suspension.data))) : setCreating(true)) : navigate({ to: "/auth" })}><Plus className="h-7 w-7" strokeWidth={1.6} /></Button>
         <h1 className="text-xl font-black">MaScores <span className="font-normal">{label("Voice", "صوت")}</span></h1>
@@ -226,10 +227,10 @@ function RoomCard({ room, host, lang, following, onFollow, isSelf }: {
           </div>
         </Link>
         {!isSelf && (
-          <button onClick={onFollow} className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition ${following ? "border border-border bg-muted/60 text-muted-foreground hover:text-foreground" : "bg-primary text-primary-foreground shadow-xs hover:brightness-110"}`}>
+          <Button onClick={onFollow} className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition ${following ? "border border-border bg-muted/60 text-muted-foreground hover:text-foreground" : "bg-primary text-primary-foreground shadow-xs hover:brightness-110"}`}>
             {following ? <UserCheck className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
             {following ? tx("Following") : tx("Follow")}
-          </button>
+          </Button>
         )}
       </div>
     </div>
