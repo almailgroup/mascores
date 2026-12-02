@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { pullRefreshSettings } from "@/lib/pull-refresh";
 
 
 // Module-level so snapshots survive this component remounting on navigation.
@@ -47,6 +48,7 @@ export function BrowseGestures() {
     // Move the entire browsing page, including its header, but not the fixed tab bar.
     const content = document.querySelector<HTMLElement>("[data-browse-page]");
     if (!surface || !content) return;
+    const refreshSettings = pullRefreshSettings(location.pathname);
     // Identity headers remain stationary on these pages; only their body opens below.
     let refreshContent = content.querySelector<HTMLElement>("[data-refresh-body]") ?? content;
     let refreshHeader = content.querySelector<HTMLElement>("[data-refresh-header]");
@@ -102,7 +104,7 @@ export function BrowseGestures() {
       refreshContent = content.querySelector<HTMLElement>("[data-refresh-body]") ?? content;
       refreshHeader = content.querySelector<HTMLElement>("[data-refresh-header]");
       const allowRefresh = !target?.closest("[data-no-pull-refresh]");
-      start = { x: touch.clientX, y: touch.clientY, edge: touch.clientX <= 28 && router.history.canGoBack() && !["/","/favorites","/news","/transfers","/tickets"].includes(window.location.pathname.replace(/(.)\/$/, "$1")), top: window.scrollY <= 0, allowRefresh };
+      start = { x: touch.clientX, y: touch.clientY, edge: touch.clientX <= 28 && router.history.canGoBack() && !["/","/favorites","/news","/transfers","/tickets"].includes(window.location.pathname.replace(/(.)\/$/, "$1")), top: window.scrollY <= refreshSettings.topTolerance, allowRefresh };
       setIndicatorTop(refreshHeader?.getBoundingClientRect().bottom ?? 0);
       const wholePageSportsHeader = refreshContent === content && Boolean(content.querySelector(".sports-header"));
       setOverHeader(wholePageSportsHeader);
@@ -139,7 +141,7 @@ export function BrowseGestures() {
         underlay.style.transform = `translateX(${-Math.max(0, window.innerWidth - distance) * 0.22}px)`;
       } else {
         distance = Math.max(0, dy);
-        const offset = 110 * (1 - Math.exp(-distance / 230));
+        const offset = 110 * (1 - Math.exp(-distance / refreshSettings.resistance));
         refreshContent.style.transition = "none";
         refreshContent.style.transform = `translateY(${offset}px)`;
         surface.style.background = "var(--background)";
@@ -161,7 +163,11 @@ export function BrowseGestures() {
         const glow = surface.querySelector<HTMLElement>("[data-browse-glow]"); if (glow) glow.style.opacity = "0";
         if (!pullOn) { pullOn = true; setPull(1); }
         const ind = document.querySelector<HTMLElement>("[data-pull-indicator]");
-        if (ind) { ind.style.opacity = String(Math.min(1, offset / 70)); ind.style.setProperty("--spokes", String(Math.min(8, Math.ceil(offset / 11)))); }
+        if (ind) {
+          const progress = refreshSettings.threshold === 90 ? distance / refreshSettings.threshold : offset / 88;
+          ind.style.opacity = String(Math.min(1, refreshSettings.threshold === 90 ? progress : offset / 70));
+          ind.style.setProperty("--spokes", String(Math.min(8, Math.ceil(progress * 8))));
+        }
       }
     };
     const onEnd = () => {
@@ -174,7 +180,7 @@ export function BrowseGestures() {
         surface.style.transform = `translateX(${window.innerWidth}px)`;
         if (underlay) { underlay.style.transition = "transform 200ms ease-out"; underlay.style.transform = "translateX(0px)"; }
         timer = setTimeout(() => { reset(); timer = null; busy.current = false; router.history.back(); }, reduced ? 0 : 200);
-      } else if (axis === "refresh" && distance >= 180) {
+      } else if (axis === "refresh" && distance >= refreshSettings.threshold) {
         busy.current = true; setRefreshing(true);
         // One light buzz the moment the refresh actually triggers, like iOS.
         void (async () => {
