@@ -46,6 +46,10 @@ import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as VenuesIdRouteImport } from './routes/venues.$id'
 import { Route as VoiceIndexRouteImport } from './routes/voice/index'
 import { Route as VoiceIdRouteImport } from './routes/voice/$id'
+import { Route as VoiceMessagesRouteImport } from './routes/voice_.messages'
+import { Route as VoiceProfileRouteImport } from './routes/voice_.profile'
+import { Route as VoiceRecordingsRouteImport } from './routes/voice_.recordings'
+import { Route as VoiceSearchRouteImport } from './routes/voice_.search'
 import { Route as MatchesIdChatRouteImport } from './routes/matches_.$id.chat'
 import { Route as MatchesIdOverlayRouteImport } from './routes/matches_.$id.overlay'
 
@@ -234,6 +238,26 @@ const VoiceIdRoute = VoiceIdRouteImport.update({
   path: '/voice/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VoiceMessagesRoute = VoiceMessagesRouteImport.update({
+  id: '/voice_/messages',
+  path: '/voice/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VoiceProfileRoute = VoiceProfileRouteImport.update({
+  id: '/voice_/profile',
+  path: '/voice/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VoiceRecordingsRoute = VoiceRecordingsRouteImport.update({
+  id: '/voice_/recordings',
+  path: '/voice/recordings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VoiceSearchRoute = VoiceSearchRouteImport.update({
+  id: '/voice_/search',
+  path: '/voice/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MatchesIdChatRoute = MatchesIdChatRouteImport.update({
   id: '/matches_/$id/chat',
   path: '/matches/$id/chat',
@@ -280,6 +304,10 @@ export interface FileRoutesByFullPath {
   '/u/$username': typeof UUsernameRoute
   '/venues/$id': typeof VenuesIdRoute
   '/voice/$id': typeof VoiceIdRoute
+  '/voice/messages': typeof VoiceMessagesRoute
+  '/voice/profile': typeof VoiceProfileRoute
+  '/voice/recordings': typeof VoiceRecordingsRoute
+  '/voice/search': typeof VoiceSearchRoute
   '/competitions/': typeof CompetitionsIndexRoute
   '/news/': typeof NewsIndexRoute
   '/voice/': typeof VoiceIndexRoute
@@ -321,6 +349,10 @@ export interface FileRoutesByTo {
   '/u/$username': typeof UUsernameRoute
   '/venues/$id': typeof VenuesIdRoute
   '/voice/$id': typeof VoiceIdRoute
+  '/voice/messages': typeof VoiceMessagesRoute
+  '/voice/profile': typeof VoiceProfileRoute
+  '/voice/recordings': typeof VoiceRecordingsRoute
+  '/voice/search': typeof VoiceSearchRoute
   '/competitions': typeof CompetitionsIndexRoute
   '/news': typeof NewsIndexRoute
   '/voice': typeof VoiceIndexRoute
@@ -363,6 +395,10 @@ export interface FileRoutesById {
   '/u/$username': typeof UUsernameRoute
   '/venues/$id': typeof VenuesIdRoute
   '/voice/$id': typeof VoiceIdRoute
+  '/voice_/messages': typeof VoiceMessagesRoute
+  '/voice_/profile': typeof VoiceProfileRoute
+  '/voice_/recordings': typeof VoiceRecordingsRoute
+  '/voice_/search': typeof VoiceSearchRoute
   '/competitions/': typeof CompetitionsIndexRoute
   '/news/': typeof NewsIndexRoute
   '/voice/': typeof VoiceIndexRoute
@@ -406,6 +442,10 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/venues/$id'
     | '/voice/$id'
+    | '/voice/messages'
+    | '/voice/profile'
+    | '/voice/recordings'
+    | '/voice/search'
     | '/competitions/'
     | '/news/'
     | '/voice/'
@@ -447,6 +487,10 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/venues/$id'
     | '/voice/$id'
+    | '/voice/messages'
+    | '/voice/profile'
+    | '/voice/recordings'
+    | '/voice/search'
     | '/competitions'
     | '/news'
     | '/voice'
@@ -488,6 +532,10 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/venues/$id'
     | '/voice/$id'
+    | '/voice_/messages'
+    | '/voice_/profile'
+    | '/voice_/recordings'
+    | '/voice_/search'
     | '/competitions/'
     | '/news/'
     | '/voice/'
@@ -528,6 +576,10 @@ export interface RootRouteChildren {
   UUsernameRoute: typeof UUsernameRoute
   VenuesIdRoute: typeof VenuesIdRoute
   VoiceIdRoute: typeof VoiceIdRoute
+  VoiceMessagesRoute: typeof VoiceMessagesRoute
+  VoiceProfileRoute: typeof VoiceProfileRoute
+  VoiceRecordingsRoute: typeof VoiceRecordingsRoute
+  VoiceSearchRoute: typeof VoiceSearchRoute
   CompetitionsIndexRoute: typeof CompetitionsIndexRoute
   NewsIndexRoute: typeof NewsIndexRoute
   VoiceIndexRoute: typeof VoiceIndexRoute
@@ -796,6 +848,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VoiceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/voice_/messages': {
+      id: '/voice_/messages'
+      path: '/voice/messages'
+      fullPath: '/voice/messages'
+      preLoaderRoute: typeof VoiceMessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voice_/profile': {
+      id: '/voice_/profile'
+      path: '/voice/profile'
+      fullPath: '/voice/profile'
+      preLoaderRoute: typeof VoiceProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voice_/recordings': {
+      id: '/voice_/recordings'
+      path: '/voice/recordings'
+      fullPath: '/voice/recordings'
+      preLoaderRoute: typeof VoiceRecordingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voice_/search': {
+      id: '/voice_/search'
+      path: '/voice/search'
+      fullPath: '/voice/search'
+      preLoaderRoute: typeof VoiceSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/matches_/$id/chat': {
       id: '/matches_/$id/chat'
       path: '/matches/$id/chat'
@@ -858,6 +938,10 @@ const rootRouteChildren: RootRouteChildren = {
   UUsernameRoute: UUsernameRoute,
   VenuesIdRoute: VenuesIdRoute,
   VoiceIdRoute: VoiceIdRoute,
+  VoiceMessagesRoute: VoiceMessagesRoute,
+  VoiceProfileRoute: VoiceProfileRoute,
+  VoiceRecordingsRoute: VoiceRecordingsRoute,
+  VoiceSearchRoute: VoiceSearchRoute,
   CompetitionsIndexRoute: CompetitionsIndexRoute,
   NewsIndexRoute: NewsIndexRoute,
   VoiceIndexRoute: VoiceIndexRoute,
