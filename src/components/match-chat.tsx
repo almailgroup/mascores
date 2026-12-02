@@ -13,7 +13,17 @@ import { getChatAuthorProfiles, postChatMessage, editChatMessage, reportChatMess
 
 type ChatMessage = { id: string; user_id: string; body: string; created_at: string; edited_at: string | null; pending?: boolean };
 
-export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matchId: string; fullHeight?: boolean; onCountChange?: (count: number) => void }) {
+export function MatchChat({
+  matchId,
+  fullHeight = false,
+  keyboardOpen = false,
+  onCountChange,
+}: {
+  matchId: string;
+  fullHeight?: boolean;
+  keyboardOpen?: boolean;
+  onCountChange?: (count: number) => void;
+}) {
   const tx = useTx();
   const num = useNum();
   const dates = useDates();
@@ -27,7 +37,7 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [actionTarget, setActionTarget] = useState<ChatMessage | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState("");
   const [reportTarget, setReportTarget] = useState<ChatMessage | null>(null);
@@ -38,6 +48,7 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
   const [unreadBelow, setUnreadBelow] = useState(0);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const prevLenRef = useRef(0);
 
   const send = useServerFn(postChatMessage);
@@ -113,13 +124,20 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
     prevLenRef.current = len;
   }, [messages, atBottom, user?.id]);
 
-  // Dismiss action menu on outside tap
+  // Keep latest messages visible right above the iPhone keyboard when it opens
   useEffect(() => {
-    if (!menuFor) return;
-    const close = () => setMenuFor(null);
-    window.addEventListener("pointerdown", close);
-    return () => window.removeEventListener("pointerdown", close);
-  }, [menuFor]);
+    if (!keyboardOpen) return;
+    const id = window.setTimeout(() => scrollToBottom("auto"), 60);
+    return () => window.clearTimeout(id);
+  }, [keyboardOpen]);
+
+  // Auto-size the multi-line composer input (up to 4 lines)
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+  }, [body]);
 
   useEffect(() => {
     if (!notice) return;
@@ -170,6 +188,20 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
   };
 
   const time = (message: ChatMessage) => num(dates.date(message.created_at, { hour: "2-digit", minute: "2-digit" }));
+  const dayKey = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  };
+  const dayLabel = (iso: string) => {
+    const d = new Date(iso);
+    const now = new Date();
+    if (dayKey(iso) === dayKey(now.toISOString())) return tx("Today");
+    const yest = new Date(now);
+    yest.setDate(now.getDate() - 1);
+    if (dayKey(iso) === dayKey(yest.toISOString())) return tx("Yesterday");
+    return dates.date(iso, { month: "short", day: "numeric" });
+  };
+  const authorNameFor = (userId: string) => authors.data?.find((a) => a.id === userId)?.display_name || tx("Supporter");
 
   return (
     <div className={fullHeight ? "flex min-h-0 flex-1 flex-col" : "flex flex-col"}>
@@ -194,7 +226,7 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
             setAtBottom(nearBottom);
             if (nearBottom) setUnreadBelow(0);
           }}
-          className={`${fullHeight ? "min-h-0 flex-1 px-3.5 py-4 sm:px-5" : "max-h-96 p-3.5"} space-y-2.5 overflow-y-auto overscroll-contain`}
+          className={`${fullHeight ? "min-h-0 flex-1 px-3 py-3.5 sm:px-5 sm:py-4" : "max-h-96 p-3.5"} space-y-2.5 overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch]`}
         >
           {chat.isLoading && (
             <div className="flex justify-center py-12">
@@ -203,7 +235,7 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
           )}
 
           {!chat.isLoading && messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className={`flex flex-col items-center justify-center text-center ${fullHeight ? "min-h-full py-8" : "py-12"}`}>
               <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <MessageCircle className="h-6 w-6" />
               </span>
@@ -219,13 +251,19 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
             const name = author?.display_name || tx("Supporter");
             const mine = user?.id === message.user_id;
             const prev = idx > 0 ? messages[idx - 1] : null;
-            const grouped = !!prev && prev.user_id === message.user_id && (new Date(message.created_at).getTime() - new Date(prev.created_at).getTime()) < 180_000;
+            const newDay = !prev || dayKey(prev.created_at) !== dayKey(message.created_at);
+            const grouped = !newDay && !!prev && prev.user_id === message.user_id && (new Date(message.created_at).getTime() - new Date(prev.created_at).getTime()) < 180_000;
 
             return (
-              <div
-                key={message.id}
-                className={`group flex items-end gap-2 ${mine ? "flex-row-reverse" : "flex-row"} ${grouped ? "!mt-1" : ""}`}
-              >
+              <div key={message.id} className={grouped ? "!mt-1" : ""}>
+                {newDay && fullHeight && (
+                  <div className="my-3 flex justify-center">
+                    <span className="rounded-full border border-border/70 bg-muted/70 px-3 py-0.5 text-[0.68rem] font-semibold text-muted-foreground">
+                      {dayLabel(message.created_at)}
+                    </span>
+                  </div>
+                )}
+                <div className={`group flex items-end gap-2 ${mine ? "flex-row-reverse" : "flex-row"}`}>
                 {!mine && (
                   <div className="w-8 shrink-0">
                     {!grouped && (
@@ -236,7 +274,7 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
                   </div>
                 )}
 
-                <div className={`relative max-w-[82%] sm:max-w-[74%] ${message.pending ? "opacity-70" : ""}`}>
+                <div className={`relative max-w-[84%] sm:max-w-[74%] ${message.pending ? "opacity-70" : ""}`}>
                   {!mine && !grouped && (
                     <div className="mb-1 flex items-center gap-1 ps-1">
                       <span className="truncate text-[0.7rem] font-bold text-muted-foreground">{name}</span>
@@ -245,10 +283,10 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
                   )}
 
                   <div
-                    className={`relative rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-2xs ${
+                    className={`relative rounded-2xl px-3.5 py-2 text-[0.9375rem] leading-snug shadow-2xs sm:text-sm sm:leading-relaxed ${
                       mine
                         ? "rounded-ee-sm bg-primary text-primary-foreground"
-                        : "rounded-es-sm border border-border/70 bg-muted/65 text-foreground"
+                        : "rounded-es-sm border border-border/70 bg-card text-foreground dark:bg-muted/65"
                     }`}
                   >
                     {editingId === message.id ? (
@@ -263,19 +301,19 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
                         }}
                       >
                         <input
-                          className="min-w-[12rem] rounded-xl border border-border bg-background px-3 py-1.5 text-base text-foreground outline-none focus:border-primary sm:text-sm"
+                          className="w-full min-w-[11rem] rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground outline-none focus:border-primary sm:text-sm"
                           value={editBody}
                           maxLength={500}
                           onChange={(e) => setEditBody(e.target.value)}
                         />
                         <div className="flex justify-end gap-1.5">
-                          <button type="button" className="rounded-lg bg-background/20 px-2.5 py-1 text-xs font-semibold" onClick={() => setEditingId(null)}>{tx("Cancel")}</button>
-                          <button disabled={busy} className="rounded-lg bg-background px-3 py-1 text-xs font-bold text-foreground">{tx("Save")}</button>
+                          <button type="button" className="min-h-8 rounded-lg bg-background/20 px-3 py-1 text-xs font-semibold" onClick={() => setEditingId(null)}>{tx("Cancel")}</button>
+                          <button disabled={busy} className="min-h-8 rounded-lg bg-background px-3 py-1 text-xs font-bold text-foreground">{tx("Save")}</button>
                         </div>
                       </form>
                     ) : (
                       <div className="flex items-end gap-2">
-                        <div className="min-w-0 flex-1 whitespace-pre-wrap break-words">{message.body}</div>
+                        <div className="min-w-0 flex-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{message.body}</div>
                         <div className={`flex shrink-0 items-center gap-1 self-end text-[0.62rem] tabular-nums ${mine ? "text-primary-foreground/75" : "text-muted-foreground"}`}>
                           {message.edited_at && <span>({tx("edited")})</span>}
                           <span>{time(message)}</span>
@@ -283,10 +321,9 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
                             <button
                               type="button"
                               aria-label={tx("Message options")}
-                              onPointerDown={(e) => e.stopPropagation()}
-                              onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === message.id ? null : message.id); }}
-                              className={`ms-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full transition ${
-                                mine ? "hover:bg-primary-foreground/15" : "hover:bg-background/80"
+                              onClick={(e) => { e.stopPropagation(); setActionTarget(message); }}
+                              className={`-me-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full transition ${
+                                mine ? "hover:bg-primary-foreground/15 active:bg-primary-foreground/20" : "hover:bg-muted active:bg-muted"
                               }`}
                             >
                               <MoreHorizontal className="h-3.5 w-3.5" />
@@ -296,73 +333,7 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
                       </div>
                     )}
                   </div>
-
-                  {menuFor === message.id && (
-                    <div
-                      onPointerDown={(e) => e.stopPropagation()}
-                      className={`absolute ${mine ? "end-0" : "start-0"} z-30 mt-1.5 w-44 overflow-hidden rounded-2xl border border-border bg-card p-1 text-xs text-foreground shadow-xl`}
-                    >
-                      <button
-                        type="button"
-                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-semibold transition hover:bg-muted"
-                        onClick={async () => { await navigator.clipboard?.writeText(message.body); setMenuFor(null); setNotice(tx("Message copied")); }}
-                      >
-                        <Copy className="h-3.5 w-3.5 text-muted-foreground" /> {tx("Copy")}
-                      </button>
-                      {mine ? (
-                        <>
-                          <button
-                            type="button"
-                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-semibold transition hover:bg-muted"
-                            onClick={() => { setEditingId(message.id); setEditBody(message.body); setMenuFor(null); }}
-                          >
-                            <Pencil className="h-3.5 w-3.5 text-muted-foreground" /> {tx("Edit")}
-                          </button>
-                          <button
-                            type="button"
-                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-semibold text-destructive transition hover:bg-destructive/10"
-                            onClick={async () => {
-                              setMenuFor(null);
-                              await run(async () => {
-                                const { error: delError } = await supabase.from("match_chat_messages").delete().eq("id", message.id);
-                                if (delError) throw new Error(delError.message);
-                              });
-                            }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" /> {tx("Delete")}
-                          </button>
-                        </>
-                      ) : user ? (
-                        <>
-                          {isAdmin && (
-                            <>
-                              <button
-                                type="button"
-                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-semibold text-destructive transition hover:bg-destructive/10"
-                                onClick={async () => { setMenuFor(null); await run(() => adminDelete({ data: { messageId: message.id } }), tx("Message removed")); }}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" /> {tx("Delete message")}
-                              </button>
-                              <button
-                                type="button"
-                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-semibold transition hover:bg-muted"
-                                onClick={() => { setMenuFor(null); setRestrictDays("7"); setRestrictTarget({ userId: message.user_id, name }); }}
-                              >
-                                <Ban className="h-3.5 w-3.5 text-destructive" /> {tx("Restrict supporter")}
-                              </button>
-                            </>
-                          )}
-                          <button
-                            type="button"
-                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-semibold transition hover:bg-muted"
-                            onClick={() => { setMenuFor(null); setReportReason(""); setReportTarget(message); }}
-                          >
-                            <Flag className="h-3.5 w-3.5 text-muted-foreground" /> {tx("Report")}
-                          </button>
-                        </>
-                      ) : null}
-                    </div>
-                  )}
+                </div>
                 </div>
               </div>
             );
@@ -397,27 +368,39 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
 
       {/* Modern Pinned Composer */}
       <div
-        className={fullHeight ? "shrink-0 border-t border-border/80 bg-card/95 px-3 pt-2.5 backdrop-blur-md sm:px-4" : "mt-2.5"}
-        style={fullHeight ? { paddingBottom: "calc(0.75rem + var(--sa-bottom))" } : undefined}
+        data-no-gesture
+        className={fullHeight ? "shrink-0 border-t border-border/80 bg-card/95 px-3 pt-2 backdrop-blur-md sm:px-4 sm:pt-2.5" : "mt-2.5"}
+        style={fullHeight ? { paddingBottom: keyboardOpen ? "0.5rem" : "max(0.75rem, var(--sa-bottom))" } : undefined}
       >
         {user ? (
-          <form className="flex items-center gap-2" onSubmit={submitMessage}>
+          <form className="flex items-end gap-2" onSubmit={submitMessage}>
             <div className="relative min-w-0 flex-1">
-              <input
-                className="h-11 w-full rounded-full border border-border bg-background ps-4 pe-12 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                enterKeyHint="send"
+                autoComplete="off"
+                className="block max-h-28 min-h-11 w-full resize-none rounded-3xl border border-border bg-background py-2.5 ps-4 pe-11 text-base leading-snug outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
                 maxLength={500}
                 placeholder={tx("Write a message…")}
               />
               {body.length > 400 && (
-                <span className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 font-mono text-[0.65rem] text-muted-foreground tabular-nums">
+                <span className="pointer-events-none absolute bottom-3 end-3.5 font-mono text-[0.65rem] text-muted-foreground tabular-nums">
                   {500 - body.length}
                 </span>
               )}
             </div>
             <button
               type="submit"
+              onPointerDown={(e) => e.preventDefault()}
               disabled={busy || !body.trim()}
               aria-label={tx("Send")}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-95 disabled:opacity-45"
@@ -428,12 +411,116 @@ export function MatchChat({ matchId, fullHeight = false, onCountChange }: { matc
         ) : (
           <Link
             to="/auth"
-            className="flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110"
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-primary text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-[0.99]"
           >
             <MessageCircle className="h-4 w-4" /> {tx("Sign in to join the chat")}
           </Link>
         )}
       </div>
+
+      {/* iOS-Friendly Portalled Message Action Sheet (never clips behind bottom bar) */}
+      <Dialog open={!!actionTarget} onOpenChange={(open) => { if (!open) setActionTarget(null); }}>
+        <DialogContent
+          dir={ar ? "rtl" : "ltr"}
+          className="z-[150] w-[calc(100%-1.5rem)] max-w-sm rounded-3xl border-border/80 bg-card p-4"
+        >
+          <DialogHeader className="text-start">
+            <DialogTitle className="text-sm font-extrabold">{tx("Message options")}</DialogTitle>
+            {actionTarget && (
+              <DialogDescription className="line-clamp-2 text-xs">
+                “{actionTarget.body}”
+              </DialogDescription>
+            )}
+          </DialogHeader>
+          {actionTarget && (
+            <div className="space-y-1.5 pt-1">
+              <button
+                type="button"
+                className="flex h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-semibold transition hover:bg-muted active:bg-muted"
+                onClick={async () => {
+                  const text = actionTarget.body;
+                  setActionTarget(null);
+                  await navigator.clipboard?.writeText(text);
+                  setNotice(tx("Message copied"));
+                }}
+              >
+                <Copy className="h-4 w-4 text-muted-foreground" /> {tx("Copy")}
+              </button>
+              {user?.id === actionTarget.user_id ? (
+                <>
+                  <button
+                    type="button"
+                    className="flex h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-semibold transition hover:bg-muted active:bg-muted"
+                    onClick={() => {
+                      setEditingId(actionTarget.id);
+                      setEditBody(actionTarget.body);
+                      setActionTarget(null);
+                    }}
+                  >
+                    <Pencil className="h-4 w-4 text-muted-foreground" /> {tx("Edit")}
+                  </button>
+                  <button
+                    type="button"
+                    className="flex h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-semibold text-destructive transition hover:bg-destructive/10 active:bg-destructive/10"
+                    onClick={async () => {
+                      const targetId = actionTarget.id;
+                      setActionTarget(null);
+                      await run(async () => {
+                        const { error: delError } = await supabase.from("match_chat_messages").delete().eq("id", targetId);
+                        if (delError) throw new Error(delError.message);
+                      });
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" /> {tx("Delete")}
+                  </button>
+                </>
+              ) : user ? (
+                <>
+                  {isAdmin && (
+                    <>
+                      <button
+                        type="button"
+                        className="flex h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-semibold text-destructive transition hover:bg-destructive/10 active:bg-destructive/10"
+                        onClick={async () => {
+                          const targetId = actionTarget.id;
+                          setActionTarget(null);
+                          await run(() => adminDelete({ data: { messageId: targetId } }), tx("Message removed"));
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" /> {tx("Delete message")}
+                      </button>
+                      <button
+                        type="button"
+                        className="flex h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-semibold transition hover:bg-muted active:bg-muted"
+                        onClick={() => {
+                          const uid = actionTarget.user_id;
+                          setActionTarget(null);
+                          setRestrictDays("7");
+                          setRestrictTarget({ userId: uid, name: authorNameFor(uid) });
+                        }}
+                      >
+                        <Ban className="h-4 w-4 text-destructive" /> {tx("Restrict supporter")}
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="flex h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-semibold transition hover:bg-muted active:bg-muted"
+                    onClick={() => {
+                      const target = actionTarget;
+                      setActionTarget(null);
+                      setReportReason("");
+                      setReportTarget(target);
+                    }}
+                  >
+                    <Flag className="h-4 w-4 text-muted-foreground" /> {tx("Report")}
+                  </button>
+                </>
+              ) : null}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* In-App Report Dialog */}
       <Dialog open={!!reportTarget} onOpenChange={(open) => { if (!open) setReportTarget(null); }}>

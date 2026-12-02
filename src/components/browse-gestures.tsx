@@ -49,7 +49,7 @@ export function BrowseGestures() {
     // Identity headers remain stationary on these pages; only their body opens below.
     let refreshContent = content.querySelector<HTMLElement>("[data-refresh-body]") ?? content;
     let refreshHeader = content.querySelector<HTMLElement>("[data-refresh-header]");
-    let start: { x: number; y: number; edge: boolean; top: boolean } | null = null;
+    let start: { x: number; y: number; edge: boolean; top: boolean; allowRefresh: boolean } | null = null;
     let distance = 0;
     let axis: "back" | "refresh" | null = null;
     let underlay: HTMLDivElement | null = null;
@@ -97,7 +97,8 @@ export function BrowseGestures() {
       if (!touch) return;
       refreshContent = content.querySelector<HTMLElement>("[data-refresh-body]") ?? content;
       refreshHeader = content.querySelector<HTMLElement>("[data-refresh-header]");
-      start = { x: touch.clientX, y: touch.clientY, edge: touch.clientX <= 28 && router.history.canGoBack() && !["/","/favorites","/news","/transfers","/tickets"].includes(window.location.pathname.replace(/(.)\/$/, "$1")), top: window.scrollY <= 0 };
+      const allowRefresh = !target?.closest("[data-no-pull-refresh]");
+      start = { x: touch.clientX, y: touch.clientY, edge: touch.clientX <= 28 && router.history.canGoBack() && !["/","/favorites","/news","/transfers","/tickets"].includes(window.location.pathname.replace(/(.)\/$/, "$1")), top: window.scrollY <= 0, allowRefresh };
       setIndicatorTop(refreshHeader?.getBoundingClientRect().bottom ?? 0);
       distance = 0; axis = null;
     };
@@ -107,7 +108,7 @@ export function BrowseGestures() {
       const dx = touch.clientX - start.x; const dy = touch.clientY - start.y;
       if (!axis) {
         if (start.edge && dx > 8 && dx > Math.abs(dy) * 1.5) axis = "back";
-        else if (start.top && dy > 8 && dy > Math.abs(dx) * 1.5) axis = "refresh";
+        else if (start.allowRefresh && start.top && dy > 8 && dy > Math.abs(dx) * 1.5) axis = "refresh";
         else if (Math.abs(dy) > 12 || Math.abs(dx) > 12) { start = null; return; }
       }
       if (!axis) return;

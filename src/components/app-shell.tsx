@@ -111,7 +111,7 @@ function scrollToNavTop(item: NavItem, currentPath: string, event: { preventDefa
   }
 }
 
-export function AppShell({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
+export function AppShell({ children, bare = false, fullScreen = false }: { children: ReactNode; bare?: boolean; fullScreen?: boolean }) {
   const { user, loading } = useAuth();
   const { t, lang } = useI18n();
   const location = useLocation();
@@ -204,10 +204,18 @@ export function AppShell({ children, bare = false }: { children: ReactNode; bare
       {/* Extra bottom room so the iPhone home bar never covers page actions. */}
       <main
         data-browse-content
-        className={`relative z-10 mx-auto max-w-7xl px-4 sm:px-6 ${hideHeader ? "shell-no-header pt-[calc(var(--sa-top)+2rem)] md:pt-6" : "pt-6"}`}
-        style={{
-          paddingBottom: "calc(7rem + var(--sa-bottom))",
-        }}
+        className={
+          fullScreen
+            ? "relative z-10 md:mx-auto md:max-w-3xl md:px-6 md:py-5"
+            : `relative z-10 mx-auto max-w-7xl px-4 sm:px-6 ${hideHeader ? "shell-no-header pt-[calc(var(--sa-top)+2rem)] md:pt-6" : "pt-6"}`
+        }
+        style={
+          fullScreen
+            ? undefined
+            : {
+                paddingBottom: "calc(7rem + var(--sa-bottom))",
+              }
+        }
       >
 
         {children}
