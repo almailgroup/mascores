@@ -100,7 +100,7 @@ function TicketsPage() {
   const tabMeta: { id: Tab; label: string; count?: number }[] = [
     { id: "box-office", label: tx("Buy tickets"), count: grouped.size },
     { id: "my-passes", label: tx("My tickets"), count: user ? activePasses.length : undefined },
-    { id: "resale", label: tx("From fans"), count: resaleCount.data },
+    { id: "resale", label: tx("Resale"), count: resaleCount.data },
   ];
 
   return (
@@ -128,7 +128,7 @@ function TicketsPage() {
             </div>
             <div className="sports-header-chip rounded-xl px-3 py-2">
               <div className="text-base font-black tabular-nums leading-none">{num(resaleCount.data ?? 0)}</div>
-              <div className="mt-1 text-[0.65rem] font-semibold opacity-70">{tx("From fans")}</div>
+              <div className="mt-1 text-[0.65rem] font-semibold opacity-70">{tx("Resale")}</div>
             </div>
           </div>
         </div>

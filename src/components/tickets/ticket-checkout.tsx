@@ -41,7 +41,7 @@ export function ResaleMarket() {
         <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
           <RefreshCw className="h-5 w-5" />
         </div>
-        <h3 className="mt-3 text-base font-bold text-foreground">{tx("No fan tickets for sale right now")}</h3>
+        <h3 className="mt-3 text-base font-bold text-foreground">{tx("No resale tickets right now")}</h3>
         <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
           {tx("When fans put a ticket up for sale, it shows up here with a brand new QR code for the buyer.")}
         </p>
@@ -73,7 +73,7 @@ export function ResaleMarket() {
               <div className="min-w-0">
                 <div className="inline-flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-primary">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{tx("Fan ticket · New QR code")}</span>
+                  <span className="truncate">{tx("Resale ticket · New QR code")}</span>
                 </div>
                 <div className="mt-1 truncate text-sm font-black text-foreground">
                   {tx(home)} <span className="font-semibold text-muted-foreground">{tx("vs")}</span> {tx(away)}
