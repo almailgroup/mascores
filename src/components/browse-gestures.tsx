@@ -54,6 +54,7 @@ export function BrowseGestures() {
     let distance = 0;
     let axis: "back" | "refresh" | null = null;
     let underlay: HTMLDivElement | null = null;
+    let pullBackdrop: HTMLDivElement | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let pullOn = false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -70,6 +71,7 @@ export function BrowseGestures() {
       surface.removeAttribute("data-pulling-refresh");
       const glowOff = surface.querySelector<HTMLElement>("[data-browse-glow]"); if (glowOff) glowOff.style.opacity = "";
       underlay?.remove(); underlay = null;
+      pullBackdrop?.remove(); pullBackdrop = null;
       setPull(0); setOverHeader(false); pullOn = false;
     };
     const settle = () => {
@@ -141,8 +143,20 @@ export function BrowseGestures() {
         refreshContent.style.transition = "none";
         refreshContent.style.transform = `translateY(${offset}px)`;
         surface.style.background = "var(--background)";
-        if (refreshContent === content && content.querySelector(".sports-header")) {
+        const sportsBg = refreshContent === content ? content.querySelector<HTMLElement>(".sports-header .sports-header-background") : null;
+        if (sportsBg) {
           surface.setAttribute("data-pulling-refresh", "1");
+          if (!pullBackdrop) {
+            pullBackdrop = document.createElement("div");
+            pullBackdrop.setAttribute("aria-hidden", "true");
+            pullBackdrop.setAttribute("data-pull-backdrop", "1");
+            pullBackdrop.style.cssText = "position:fixed;top:0;left:0;right:0;height:240px;z-index:1;pointer-events:none;overflow:hidden;background:var(--sports-header-surface);";
+            const clone = sportsBg.cloneNode(true) as HTMLElement;
+            clone.style.top = "0px";
+            clone.style.zIndex = "0";
+            pullBackdrop.append(clone);
+            surface.insertBefore(pullBackdrop, content);
+          }
         }
         const glow = surface.querySelector<HTMLElement>("[data-browse-glow]"); if (glow) glow.style.opacity = "0";
         if (!pullOn) { pullOn = true; setPull(1); }

@@ -574,7 +574,7 @@ function BroadcastStudioPage() {
         {/* Studio Header */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <BackButton iconOnly fallbackTo={backRoute} className="h-9 w-9 shrink-0 rounded-full border border-border bg-card hover:bg-accent" />
+            <BackButton iconOnly fallbackTo={backRoute} className="h-9 w-9 shrink-0" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <h1 className="truncate text-lg font-black tracking-tight sm:text-2xl">Broadcast Studio</h1>

@@ -6,3 +6,6 @@
 - [x] Investigate and fix slow initial app loading on entry
 - [x] Fill the black gap shown during pull-to-refresh (per IMG_6710.png)
 - [x] Remove the scroll thing shown in IMG_6715.jpeg
+- [x] Remove back-arrow hover/click box (keep only arrow darker)
+- [x] Audit all back buttons & fix remaining top pull-to-refresh gap (per IMG_6716.png)
+- [x] Simplify Match Tickets page wording to easy everyday terms

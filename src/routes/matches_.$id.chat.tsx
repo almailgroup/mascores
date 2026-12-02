@@ -140,7 +140,7 @@ function MatchChatPage() {
               <BackButton
                 iconOnly
                 fallbackTo={`/matches/${id}`}
-                className="h-10 w-10 shrink-0 rounded-full text-[var(--sports-header-foreground)] hover:bg-[var(--sports-header-chip)]"
+                className="h-10 w-10 shrink-0 text-[var(--sports-header-foreground)]"
               />
               {m ? (
                 <Link

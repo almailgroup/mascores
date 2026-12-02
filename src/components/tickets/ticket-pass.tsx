@@ -52,11 +52,11 @@ export function TicketRow({ ticket, onOpen }: { ticket: MyTicket; onOpen: () => 
             <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-bold ${
               inactive ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"
             }`}>
-              {used ? tx("Scanned") : expired ? tx("Expired") : tx("Tap to open QR pass")}
+              {used ? tx("Used") : expired ? tx("Expired") : tx("Tap to show QR code")}
             </span>
             {ticket.for_sale && !inactive && (
               <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[0.65rem] font-bold text-primary">
-                {tx("Listed")} · {num(Number(ticket.sale_price ?? 0))} {ticket.currency}
+                {tx("For sale")} · {num(Number(ticket.sale_price ?? 0))} {ticket.currency}
               </span>
             )}
           </div>
@@ -84,7 +84,7 @@ export function TicketSheet({ ticket, onClose }: { ticket: MyTicket; onClose: ()
           onClick={(e) => e.stopPropagation()}
         >
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">{tx("Matchday pass")}</h3>
+            <h3 className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">{tx("Your ticket")}</h3>
             <Button variant="ghost" size="icon" aria-label={tx("Close ticket")} onClick={onClose}>
               <X className="h-4 w-4" />
             </Button>
@@ -111,7 +111,7 @@ export function TicketCard({ ticket }: { ticket: MyTicket }) {
       <div className="flex items-center justify-between gap-2 bg-[var(--sports-header-surface)] px-4 py-3 text-[var(--sports-header-foreground)]">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-primary" />
-          <span className="text-[0.65rem] font-black uppercase tracking-[0.2em]">{tx("Official entry pass")}</span>
+          <span className="text-[0.65rem] font-black uppercase tracking-[0.2em]">{tx("Match ticket")}</span>
         </div>
         <span className="rounded-full bg-[var(--sports-header-chip)] px-2.5 py-0.5 text-[0.68rem] font-bold tabular-nums">
           {ticket.price_paid > 0 ? `${num(ticket.price_paid)} ${ticket.currency}` : tx("Free")}
@@ -136,10 +136,10 @@ export function TicketCard({ ticket }: { ticket: MyTicket }) {
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/30 p-3 text-xs">
-          <Cell label={tx("Category")} value={ticket.offer ? tx(ticket.offer.name) : "—"} />
+          <Cell label={tx("Ticket")} value={ticket.offer ? tx(ticket.offer.name) : "—"} />
           <Cell label={tx("Stand")} value={ticket.offer?.stand ? tx(ticket.offer.stand) : "—"} />
-          <Cell label={tx("Holder")} value={ticket.holder_name || "—"} />
-          <Cell label={tx("Gate status")} value={used ? tx("Scanned") : expired ? tx("Expired") : tx("Valid")} />
+          <Cell label={tx("Name")} value={ticket.holder_name || "—"} />
+          <Cell label={tx("Status")} value={used ? tx("Used") : expired ? tx("Expired") : tx("Ready")} />
           {ticket.row_label && <Cell label={tx("Row")} value={num(ticket.row_label)} />}
           {ticket.seat_label && <Cell label={tx("Seat")} value={num(ticket.seat_label)} />}
         </div>
@@ -148,7 +148,7 @@ export function TicketCard({ ticket }: { ticket: MyTicket }) {
           inactive ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"
         }`}>
           {inactive ? <Clock className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-          {used ? tx("Already scanned at gate") : expired ? tx("Expired") : tx("Valid — scan once at the gate")}
+          {used ? tx("Already used") : expired ? tx("Expired") : tx("Ready — scan at the gate")}
         </div>
 
         <TicketActions ticket={ticket} />
@@ -306,7 +306,7 @@ function SellSheet({ ticket, onClose, onDone }: { ticket: MyTicket; onClose: () 
               <X className="h-4 w-4" />
             </button>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">{tx("Buyers will see your price and contact details. A new QR code is issued when purchased.")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{tx("Buyers will see your price and how to reach you. They get a new QR code when they buy.")}</p>
           <div className="mt-4 space-y-3">
             <label className="block">
               <span className="text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">{tx("Price")} ({ticket.currency})</span>

@@ -705,7 +705,8 @@ a:has([aria-label*="match notifications"]):active { filter: none; transform: non
 [data-browse-surface] { overflow-x: clip; }
 .sports-header { isolation: isolate; background: var(--sports-header-surface); color: var(--sports-header-foreground); }
 .sports-header-background { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--sports-header-surface); }
-[data-pulling-refresh="1"] .sports-header-background { top: -180px; }
+[data-pulling-refresh="1"] .sports-header-background { top: -260px; }
+@media (max-width: 767px) { .sports-header > .sports-header-background { top: -260px; } }
 .sports-header-background::before {
   content: "";
   position: absolute;

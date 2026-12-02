@@ -41,9 +41,9 @@ export function ResaleMarket() {
         <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
           <RefreshCw className="h-5 w-5" />
         </div>
-        <h3 className="mt-3 text-base font-bold text-foreground">{tx("No supporter listings right now")}</h3>
+        <h3 className="mt-3 text-base font-bold text-foreground">{tx("No fan tickets for sale right now")}</h3>
         <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-          {tx("When fans list an unused ticket for resale, it appears here with capped pricing and a fresh QR code upon transfer.")}
+          {tx("When fans put a ticket up for sale, it shows up here with a brand new QR code for the buyer.")}
         </p>
       </div>
     );
@@ -73,7 +73,7 @@ export function ResaleMarket() {
               <div className="min-w-0">
                 <div className="inline-flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-primary">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{tx("Verified transfer · New QR code")}</span>
+                  <span className="truncate">{tx("Fan ticket · New QR code")}</span>
                 </div>
                 <div className="mt-1 truncate text-sm font-black text-foreground">
                   {tx(home)} <span className="font-semibold text-muted-foreground">{tx("vs")}</span> {tx(away)}
@@ -86,7 +86,7 @@ export function ResaleMarket() {
                 </div>
               </div>
               <div className="shrink-0 rounded-xl bg-primary/10 px-3 py-2 text-end">
-                <div className="text-[0.6rem] font-bold uppercase tracking-wider text-primary">{tx("Supporter price")}</div>
+                <div className="text-[0.6rem] font-bold uppercase tracking-wider text-primary">{tx("Price")}</div>
                 <div className="text-lg font-black leading-tight tabular-nums text-foreground">
                   {num(Number(item.sale_price ?? 0))} <span className="text-xs font-bold text-muted-foreground">{item.currency}</span>
                 </div>
@@ -116,7 +116,7 @@ export function ResaleMarket() {
                 }}
               >
                 {busy === item.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {user ? tx("Buy pass") : tx("Sign in to buy")}
+                {user ? tx("Buy ticket") : tx("Sign in to buy")}
               </button>
             </div>
           </div>
@@ -234,8 +234,8 @@ export function CheckoutModal({ offer, remaining, onClose }: { offer: OfferRow; 
 
           {!user ? (
             <div className="rounded-2xl border border-border bg-card p-6 text-center">
-              <div className="text-sm font-bold text-foreground">{tx("Sign in to reserve your passes")}</div>
-              <p className="mt-1 text-xs text-muted-foreground">{tx("Your QR tickets will be saved directly to your account.")}</p>
+              <div className="text-sm font-bold text-foreground">{tx("Sign in to get tickets")}</div>
+              <p className="mt-1 text-xs text-muted-foreground">{tx("Your QR tickets will be saved in your account.")}</p>
               <Link to="/auth" className="mt-4 inline-flex h-10 items-center rounded-full bg-primary px-6 text-xs font-bold text-primary-foreground">
                 {tx("Sign in")}
               </Link>
@@ -243,7 +243,7 @@ export function CheckoutModal({ offer, remaining, onClose }: { offer: OfferRow; 
           ) : step === "quantity" ? (
             <div className="space-y-4">
               <div className="rounded-2xl border border-border bg-card p-5">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{tx("Number of passes")}</div>
+                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{tx("How many tickets?")}</div>
                 <div className="mt-4 flex items-center justify-between">
                   <button type="button" aria-label={tx("Decrease quantity")} onClick={() => setQty(quantity - 1)} className="grid h-11 w-11 place-items-center rounded-full border border-border bg-background transition hover:border-primary">
                     <Minus className="h-4 w-4" />
@@ -276,7 +276,7 @@ export function CheckoutModal({ offer, remaining, onClose }: { offer: OfferRow; 
               {holders.map((holder, index) => (
                 <div key={index} className="space-y-3 rounded-2xl border border-border bg-card p-4">
                   <div className="text-[0.68rem] font-black uppercase tracking-widest text-primary">
-                    {tx("Pass")} {num(index + 1)} {tx("of")} {num(quantity)}
+                    {tx("Ticket")} {num(index + 1)} {tx("of")} {num(quantity)}
                   </div>
                   <Labeled label={tx("Full name")}>
                     <input value={holder.name} className={fieldCls} placeholder={tx("Full name")}
@@ -301,7 +301,7 @@ export function CheckoutModal({ offer, remaining, onClose }: { offer: OfferRow; 
                 onClick={() => setStep("payment")}
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-bold text-primary-foreground disabled:opacity-50"
               >
-                {tx("Continue to confirmation")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                {tx("Continue")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </button>
               <button type="button" onClick={() => setStep("quantity")} className="h-9 w-full text-xs font-bold text-muted-foreground">
                 {tx("Back")}
@@ -315,7 +315,7 @@ export function CheckoutModal({ offer, remaining, onClose }: { offer: OfferRow; 
                   {offer.is_free ? tx("Free") : `${num((Number(offer.price) * quantity).toFixed(2))} ${offer.currency}`}
                 </div>
                 <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-                  {tx("Online payment is coming soon. Confirm now and your QR passes will be issued straight to your account.")}
+                  {tx("Online payment is coming soon. Confirm now to get your QR tickets right away.")}
                 </p>
               </div>
               {error && <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">{error}</div>}
@@ -327,7 +327,7 @@ export function CheckoutModal({ offer, remaining, onClose }: { offer: OfferRow; 
                 onClick={issue}
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-bold text-primary-foreground transition hover:brightness-110"
               >
-                {offer.is_free ? tx("Issue free pass") : tx("Confirm & get passes")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                {offer.is_free ? tx("Get free ticket") : tx("Confirm & get tickets")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </button>
               <button type="button" onClick={() => setStep(offer.is_free ? "quantity" : "details")} className="h-9 w-full text-xs font-bold text-muted-foreground">
                 {tx("Back")}
@@ -336,18 +336,18 @@ export function CheckoutModal({ offer, remaining, onClose }: { offer: OfferRow; 
           ) : step === "issuing" ? (
             <div className="flex flex-col items-center gap-3 py-14 text-center">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <div className="text-sm font-bold text-foreground">{tx("Issuing your matchday passes…")}</div>
-              <p className="text-xs text-muted-foreground">{tx("Assigning unique gate QR codes.")}</p>
+              <div className="text-sm font-bold text-foreground">{tx("Getting your tickets ready…")}</div>
+              <p className="text-xs text-muted-foreground">{tx("Creating your QR codes.")}</p>
             </div>
           ) : (
             <div className="space-y-4">
               <div className="flex items-center gap-2 rounded-xl bg-primary/10 px-4 py-3 text-sm font-bold text-primary">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                {issued.length > 1 ? tx("Your passes are ready") : tx("Your pass is ready")}
+                {issued.length > 1 ? tx("Your tickets are ready") : tx("Your ticket is ready")}
               </div>
               {issued.map((ticket) => <TicketCard key={ticket.id} ticket={ticket} />)}
               <p className="text-center text-xs text-muted-foreground">
-                {tx("Keep these QR codes safe — each pass can be scanned once at the stadium gate.")}
+                {tx("Keep these QR codes safe — each ticket can only be scanned once at the gate.")}
               </p>
               <button type="button" onClick={onClose} className="inline-flex h-12 w-full items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
                 {tx("Done")}

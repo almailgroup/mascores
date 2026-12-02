@@ -188,7 +188,7 @@ export function AppShell({ children, bare = false, fullScreen = false }: { child
     <div data-browse-surface className="relative min-h-screen bg-background text-foreground">
       <div data-browse-glow className="pointer-events-none fixed inset-0 opacity-40 transition-opacity [background:radial-gradient(circle_at_10%_-10%,color-mix(in_oklab,var(--primary)_25%,transparent),transparent_55%),radial-gradient(circle_at_100%_100%,color-mix(in_oklab,var(--primary)_15%,transparent),transparent_60%)]" />
 
-      <div data-browse-page>
+      <div data-browse-page className="relative z-10">
       {!bare && <header data-shell-header className={`${hideHeader ? "relative hidden md:block" : "sticky top-0"} z-40 border-b border-border/60 bg-background/90 pt-[var(--sa-top)] backdrop-blur-md`}>
         <div dir="ltr" className="mx-auto grid min-h-16 max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:px-6">
           <div className="col-start-3 row-start-1 flex items-center gap-1"><Link to="/voice" aria-label={t("nav.voice")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-card text-primary"><Radio className="h-5 w-5" /></Link>{user && <SocialActivityButton />}<Link to="/settings" aria-label={t("nav.settings")} className="col-start-3 row-start-1 grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-card text-sm font-bold text-primary">
@@ -274,24 +274,20 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
   const router = useRouter();
   const { lang } = useI18n();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const holdVisTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
   const lastTouchAt = useRef(0);
   const ignoreClickUntil = useRef(0);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
-  const [holding, setHolding] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
-    if (holdVisTimer.current) clearTimeout(holdVisTimer.current);
     timer.current = null;
-    holdVisTimer.current = null;
     startPoint.current = null;
-    setHolding(false);
+    setPressed(false);
   };
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
-    if (holdVisTimer.current) clearTimeout(holdVisTimer.current);
   }, []);
   const back = (event: React.MouseEvent<HTMLButtonElement>) => {
     clear();
@@ -308,7 +304,7 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
     clear();
     held.current = false;
     startPoint.current = { x, y };
-    holdVisTimer.current = setTimeout(() => setHolding(true), 120);
+    setPressed(true);
     timer.current = setTimeout(() => {
       held.current = true;
       ignoreClickUntil.current = Date.now() + 1000;
@@ -323,7 +319,7 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
     if (!origin) return;
     if (Math.hypot(x - origin.x, y - origin.y) > 36) clear();
   };
-  return <Button ref={btnRef} type="button" variant="ghost" size={iconOnly ? "icon" : "default"} data-no-gesture
+  return <button ref={btnRef} type="button" data-no-gesture
     aria-label={lang === "ar" ? "رجوع — اضغط مطولاً للعودة للرئيسية" : "Back — hold to go home"}
     title={lang === "ar" ? "رجوع — اضغط مطولاً للعودة للرئيسية" : "Back — hold to go home"}
     onClick={back}
@@ -351,9 +347,9 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
     onMouseUp={clear}
     onMouseLeave={clear}
     style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "none" }}
-    className={`relative select-none focus:outline-none focus:ring-0 focus-visible:ring-0 ${holding ? "!bg-transparent hover:!bg-transparent active:!bg-transparent" : ""} ${iconOnly ? "" : "mb-4"} ${className}`}>
-    <ArrowLeft className={`transition-[transform,filter,opacity] duration-150 ${holding ? "scale-90 brightness-50 opacity-55" : ""}`} />{!iconOnly && <span className={`transition-[filter,opacity] duration-150 ${holding ? "brightness-50 opacity-55" : ""}`}>{lang === "ar" ? "رجوع" : "Back"}</span>}
-  </Button>;
+    className={`group relative inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap bg-transparent text-sm font-medium outline-none hover:!bg-transparent active:!bg-transparent focus:outline-none focus:ring-0 focus-visible:ring-0 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 ${iconOnly ? "h-9 w-9" : "mb-4 h-9 px-2"} ${className}`}>
+    <ArrowLeft className={`transition-[transform,filter,opacity] duration-150 group-active:scale-90 group-active:brightness-50 group-active:opacity-55 ${pressed ? "scale-90 brightness-50 opacity-55" : ""}`} />{!iconOnly && <span className={`transition-[filter,opacity] duration-150 group-active:brightness-50 group-active:opacity-55 ${pressed ? "brightness-50 opacity-55" : ""}`}>{lang === "ar" ? "رجوع" : "Back"}</span>}
+  </button>;
 }
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {

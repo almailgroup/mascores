@@ -259,8 +259,8 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
               never sit on top of them on narrow screens. */}
           <div className="mb-3">
             <div className="flex min-w-0 items-center gap-2">
-              <button onClick={() => setOpenComp(null)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-accent" aria-label="All competitions">
-                <ArrowLeft className="h-4 w-4" />
+              <button type="button" onClick={() => setOpenComp(null)} className="group inline-flex h-8 w-8 shrink-0 items-center justify-center bg-transparent outline-none" aria-label="All competitions">
+                <ArrowLeft className="h-4 w-4 transition-[transform,filter,opacity] duration-150 group-active:scale-90 group-active:brightness-50 group-active:opacity-55" />
               </button>
               {openComp.logo_url && <img src={openComp.logo_url} alt="" className="h-8 w-8 shrink-0 object-contain" />}
               <span className="min-w-0 flex-1 truncate text-sm font-bold">{openComp.name}</span>

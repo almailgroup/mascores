@@ -130,7 +130,7 @@ function SearchPage() {
         <img src={logoDark} alt="" aria-hidden className="pointer-events-none absolute -end-4 -top-5 hidden h-36 w-36 rotate-[-8deg] opacity-25 dark:block" />
         <img src={logoDark} alt="" aria-hidden className="pointer-events-none absolute -bottom-10 -start-6 hidden h-24 w-24 rotate-[12deg] opacity-15 dark:block" />
         <div className="relative flex items-center gap-2">
-          <BackButton iconOnly fallbackTo="/" className="h-9 w-9 shrink-0 rounded-full hover:bg-accent" />
+          <BackButton iconOnly fallbackTo="/" className="h-9 w-9 shrink-0" />
           <div className="mas-search-field search-field-enter flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-card px-4 text-foreground shadow-sm focus-within:border-primary/50">
             <SearchIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
             <input autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off" autoFocus value={q} onChange={(e) => setQ(e.target.value)}

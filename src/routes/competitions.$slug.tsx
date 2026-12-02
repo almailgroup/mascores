@@ -379,7 +379,7 @@ function CompetitionHero({ c, logo, hero, activeSeason, friendly, faved, onToggl
           {logo && <img src={logo} alt="" className="h-7 w-7 shrink-0 object-contain" />}
           <span className="truncate text-sm font-bold">{lang === "ar" && c.name_ar ? c.name_ar : tx(c.name)}</span>
         </div>
-        <BackButton iconOnly fallbackTo="/competitions" className="sports-header-control -ms-2 me-auto h-10 w-10 text-match-foreground hover:text-match-foreground" />
+        <BackButton iconOnly fallbackTo="/competitions" className="-ms-2 me-auto h-10 w-10 text-match-foreground hover:text-match-foreground" />
         <Button variant="ghost" size="icon" data-no-gesture
           onClick={toggleAlert}
           aria-label={tx("Notifications")}

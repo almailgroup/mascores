@@ -142,9 +142,9 @@ function AuthPage() {
           <Link
             to="/"
             aria-label="Back to home"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-accent"
+            className="group inline-flex h-10 w-10 shrink-0 items-center justify-center bg-transparent text-foreground outline-none"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5 transition-[transform,filter,opacity] duration-150 group-active:scale-90 group-active:brightness-50 group-active:opacity-55" />
           </Link>
           <Link to="/" className="inline-flex">
             <BrandLogo variant="horizontal" className="h-9 w-auto" />

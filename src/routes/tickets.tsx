@@ -98,9 +98,9 @@ function TicketsPage() {
   const visiblePasses = showHidden ? hiddenPasses : activePasses;
 
   const tabMeta: { id: Tab; label: string; count?: number }[] = [
-    { id: "box-office", label: tx("Box office"), count: grouped.size },
-    { id: "my-passes", label: tx("My passes"), count: user ? activePasses.length : undefined },
-    { id: "resale", label: tx("Resale"), count: resaleCount.data },
+    { id: "box-office", label: tx("Buy tickets"), count: grouped.size },
+    { id: "my-passes", label: tx("My tickets"), count: user ? activePasses.length : undefined },
+    { id: "resale", label: tx("From fans"), count: resaleCount.data },
   ];
 
   return (
@@ -110,25 +110,25 @@ function TicketsPage() {
         <div className="relative pt-3 pb-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-[var(--sports-header-chip)] px-3 py-1 text-[0.65rem] font-bold uppercase tracking-[0.2em]">
             <TicketIcon className="h-3.5 w-3.5 text-primary" />
-            {tx("Matchday box office")}
+            {tx("Tickets")}
           </div>
           <h1 className="mt-2.5 text-2xl font-black tracking-tight sm:text-3xl">{tx("Match tickets")}</h1>
           <p className="mt-1 max-w-xl text-xs leading-relaxed opacity-75 sm:text-sm">
-            {tx("Reserve seats, get instant QR entry passes, and trade safely with fellow supporters.")}
+            {tx("Pick a match to get your QR ticket right away, or buy and sell tickets with other fans.")}
           </p>
 
           <div className="mt-4 grid grid-cols-3 gap-2 sm:max-w-md">
             <div className="sports-header-chip rounded-xl px-3 py-2">
               <div className="text-base font-black tabular-nums leading-none">{num(grouped.size)}</div>
-              <div className="mt-1 text-[0.65rem] font-semibold opacity-70">{tx("On sale")}</div>
+              <div className="mt-1 text-[0.65rem] font-semibold opacity-70">{tx("Available")}</div>
             </div>
             <div className="sports-header-chip rounded-xl px-3 py-2">
               <div className="text-base font-black tabular-nums leading-none">{user ? num(activePasses.length) : "—"}</div>
-              <div className="mt-1 text-[0.65rem] font-semibold opacity-70">{tx("My passes")}</div>
+              <div className="mt-1 text-[0.65rem] font-semibold opacity-70">{tx("My tickets")}</div>
             </div>
             <div className="sports-header-chip rounded-xl px-3 py-2">
               <div className="text-base font-black tabular-nums leading-none">{num(resaleCount.data ?? 0)}</div>
-              <div className="mt-1 text-[0.65rem] font-semibold opacity-70">{tx("Resale")}</div>
+              <div className="mt-1 text-[0.65rem] font-semibold opacity-70">{tx("From fans")}</div>
             </div>
           </div>
         </div>
@@ -185,22 +185,22 @@ function TicketsPage() {
                   <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary">
                     <TicketIcon className="h-6 w-6" />
                   </div>
-                  <h2 className="mt-3 text-base font-black text-foreground">{tx("No matches on sale right now")}</h2>
+                  <h2 className="mt-3 text-base font-black text-foreground">{tx("No tickets on sale right now")}</h2>
                   <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                    {tx("Upcoming matchday releases will appear here as soon as club allocations open.")}
+                    {tx("Tickets for upcoming matches will show up here once they go on sale.")}
                   </p>
                   <Link
                     to="/"
                     className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-bold text-primary-foreground transition hover:brightness-110"
                   >
-                    {tx("Browse upcoming matches")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                    {tx("See upcoming matches")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                   </Link>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <FeatureTile icon={QrIcon} title={tx("Instant QR delivery")} body={tx("Codes issue straight to your passbook the moment you confirm.")} />
-                  <FeatureTile icon={ShieldCheck} title={tx("Single-scan gate entry")} body={tx("Each pass is verified once at the stadium turnstile.")} />
-                  <FeatureTile icon={RefreshCw} title={tx("Safe supporter resale")} body={tx("Transfers invalidate old codes and generate a brand new QR.")} />
+                  <FeatureTile icon={QrIcon} title={tx("Instant QR ticket")} body={tx("Your QR ticket appears right away as soon as you confirm.")} />
+                  <FeatureTile icon={ShieldCheck} title={tx("Scan at the gate")} body={tx("Show your QR code at the stadium entrance to get in.")} />
+                  <FeatureTile icon={RefreshCw} title={tx("Safe fan resale")} body={tx("When someone buys your ticket, they get a brand new QR code.")} />
                 </div>
               </div>
             ) : (
@@ -217,7 +217,7 @@ function TicketsPage() {
                               <img src={first.match.competition.logo_url} alt="" className="h-5 w-5 shrink-0 object-contain" />
                             )}
                             <span className="truncate text-[0.68rem] font-bold uppercase tracking-wider text-primary">
-                              {info.competition ? tx(info.competition) : tx("Matchday")}
+                              {info.competition ? tx(info.competition) : tx("Match")}
                             </span>
                           </div>
                           {first.match?.id && (
@@ -226,7 +226,7 @@ function TicketsPage() {
                               params={{ id: first.match.id }}
                               className="shrink-0 text-xs font-bold text-primary hover:underline"
                             >
-                              {tx("Match center")}
+                              {tx("View match")}
                             </Link>
                           )}
                         </div>
@@ -274,9 +274,9 @@ function TicketsPage() {
                                 {offer.notes && <p className="mt-0.5 truncate text-xs text-muted-foreground">{tx(offer.notes)}</p>}
                                 <div className={`mt-1 text-[0.7rem] font-bold ${soldOut ? "text-muted-foreground" : "text-primary"}`}>
                                   {left.isLoading
-                                    ? tx("Checking availability…")
+                                    ? tx("Checking…")
                                     : remaining > 0
-                                      ? `${num(remaining)} ${tx("passes left")}`
+                                      ? `${num(remaining)} ${tx("left")}`
                                       : tx("Sold out")}
                                 </div>
                               </div>
@@ -296,7 +296,7 @@ function TicketsPage() {
                                   onClick={() => setCheckout(offer)}
                                   className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-bold text-primary-foreground transition hover:brightness-110 disabled:opacity-45"
                                 >
-                                  {offer.is_free ? tx("Get pass") : tx("Buy")}
+                                  {offer.is_free ? tx("Get free") : tx("Buy")}
                                   <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                                 </button>
                               </div>
@@ -317,7 +317,7 @@ function TicketsPage() {
             {user && (
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                  {showHidden ? tx("Hidden passes") : tx("Active passes")}
+                  {showHidden ? tx("Hidden tickets") : tx("Your tickets")}
                 </h2>
                 <div className="inline-flex rounded-full border border-border bg-card p-0.5 text-[0.7rem] font-bold">
                   <button
@@ -343,9 +343,9 @@ function TicketsPage() {
                 <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
                   <QrIcon className="h-5 w-5" />
                 </div>
-                <h3 className="mt-3 text-base font-bold text-foreground">{tx("Sign in to access your passes")}</h3>
+                <h3 className="mt-3 text-base font-bold text-foreground">{tx("Sign in to see your tickets")}</h3>
                 <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
-                  {tx("Your QR entry passes, gate status, and resale listings stay synced to your account.")}
+                  {tx("Your QR tickets stay saved in your account.")}
                 </p>
                 <Link to="/auth" className="mt-4 inline-flex h-10 items-center rounded-full bg-primary px-6 text-xs font-bold text-primary-foreground">
                   {tx("Sign in")}
@@ -359,10 +359,10 @@ function TicketsPage() {
             ) : visiblePasses.length === 0 ? (
               <div className="rounded-2xl border border-border bg-card p-8 text-center">
                 <div className="text-sm font-bold text-foreground">
-                  {showHidden ? tx("No hidden passes") : tx("No passes in your wallet yet")}
+                  {showHidden ? tx("No hidden tickets") : tx("You have no tickets yet")}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {showHidden ? tx("Passes you hide will appear here so you can restore them anytime.") : tx("Tickets you reserve or buy from supporters will show up here.")}
+                  {showHidden ? tx("Hidden tickets appear here so you can bring them back anytime.") : tx("Tickets you buy will show up here.")}
                 </p>
               </div>
             ) : (
