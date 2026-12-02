@@ -187,7 +187,7 @@ export function MatchChat({
     }
   };
 
-  const time = (message: ChatMessage) => num(dates.date(message.created_at, { hour: "2-digit", minute: "2-digit" }));
+  const time = (message: ChatMessage) => num(dates.time(message.created_at));
   const dayKey = (iso: string) => {
     const d = new Date(iso);
     return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;

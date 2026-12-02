@@ -273,7 +273,10 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdVisTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
+  const lastTouchAt = useRef(0);
+  const ignoreClickUntil = useRef(0);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
   const [holding, setHolding] = useState(false);
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -287,9 +290,14 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
     if (timer.current) clearTimeout(timer.current);
     if (holdVisTimer.current) clearTimeout(holdVisTimer.current);
   }, []);
-  const back = () => {
+  const back = (event: React.MouseEvent<HTMLButtonElement>) => {
     clear();
-    if (held.current) { held.current = false; return; }
+    if (held.current || Date.now() < ignoreClickUntil.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      held.current = false;
+      return;
+    }
     if (router.history.canGoBack()) router.history.back();
     else void router.navigate({ to: fallbackTo as never });
   };
@@ -297,10 +305,12 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
     clear();
     held.current = false;
     startPoint.current = { x, y };
-    holdVisTimer.current = setTimeout(() => setHolding(true), 160);
+    holdVisTimer.current = setTimeout(() => setHolding(true), 120);
     timer.current = setTimeout(() => {
       held.current = true;
-      setHolding(false);
+      ignoreClickUntil.current = Date.now() + 1000;
+      clear();
+      btnRef.current?.blur();
       void triggerBackHomeHaptic();
       void router.navigate({ to: "/" });
     }, 1500);
@@ -308,19 +318,37 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
   const checkMove = (x: number, y: number) => {
     const origin = startPoint.current;
     if (!origin) return;
-    if (Math.hypot(x - origin.x, y - origin.y) > 20) clear();
+    if (Math.hypot(x - origin.x, y - origin.y) > 36) clear();
   };
-  return <Button type="button" variant="ghost" size={iconOnly ? "icon" : "default"} data-no-gesture
+  return <Button ref={btnRef} type="button" variant="ghost" size={iconOnly ? "icon" : "default"} data-no-gesture
     aria-label={lang === "ar" ? "رجوع — اضغط مطولاً للعودة للرئيسية" : "Back — hold to go home"}
     title={lang === "ar" ? "رجوع — اضغط مطولاً للعودة للرئيسية" : "Back — hold to go home"}
     onClick={back}
     onContextMenu={(event) => event.preventDefault()}
-    onPointerDown={(e) => beginHold(e.clientX, e.clientY)}
-    onPointerMove={(e) => checkMove(e.clientX, e.clientY)}
-    onPointerUp={clear}
-    onPointerCancel={clear}
+    onTouchStart={(e) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      lastTouchAt.current = Date.now();
+      beginHold(touch.clientX, touch.clientY);
+    }}
+    onTouchMove={(e) => {
+      const touch = e.touches[0];
+      if (touch) checkMove(touch.clientX, touch.clientY);
+    }}
+    onTouchEnd={clear}
+    onTouchCancel={clear}
+    onMouseDown={(e) => {
+      if (Date.now() - lastTouchAt.current < 700 || e.button !== 0) return;
+      beginHold(e.clientX, e.clientY);
+    }}
+    onMouseMove={(e) => {
+      if (Date.now() - lastTouchAt.current < 700) return;
+      checkMove(e.clientX, e.clientY);
+    }}
+    onMouseUp={clear}
+    onMouseLeave={clear}
     style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "none" }}
-    className={`relative select-none ${holding ? "scale-95 ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""} ${iconOnly ? "" : "mb-4"} ${className}`}>
+    className={`relative select-none transition-[transform,filter,background-color] duration-150 focus:outline-none focus:ring-0 focus-visible:ring-0 ${holding ? "scale-95 bg-foreground/20 brightness-75 dark:bg-background/45" : ""} ${iconOnly ? "" : "mb-4"} ${className}`}>
     <ArrowLeft />{!iconOnly && (lang === "ar" ? "رجوع" : "Back")}
   </Button>;
 }
