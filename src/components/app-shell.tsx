@@ -316,7 +316,7 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
       btnRef.current?.blur();
       void triggerBackHomeHaptic();
       void router.navigate({ to: "/" });
-    }, 1500);
+    }, 500);
   };
   const checkMove = (x: number, y: number) => {
     const origin = startPoint.current;
