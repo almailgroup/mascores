@@ -1,13 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, MicOff, Loader2, Lock, Globe2, Hand, LogOut, Copy, Check, UserPlus, UserCheck, PhoneOff, Radio, EyeOff, Trash2, UserMinus, Disc3, ShieldAlert, Users, Headphones } from "lucide-react";
+import { Mic, MicOff, Loader2, Lock, Globe2, Hand, LogOut, Copy, Check, UserPlus, UserCheck, PhoneOff, Radio, EyeOff, Trash2, UserMinus, Disc3, ShieldAlert, Users, Headphones, Link2 } from "lucide-react";
 import { AppShell, BackButton } from "@/components/app-shell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { useTx } from "@/lib/auto-translate";
-import { voiceProfiles, liveFor, roomCover, type VoiceHost, type VoiceRoom } from "@/lib/voice";
+import { extractInviteCode, inviteLink, voiceProfiles, liveFor, roomCover, type VoiceHost, type VoiceRoom } from "@/lib/voice";
 import { isRoomAlreadyGoneError, isVoiceRoomDismissed, markVoiceRoomDismissed } from "@/lib/voice-room-state";
 import { useVoiceRoom, type VoiceRole } from "@/lib/use-voice-room";
 import { suspensionMessage, useMySuspension } from "@/lib/suspension";
@@ -18,6 +18,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { VoiceReactions, useVoiceReactions } from "@/components/voice-reactions";
 
 export const Route = createFileRoute("/voice/$id")({
+  validateSearch: (search: Record<string, unknown>): { code?: string } => ({
+    ...(typeof search["code"] === "string" ? { code: search["code"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Voice room — MaScores" },
@@ -33,6 +36,8 @@ export const Route = createFileRoute("/voice/$id")({
 
 function VoiceRoomPage() {
   const { id } = Route.useParams();
+  const { code: searchCode } = Route.useSearch();
+  const normalizedCode = extractInviteCode(searchCode ?? "");
   const { user } = useAuth();
   const { lang } = useI18n();
   const tx = useTx();
@@ -40,6 +45,7 @@ function VoiceRoomPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [joined, setJoined] = useState(false);
   const [anon, setAnon] = useState(false);
@@ -52,7 +58,7 @@ function VoiceRoomPage() {
   const dismissed = isVoiceRoomDismissed(id);
 
   const room = useQuery({
-    queryKey: ["voice-room", id],
+    queryKey: ["voice-room", id, normalizedCode],
     enabled: !dismissed,
     staleTime: 0,
     gcTime: 0,
@@ -67,7 +73,9 @@ function VoiceRoomPage() {
         .maybeSingle();
       if (data) return data as unknown as VoiceRoom;
       // Private rooms are reachable through their invite code lookup.
-      const { data: viaCode } = await supabase.rpc("voice_room_by_code", { _code: new URLSearchParams(window.location.search).get("code") ?? "" });
+      const fallbackCode = normalizedCode || extractInviteCode(typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("code") ?? "") : "");
+      if (!fallbackCode) return null;
+      const { data: viaCode } = await supabase.rpc("voice_room_by_code", { _code: fallbackCode });
       return (((viaCode ?? []) as VoiceRoom[]).find((entry) => entry.id === id) ?? null) as VoiceRoom | null;
     },
   });
@@ -480,6 +488,11 @@ function VoiceRoomPage() {
                   onClick={async () => { await navigator.clipboard.writeText(room.data!.invite_code!); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}
                   className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-bold">
                   {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />} {lang === "ar" ? "رمز الدعوة" : "Invite code"}: {room.data.invite_code}
+                </button>
+                <button
+                  onClick={async () => { await navigator.clipboard.writeText(inviteLink(room.data!.invite_code!)); setCopiedLink(true); window.setTimeout(() => setCopiedLink(false), 1500); }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 text-xs font-bold text-primary">
+                  {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />} {copiedLink ? (lang === "ar" ? "تم نسخ الرابط" : "Link copied") : (lang === "ar" ? "نسخ رابط الدعوة" : "Copy invite link")}
                 </button>
                 <button onClick={() => setShowCode(false)} className="inline-flex h-9 items-center rounded-full border border-border bg-card px-3 text-xs font-semibold text-muted-foreground">
                   {lang === "ar" ? "إخفاء الرمز" : "Hide code"}

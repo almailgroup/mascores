@@ -5,6 +5,7 @@ import { BroadcastVideoLayer } from "./BroadcastVideoLayer";
 import { BroadcastScorebug } from "./BroadcastScorebug";
 import { BroadcastTacticalLineup } from "./BroadcastTacticalLineup";
 import { BroadcastGoalStinger } from "./BroadcastGoalStinger";
+import { BroadcastNewsTicker, BroadcastPenaltyBar, BroadcastStatsCard } from "./BroadcastProOverlays";
 import {
   BroadcastAttachmentOverlay,
   BroadcastCameraBug,
@@ -18,12 +19,18 @@ export function BroadcastStage({
   allowSponsor,
   showVideoControls = false,
   forceBackdrop,
+  liveStream = null,
+  cameraZoom = 1,
+  muteStream = true,
   className = "",
 }: {
   state: BroadcastStudioState;
   allowSponsor: boolean;
   showVideoControls?: boolean;
   forceBackdrop?: BroadcastStudioState["backdrop"];
+  liveStream?: MediaStream | null;
+  cameraZoom?: number;
+  muteStream?: boolean;
   className?: string;
 }) {
   const [nowMs, setNowMs] = useState<number>(state.clock.startedAt ?? 0);
@@ -50,37 +57,47 @@ export function BroadcastStage({
       <BroadcastVideoLayer
         state={state}
         showControls={showVideoControls}
+        liveStream={liveStream}
+        cameraZoom={cameraZoom}
+        muteStream={muteStream}
         {...(forceBackdrop ? { forceBackdrop } : {})}
       />
 
       {/* Layer 1: Top HUD (Scorebug + Camera/Replay Bug) */}
       <div
-        className={`pointer-events-none absolute inset-x-3 top-3 z-20 flex gap-2 sm:inset-x-5 sm:top-4 ${
+        className={`pointer-events-none absolute inset-x-2 top-2 z-20 flex gap-1.5 sm:inset-x-5 sm:top-4 sm:gap-2 ${
           vertical ? "flex-col items-center" : "items-start justify-between"
         }`}
       >
-        <BroadcastScorebug state={state} nowMs={nowMs} allowSponsor={allowSponsor} />
+        <div className={`flex max-w-full flex-col gap-1.5 ${vertical ? "items-center" : "items-start"}`}>
+          <BroadcastScorebug state={state} nowMs={nowMs} allowSponsor={allowSponsor} />
+          <BroadcastPenaltyBar state={state} />
+        </div>
         <BroadcastCameraBug state={state} />
       </div>
 
       {/* Layer 2: Tactical Lineup Pitch / Split XI / Scrolling Ticker */}
       <BroadcastTacticalLineup state={state} />
+      <BroadcastStatsCard state={state} />
 
       {/* Layer 3: Lower-Thirds Stack (Commentator & Match Events) */}
       <div
         className={`pointer-events-none absolute z-20 flex flex-col gap-2 ${
-          showVideoControls ? "bottom-12" : "bottom-4"
-        } ${vertical ? "inset-x-3 items-center" : "start-4 items-start sm:start-5"}`}
+          showVideoControls || state.graphics.showTicker ? "bottom-12" : "bottom-3 sm:bottom-4"
+        } ${vertical ? "inset-x-2.5 items-center" : "start-2.5 items-start sm:start-5"}`}
       >
         <BroadcastEventLowerThird state={state} />
         <BroadcastCommentatorCard state={state} />
       </div>
 
+      {/* Layer 3.5: Breaking News / Live Ticker */}
+      <BroadcastNewsTicker state={state} raised={showVideoControls} />
+
       {/* Layer 4: Watermark */}
       {state.graphics.showWatermark && (
         <div
           className={`pointer-events-none absolute z-10 flex items-center gap-1.5 rounded-full border [border-color:var(--bs-border)] [background:var(--bs-surface-strong)] px-2.5 py-1 opacity-85 ${
-            showVideoControls ? "bottom-12 end-3" : "bottom-4 end-4"
+            showVideoControls || state.graphics.showTicker ? "bottom-12 end-2.5 sm:end-3" : "bottom-3 end-3 sm:bottom-4 sm:end-4"
           }`}
         >
           <img src={logoDark} alt="MaScores" className="h-3.5 w-3.5 object-contain" />

@@ -36,6 +36,7 @@ import { Route as BroadcastOverlayRouteImport } from './routes/broadcast.overlay
 import { Route as CoachesIdRouteImport } from './routes/coaches.$id'
 import { Route as CompetitionsIndexRouteImport } from './routes/competitions.index'
 import { Route as CompetitionsSlugRouteImport } from './routes/competitions.$slug'
+import { Route as LiveSessionIdRouteImport } from './routes/live.$sessionId'
 import { Route as MatchesIdRouteImport } from './routes/matches.$id'
 import { Route as NewsIndexRouteImport } from './routes/news.index'
 import { Route as NewsSlugRouteImport } from './routes/news.$slug'
@@ -183,6 +184,11 @@ const CompetitionsSlugRoute = CompetitionsSlugRouteImport.update({
   path: '/competitions/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LiveSessionIdRoute = LiveSessionIdRouteImport.update({
+  id: '/live/$sessionId',
+  path: '/live/$sessionId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MatchesIdRoute = MatchesIdRouteImport.update({
   id: '/matches/$id',
   path: '/matches/$id',
@@ -266,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/broadcast/overlay': typeof BroadcastOverlayRoute
   '/coaches/$id': typeof CoachesIdRoute
   '/competitions/$slug': typeof CompetitionsSlugRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/matches/$id': typeof MatchesIdRoute
   '/news/$slug': typeof NewsSlugRoute
   '/players/$id': typeof PlayersIdRoute
@@ -306,6 +313,7 @@ export interface FileRoutesByTo {
   '/broadcast/overlay': typeof BroadcastOverlayRoute
   '/coaches/$id': typeof CoachesIdRoute
   '/competitions/$slug': typeof CompetitionsSlugRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/matches/$id': typeof MatchesIdRoute
   '/news/$slug': typeof NewsSlugRoute
   '/players/$id': typeof PlayersIdRoute
@@ -347,6 +355,7 @@ export interface FileRoutesById {
   '/broadcast/overlay': typeof BroadcastOverlayRoute
   '/coaches/$id': typeof CoachesIdRoute
   '/competitions/$slug': typeof CompetitionsSlugRoute
+  '/live/$sessionId': typeof LiveSessionIdRoute
   '/matches/$id': typeof MatchesIdRoute
   '/news/$slug': typeof NewsSlugRoute
   '/players/$id': typeof PlayersIdRoute
@@ -389,6 +398,7 @@ export interface FileRouteTypes {
     | '/broadcast/overlay'
     | '/coaches/$id'
     | '/competitions/$slug'
+    | '/live/$sessionId'
     | '/matches/$id'
     | '/news/$slug'
     | '/players/$id'
@@ -429,6 +439,7 @@ export interface FileRouteTypes {
     | '/broadcast/overlay'
     | '/coaches/$id'
     | '/competitions/$slug'
+    | '/live/$sessionId'
     | '/matches/$id'
     | '/news/$slug'
     | '/players/$id'
@@ -469,6 +480,7 @@ export interface FileRouteTypes {
     | '/broadcast/overlay'
     | '/coaches/$id'
     | '/competitions/$slug'
+    | '/live/$sessionId'
     | '/matches/$id'
     | '/news/$slug'
     | '/players/$id'
@@ -508,6 +520,7 @@ export interface RootRouteChildren {
   BroadcastOverlayRoute: typeof BroadcastOverlayRoute
   CoachesIdRoute: typeof CoachesIdRoute
   CompetitionsSlugRoute: typeof CompetitionsSlugRoute
+  LiveSessionIdRoute: typeof LiveSessionIdRoute
   MatchesIdRoute: typeof MatchesIdRoute
   NewsSlugRoute: typeof NewsSlugRoute
   PlayersIdRoute: typeof PlayersIdRoute
@@ -713,6 +726,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompetitionsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/live/$sessionId': {
+      id: '/live/$sessionId'
+      path: '/live/$sessionId'
+      fullPath: '/live/$sessionId'
+      preLoaderRoute: typeof LiveSessionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/matches/$id': {
       id: '/matches/$id'
       path: '/matches/$id'
@@ -830,6 +850,7 @@ const rootRouteChildren: RootRouteChildren = {
   BroadcastOverlayRoute: BroadcastOverlayRoute,
   CoachesIdRoute: CoachesIdRoute,
   CompetitionsSlugRoute: CompetitionsSlugRoute,
+  LiveSessionIdRoute: LiveSessionIdRoute,
   MatchesIdRoute: MatchesIdRoute,
   NewsSlugRoute: NewsSlugRoute,
   PlayersIdRoute: PlayersIdRoute,

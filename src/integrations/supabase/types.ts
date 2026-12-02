@@ -806,6 +806,46 @@ export type Database = {
         }
         Relationships: []
       }
+      live_broadcasts: {
+        Row: {
+          allow_sponsor: boolean
+          ended_at: string | null
+          host_id: string
+          id: string
+          session_id: string
+          started_at: string
+          state: NonNullable<Json>
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_sponsor?: boolean
+          ended_at?: string | null
+          host_id: string
+          id?: string
+          session_id: string
+          started_at?: string
+          state?: NonNullable<Json>
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          allow_sponsor?: boolean
+          ended_at?: string | null
+          host_id?: string
+          id?: string
+          session_id?: string
+          started_at?: string
+          state?: NonNullable<Json>
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       match_broadcasts: {
         Row: {
           channel_id: string
@@ -3830,6 +3870,10 @@ export type Database = {
       }
       social_profile: { Args: { _username: string }; Returns: Json }
       unblock_user: { Args: { _target: string }; Returns: undefined }
+      user_voice_room_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       voice_delete_room: { Args: { _room_id: string }; Returns: undefined }
       voice_end_room: { Args: { _room_id: string }; Returns: undefined }
       voice_host_activity: { Args: { _room_id: string }; Returns: undefined }

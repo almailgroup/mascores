@@ -10,7 +10,7 @@ import {
 import { toast } from "sonner";
 
 const fieldCls =
-  "w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-primary";
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground outline-none focus:border-primary sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-xs";
 
 export function StudioGraphicsPanel({
   state,

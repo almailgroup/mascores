@@ -548,10 +548,17 @@ function MatchPage() {
             </div>
 
           <MatchVoice matchId={id} />
-          <Link to="/matches/$id/chat" params={{ id }} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 font-semibold transition hover:border-primary">
-            <MessageCircle className="h-5 w-5 shrink-0 text-primary" />
-            <span className="flex-1">{tx("Match chat")}</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+          <Link to="/matches/$id/chat" params={{ id }} className="group flex items-center gap-3.5 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/60 hover:bg-primary/5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
+              <MessageCircle className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-extrabold">{tx("Match chat")}</div>
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                {lang === "ar" ? "ادخل الدردشة الكاملة المباشرة مع الجماهير" : "Open full live matchday chat with supporters"}
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary rtl:rotate-180" />
           </Link>
         </div>
       </div>}
@@ -595,15 +602,23 @@ function MatchPage() {
             return "";
           })
           .filter((type) => type && (type === "assist" || hasEventArt(type)));
-        const shortOf = (lu: (typeof rows)[number]) => ({
-          number: String(lu.shirt_number ?? lu.player?.shirt_number ?? ""),
-          name: tx(displayShortName(lu.player?.short_name, lu.player?.name)) ?? "",
-          photo: lu.player?.photo_url,
-          sub: (() => {
-            const e = subByPlayer.get(lu.player_id);
-            return e ? { minute: positionOf(e), out: e.sub_out?.name ? tx(e.sub_out.name) : "" } : null;
-          })(),
-        });
+        const shortOf = (lu: (typeof rows)[number]) => {
+          const rVal = ratings.data?.find((item) => item.player_id === lu.player_id)?.rating;
+          return {
+            number: String(lu.shirt_number ?? lu.player?.shirt_number ?? ""),
+            name: tx(displayShortName(lu.player?.short_name, lu.player?.name)) ?? "",
+            photo: lu.player?.photo_url,
+            position: tx(lu.player?.position && lu.player.position !== "Unknown" ? lu.player.position : (lu.position_code === "GK" ? "GK" : (lu.position_code ?? "XI"))) ?? null,
+            rating: rVal != null ? Number(rVal) : null,
+            marks: marksFor(lu.player_id),
+            sub: (() => {
+              const e = subByPlayer.get(lu.player_id);
+              return e ? { minute: positionOf(e), out: e.sub_out?.name ? tx(e.sub_out.name) : "" } : null;
+            })(),
+          };
+        };
+        const ratedStarters = starters.map((s) => ratings.data?.find((r) => r.player_id === s.player_id)?.rating).filter((r): r is number => r != null);
+        const avgTeamRating = ratedStarters.length ? ratedStarters.reduce((a, b) => a + b, 0) / ratedStarters.length : null;
         // Came-on substitutes for a club, for the bench sections and the
         // shareable card, even when the submitted lineup missed them.
         const subsOf = (clubId: string | null | undefined) => (events.data ?? [])
@@ -631,43 +646,44 @@ function MatchPage() {
             logo: team?.logo_url ?? null,
             formation: activeFormation,
             coach: (side === "home" ? coachNames.data?.home?.name : coachNames.data?.away?.name) ?? null,
+            avgRating: avgTeamRating,
             rows: formationRows(activeFormation).map((row) =>
               row.map((slot) => starters.find((s) => s.position_code === slot)).filter((lu): lu is (typeof starters)[number] => lu !== undefined).map(shortOf)),
+            startersList: starters.map(shortOf),
             bench: [...bench.map(shortOf), ...subsOf(team?.id).filter((s) => !bench.some((r) => (tx(r.player?.name) ?? "") === s.name))],
           },
         };
         return (
           <div key={side}>
-            {showPitch && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <MatchShare data={lineupShare} mode="lineups" />
-              <div className="flex shrink-0 items-center gap-1.5">
-                <div data-no-gesture className="inline-flex rounded-lg border border-border bg-muted/60 p-0.5 text-[0.68rem]">
-                  <button
-                    type="button"
-                    onClick={() => setLineupView("pitch")}
-                    aria-pressed={lineupView === "pitch"}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-colors ${lineupView === "pitch" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" />
-                    <span>{tx("Pitch")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLineupView("list")}
-                    aria-pressed={lineupView === "list"}
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-colors ${lineupView === "list" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    <List className="h-3.5 w-3.5" />
-                    <span>{tx("List")}</span>
-                  </button>
-                </div>
-                {(() => {
-                  // Average rating of the rated starters, shown beside the formation like the reference apps.
-                  const rated = starters.map((s) => ratings.data?.find((r) => r.player_id === s.player_id)?.rating).filter((r): r is number => r != null);
-                  const avg = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null;
-                  return avg != null && <span className={`rounded px-2 py-0.5 text-[0.65rem] font-black ${ratingClass(avg)}`} title={tx("Team average rating")}>{num(formatRating(avg))}</span>;
-                })()}
-                <span className="rounded bg-muted px-2 py-0.5 text-[0.65rem] font-semibold">{num(activeFormation)}</span>
+            {rows.length > 0 && <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                {showPitch && (
+                  <div data-no-gesture className="inline-flex shrink-0 rounded-lg border border-border bg-muted/60 p-0.5 text-[0.68rem]">
+                    <button
+                      type="button"
+                      onClick={() => setLineupView("pitch")}
+                      aria-pressed={lineupView === "pitch"}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-colors ${lineupView === "pitch" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+                    >
+                      <LayoutGrid className="h-3.5 w-3.5" />
+                      <span>{tx("Pitch")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLineupView("list")}
+                      aria-pressed={lineupView === "list"}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-colors ${lineupView === "list" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+                    >
+                      <List className="h-3.5 w-3.5" />
+                      <span>{tx("List")}</span>
+                    </button>
+                  </div>
+                )}
+                {avgTeamRating != null && <span className={`shrink-0 rounded px-2 py-0.5 text-[0.65rem] font-black ${ratingClass(avgTeamRating)}`} title={tx("Team average rating")}>{num(formatRating(avgTeamRating))}</span>}
+                <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-[0.65rem] font-semibold">{num(activeFormation)}</span>
+              </div>
+              <div className="shrink-0">
+                <MatchShare data={lineupShare} mode="lineups" lineupStyle={renderPitch ? "pitch" : "list"} compact />
               </div>
             </div>}
             {renderPitch && (

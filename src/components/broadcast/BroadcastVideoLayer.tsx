@@ -10,13 +10,20 @@ export function BroadcastVideoLayer({
   state,
   showControls = false,
   forceBackdrop,
+  liveStream = null,
+  cameraZoom = 1,
+  muteStream = true,
 }: {
   state: BroadcastStudioState;
   showControls?: boolean;
   forceBackdrop?: BroadcastStudioState["backdrop"];
+  liveStream?: MediaStream | null;
+  cameraZoom?: number;
+  muteStream?: boolean;
 }) {
   const backdrop = forceBackdrop ?? state.backdrop;
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
@@ -33,6 +40,15 @@ export function BroadcastVideoLayer({
       : activeClip?.url || TEST_MATCH_VIDEO_URL);
 
   const source = detectVideoKind(resolvedUrl);
+
+  useEffect(() => {
+    const el = liveVideoRef.current;
+    if (!el) return;
+    el.srcObject = liveStream ?? null;
+    if (liveStream) {
+      void el.play().catch(() => undefined);
+    }
+  }, [liveStream]);
 
   useEffect(() => {
     setVideoErr(null);
@@ -62,6 +78,35 @@ export function BroadcastVideoLayer({
   }
   if (backdrop === "chroma") {
     return <div className="pointer-events-none absolute inset-0 [background:var(--bs-chroma)]" />;
+  }
+  if (backdrop === "camera" || liveStream) {
+    return (
+      <div className="absolute inset-0 overflow-hidden [background:var(--bs-surface-strong)]">
+        {liveStream ? (
+          <video
+            ref={liveVideoRef}
+            autoPlay
+            playsInline
+            muted={muteStream}
+            className="h-full w-full object-cover transition-transform duration-300 ease-out"
+            style={{ transform: cameraZoom > 1 ? `scale(${cameraZoom})` : undefined }}
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
+            <div className="rounded-2xl border [border-color:var(--bs-border)] [background:var(--bs-surface)] px-4 py-3 text-xs font-semibold [color:var(--bs-ink-muted)]">
+              Tap “Start Camera” below to use your iPhone or device camera directly — no OBS needed.
+            </div>
+          </div>
+        )}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, oklch(0 0 0 / 26%) 0%, transparent 24%, transparent 74%, oklch(0 0 0 / 32%) 100%)",
+          }}
+        />
+      </div>
+    );
   }
 
   const camTransform =

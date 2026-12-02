@@ -6,7 +6,27 @@ export type StudioTheme =
 
 export type StudioFormat = "16x9" | "9x16";
 export type StudioLang = "en" | "ar";
-export type StudioBackdrop = "video" | "transparent" | "dark" | "chroma";
+export type StudioBackdrop = "camera" | "video" | "transparent" | "dark" | "chroma";
+export type StudioPenaltyKick = "goal" | "miss" | "pending";
+
+export type StudioMatchStats = {
+  possessionHome: number;
+  shotsHome: number;
+  shotsAway: number;
+  onTargetHome: number;
+  onTargetAway: number;
+  cornersHome: number;
+  cornersAway: number;
+  foulsHome: number;
+  foulsAway: number;
+};
+
+export type StudioTicker = {
+  label: string;
+  labelAr: string;
+  text: string;
+  textAr: string;
+};
 export type StudioPeriod = "PRE" | "1H" | "HT" | "2H" | "ET1" | "ET2" | "PEN" | "FT";
 export type StudioFormation = "4-3-3" | "4-2-3-1" | "3-5-2" | "4-4-2" | "5-3-2" | "3-4-3";
 export type StudioLineupMode = "none" | "pitch-home" | "pitch-away" | "split" | "ticker";
@@ -148,6 +168,9 @@ export type BroadcastStudioState = {
     lineupMode: StudioLineupMode;
     showCommentator: boolean;
     showCameraBug: boolean;
+    showStats: boolean;
+    showPenalties: boolean;
+    showTicker: boolean;
     activeLowerThird: StudioLowerThird | null;
     activeGoalStinger: StudioGoalStinger | null;
     activeAttachmentId: string | null;
@@ -155,6 +178,12 @@ export type BroadcastStudioState = {
     wipeLabel: string;
     wipeTone: "blue" | "red" | "amber";
   };
+  stats: StudioMatchStats;
+  penalties: {
+    home: StudioPenaltyKick[];
+    away: StudioPenaltyKick[];
+  };
+  ticker: StudioTicker;
   commentator: StudioCommentator;
   cameras: StudioCamera[];
   activeCameraId: string;
@@ -319,12 +348,36 @@ export function createDefaultStudioState(sessionId = "studio-main"): BroadcastSt
       lineupMode: "none",
       showCommentator: false,
       showCameraBug: true,
+      showStats: false,
+      showPenalties: false,
+      showTicker: false,
       activeLowerThird: null,
       activeGoalStinger: null,
       activeAttachmentId: null,
       wipeToken: 0,
       wipeLabel: "REPLAY",
       wipeTone: "blue",
+    },
+    stats: {
+      possessionHome: 56,
+      shotsHome: 9,
+      shotsAway: 6,
+      onTargetHome: 4,
+      onTargetAway: 2,
+      cornersHome: 5,
+      cornersAway: 3,
+      foulsHome: 7,
+      foulsAway: 9,
+    },
+    penalties: {
+      home: ["pending", "pending", "pending", "pending", "pending"],
+      away: ["pending", "pending", "pending", "pending", "pending"],
+    },
+    ticker: {
+      label: "LIVE DESK",
+      labelAr: "شريط مباشر",
+      text: "Welcome to MaScores Live Match Coverage · Follow @mascoreslive for instant updates",
+      textAr: "أهلاً بكم في التغطية المباشرة من ماسكورز · تابعوا @mascoreslive لأحدث النتائج",
     },
     commentator: {
       leadName: "Mansour Al Mail",
@@ -450,6 +503,10 @@ export function buildStudioOverlayUrl(
   return `${origin.replace(/\/$/, "")}/broadcast/overlay?${params.toString()}`;
 }
 
+export function buildLiveWatchUrl(origin: string, sessionId: string): string {
+  return `${origin.replace(/\/$/, "")}/live/${encodeURIComponent(sessionId)}`;
+}
+
 export function parseStudioOverlayParams(search: string): {
   sessionId: string;
   token: string | null;
@@ -496,6 +553,12 @@ export function sanitizeStudioState(raw: unknown): BroadcastStudioState {
     },
     clock: { ...fallback.clock, ...(r.clock ?? {}) },
     graphics: { ...fallback.graphics, ...(r.graphics ?? {}) },
+    stats: { ...fallback.stats, ...(r.stats ?? {}) },
+    penalties: {
+      home: Array.isArray(r.penalties?.home) && r.penalties.home.length > 0 ? r.penalties.home : fallback.penalties.home,
+      away: Array.isArray(r.penalties?.away) && r.penalties.away.length > 0 ? r.penalties.away : fallback.penalties.away,
+    },
+    ticker: { ...fallback.ticker, ...(r.ticker ?? {}) },
     commentator: { ...fallback.commentator, ...(r.commentator ?? {}) },
     cameras: Array.isArray(r.cameras) && r.cameras.length > 0 ? r.cameras : fallback.cameras,
     videoFeed: {

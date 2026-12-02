@@ -26,10 +26,10 @@ export function BroadcastCameraBug({ state }: { state: BroadcastStudioState }) {
   return (
     <div
       dir={ar ? "rtl" : "ltr"}
-      className={`pointer-events-none flex items-center gap-2 rounded-lg border [border-color:var(--bs-border)] [background:var(--bs-surface-strong)] px-2.5 py-1 [box-shadow:var(--bs-shadow)] backdrop-blur-md ${animCls}`}
+      className={`pointer-events-none flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border [border-color:var(--bs-border)] [background:var(--bs-surface-strong)] px-2 py-1 [box-shadow:var(--bs-shadow)] backdrop-blur-md sm:gap-2 sm:px-2.5 ${animCls}`}
     >
       <span
-        className="flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider"
+        className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider sm:text-[10px]"
         style={{ backgroundColor: toneBg, color: toneInk }}
       >
         {current.tone === "red" && <span className="broadcast-live-dot h-1.5 w-1.5 rounded-full [background:var(--bs-ink)]" />}

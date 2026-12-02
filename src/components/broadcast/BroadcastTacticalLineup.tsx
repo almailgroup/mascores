@@ -27,28 +27,28 @@ function PitchFormationCard({
   return (
     <div
       dir={ar ? "rtl" : "ltr"}
-      className={`pointer-events-none mx-auto flex w-full flex-col overflow-hidden rounded-2xl border [border-color:var(--bs-border)] [background:var(--bs-surface)] [box-shadow:var(--bs-shadow)] backdrop-blur-md ${
-        vertical ? "max-w-[94%]" : "max-w-[660px]"
+      className={`pointer-events-none mx-auto flex max-h-[90%] w-full flex-col overflow-hidden rounded-xl border [border-color:var(--bs-border)] [background:var(--bs-surface)] [box-shadow:var(--bs-shadow)] backdrop-blur-md sm:rounded-2xl ${
+        vertical ? "max-w-[96%]" : "max-w-[640px]"
       } ${exiting ? "bs-pitch-out" : "bs-pitch-in"}`}
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b [border-color:var(--bs-border)] [background:var(--bs-surface-strong)] px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="h-7 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: team.color || "var(--bs-accent)" }} />
-          <TeamCrest logo={team.logoUrl} name={team.name} className="h-8 w-8 shrink-0" />
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b [border-color:var(--bs-border)] [background:var(--bs-surface-strong)] px-2.5 py-1.5 sm:px-4 sm:py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="h-5 w-1 shrink-0 rounded-full sm:h-7 sm:w-1.5" style={{ backgroundColor: team.color || "var(--bs-accent)" }} />
+          <TeamCrest logo={team.logoUrl} name={team.name} className="h-5 w-5 shrink-0 sm:h-8 sm:w-8" />
           <div className="min-w-0">
-            <div className="text-[10px] font-bold uppercase tracking-widest [color:var(--bs-accent-bright)]">
+            <div className="text-[8px] font-bold uppercase tracking-widest [color:var(--bs-accent-bright)] sm:text-[10px]">
               {ar ? "التشكيلة الأساسية" : "STARTING XI"}
             </div>
-            <div className="truncate text-sm font-black [color:var(--bs-ink)] sm:text-base">{teamName}</div>
+            <div className="truncate text-xs font-black [color:var(--bs-ink)] sm:text-base">{teamName}</div>
           </div>
         </div>
         <div className="shrink-0 text-end">
-          <span className="inline-block rounded-md px-2 py-0.5 font-mono text-xs font-black [background:var(--bs-accent)] [color:var(--bs-ink)]">
+          <span className="inline-block rounded-md px-1.5 py-0.5 font-mono text-[10px] font-black [background:var(--bs-accent)] [color:var(--bs-ink)] sm:px-2 sm:text-xs">
             {team.formation}
           </span>
           {coachName && (
-            <div className="mt-0.5 text-[10px] font-medium [color:var(--bs-ink-muted)]">
+            <div className="mt-0.5 hidden text-[10px] font-medium [color:var(--bs-ink-muted)] sm:block">
               {ar ? `المدرب: ${coachName}` : `Coach: ${coachName}`}
             </div>
           )}
@@ -57,7 +57,7 @@ function PitchFormationCard({
 
       {/* Tactical Pitch */}
       <div
-        className={`relative w-full overflow-hidden ${vertical ? "h-[330px]" : "h-[270px]"}`}
+        className={`relative min-h-[120px] w-full flex-1 overflow-hidden ${vertical ? "h-[260px] sm:h-[330px]" : "h-[145px] sm:h-[260px]"}`}
         style={{
           backgroundImage:
             "repeating-linear-gradient(180deg, var(--bs-pitch-stripe) 0 10%, transparent 10% 20%), linear-gradient(180deg, var(--bs-pitch-top), var(--bs-pitch-bottom))",
@@ -88,7 +88,7 @@ function PitchFormationCard({
               }}
             >
               <div
-                className="relative flex h-7 w-7 items-center justify-center rounded-full border-2 text-[11px] font-black shadow-md"
+                className="relative flex h-5 w-5 items-center justify-center rounded-full border text-[9px] font-black shadow-md sm:h-7 sm:w-7 sm:border-2 sm:text-[11px]"
                 style={{
                   backgroundColor: isGk ? "var(--bs-surface-strong)" : team.color || "var(--bs-accent)",
                   borderColor: isGk ? "var(--bs-accent-bright)" : "var(--bs-ink)",
@@ -97,12 +97,12 @@ function PitchFormationCard({
               >
                 {player.number}
                 {player.captain && (
-                  <span className="absolute -end-1.5 -top-1.5 rounded-full [background:var(--bs-gold)] px-1 text-[8px] font-black [color:var(--bs-surface-strong)]">
+                  <span className="absolute -end-1 -top-1 rounded-full [background:var(--bs-gold)] px-0.5 text-[7px] font-black [color:var(--bs-surface-strong)] sm:-end-1.5 sm:-top-1.5 sm:px-1 sm:text-[8px]">
                     C
                   </span>
                 )}
               </div>
-              <span className="mt-0.5 max-w-[78px] truncate rounded px-1.5 py-0.5 text-[9px] font-bold [background:var(--bs-surface-strong)] [color:var(--bs-ink)]">
+              <span className="mt-0.5 max-w-[54px] truncate rounded px-1 py-0.5 text-[7px] font-bold [background:var(--bs-surface-strong)] [color:var(--bs-ink)] sm:max-w-[78px] sm:px-1.5 sm:text-[9px]">
                 {label}
               </span>
             </div>

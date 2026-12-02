@@ -1,20 +1,18 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, Loader2, Lock, Globe2, Users, Plus, Radio, UserPlus, UserCheck, ImagePlus, Link2, Headphones, Disc3, X } from "lucide-react";
+import { Loader2, Lock, Globe2, Users, Plus, Radio, UserPlus, UserCheck, Link2, Headphones, Disc3 } from "lucide-react";
 import { VoiceReplays } from "@/components/voice-replays";
 import { VoicePeople, VoiceUserBadge } from "@/components/voice-people";
+import { VoiceCreateDialog } from "@/components/voice-create-dialog";
 import { AppShell, BackButton, EmptyState, SectionHeader } from "@/components/app-shell";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
-import { ImageCropper } from "@/components/image-cropper";
-import { uploadMedia } from "@/components/admin/upload";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { useCompact, useTx } from "@/lib/auto-translate";
-import { generatedCover, voiceProfiles, liveFor, roomCover, type VoiceHost, type VoiceRoom } from "@/lib/voice";
+import { extractInviteCode, isValidInviteCode, voiceProfiles, liveFor, roomCover, type VoiceHost, type VoiceRoom } from "@/lib/voice";
 import { suspensionMessage, useMySuspension } from "@/lib/suspension";
-import { formatKickoff } from "@/lib/db";
 
 export const Route = createFileRoute("/voice/")({
   head: () => ({
@@ -94,13 +92,25 @@ function VoicePage() {
   };
 
   const openCode = async (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed) { setCodeError(tx("That invite code looks too short.")); return; }
-    const { data } = await supabase.rpc("voice_room_by_code", { _code: trimmed });
+    const normalized = extractInviteCode(value);
+    if (!isValidInviteCode(normalized)) {
+      setCodeError(lang === "ar" ? "رمز الدعوة غير مكتمل (6 أحرف على الأقل)." : tx("That invite code looks too short."));
+      return;
+    }
+    setCodeError(null);
+    const { data, error } = await supabase.rpc("voice_room_by_code", { _code: normalized });
+    if (error) {
+      setCodeError(tx("Could not verify that invite code. Please try again."));
+      return;
+    }
     const room = ((data ?? []) as { id: string; status: string }[])[0];
     if (!room) { setCodeError(tx("No room matches that invite code.")); return; }
+    if (room.status === "ended") {
+      setCodeError(lang === "ar" ? "انتهت هذه الغرفة الصوتية بالفعل." : tx("This room has already ended."));
+      return;
+    }
     setCodeError(null);
-    void navigate({ to: "/voice/$id", params: { id: room.id } });
+    void navigate({ to: "/voice/$id", params: { id: room.id }, search: { code: normalized } });
   };
 
   useEffect(() => { if (code) void openCode(code); }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -204,7 +214,7 @@ function VoicePage() {
         </section>
       )}
 
-      {creating && <CreateRoom matchId={match ?? null} onClose={() => setCreating(false)} onCreated={(id) => navigate({ to: "/voice/$id", params: { id }, replace: !!match })} />}
+      {creating && <VoiceCreateDialog matchId={match ?? null} onClose={() => setCreating(false)} onCreated={(id) => navigate({ to: "/voice/$id", params: { id }, replace: !!match })} />}
     </AppShell>
   );
 }
@@ -266,121 +276,3 @@ function RoomCard({ room, host, lang, following, onFollow, isSelf }: {
   );
 }
 
-function CreateRoom({ onClose, onCreated, matchId = null }: { onClose: () => void; onCreated: (id: string) => void; matchId?: string | null }) {
-  const { user } = useAuth();
-  const tx = useTx();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [cropFile, setCropFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [linkedMatch, setLinkedMatch] = useState<string>(matchId ?? "");
-
-  // Optional: attach the room to a match so it shows on that match page.
-  const matches = useQuery({
-    enabled: !matchId,
-    queryKey: ["voice-match-options"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("matches")
-        .select("id, kickoff_at, home:home_team_id(name), away:away_team_id(name)")
-        .order("kickoff_at", { ascending: false })
-        .limit(40);
-      return (data ?? []) as unknown as { id: string; kickoff_at: string | null; home: { name: string } | null; away: { name: string } | null }[];
-    },
-  });
-
-  const create = async () => {
-    if (!user || !title.trim()) return;
-    setBusy(true); setError(null);
-    const { data: restricted } = await supabase.rpc("is_suspended", { _uid: user.id });
-    if (restricted) { setError(tx("This account cannot start a voice room right now.")); setBusy(false); return; }
-    const { data, error: insertError } = await supabase
-      .from("voice_rooms")
-      .insert({ host_id: user.id, title: title.trim(), description: description.trim() || null, photo_url: photo, visibility, match_id: linkedMatch || null })
-      .select("id")
-      .maybeSingle();
-    if (insertError || !data) { setError(tx("Could not start the room. Please try again.")); setBusy(false); return; }
-    const { error: participantError } = await supabase.from("voice_room_participants").insert({ room_id: data.id, user_id: user.id, role: "host", is_muted: true });
-    if (participantError) {
-      await supabase.from("voice_rooms").delete().eq("id", data.id);
-      setError(tx("The room was not started. Please try again."));
-      setBusy(false);
-      return;
-    }
-    setBusy(false);
-    onCreated(data.id);
-  };
-
-  const preview = photo ?? generatedCover(title || "Voice room");
-
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/55 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
-      {/* Scrolls inside itself and clears the phone tab bar so "Go live" is always reachable. */}
-      <div
-        className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border/80 bg-card p-6 shadow-2xl sm:max-h-[85vh] sm:rounded-3xl"
-        style={{ paddingBottom: "calc(6rem + var(--sa-bottom))" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-black tracking-tight">{tx("Start a voice room")}</h2>
-            {matchId && <p className="mt-0.5 text-xs font-semibold text-primary">{tx("This room will appear on the match page.")}</p>}
-          </div>
-          <button type="button" onClick={onClose} aria-label={tx("Cancel")} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="mt-4 flex gap-3">
-          <img src={preview} alt="" className="h-20 w-20 shrink-0 rounded-2xl border border-border object-cover shadow-xs" />
-          <div className="flex-1 space-y-2">
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx("Room title")}
-              className="h-10 w-full rounded-xl border border-border bg-background px-3.5 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" />
-            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3.5 text-xs font-semibold transition hover:bg-muted">
-              <ImagePlus className="h-3.5 w-3.5" /> {photo ? tx("Change photo") : tx("Add photo (optional)")}
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) setCropFile(file); e.currentTarget.value = ""; }} />
-            </label>
-            {!photo && <p className="text-[0.65rem] text-muted-foreground">{tx("No photo? We generate cover art from your title.")}</p>}
-          </div>
-        </div>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder={tx("What is this room about? (optional)")}
-          className="mt-3 w-full rounded-xl border border-border bg-background p-3.5 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" />
-        {!matchId && (
-          <label className="mt-3 block">
-            <span className="text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{tx("Link to a match (optional)")}</span>
-            <select value={linkedMatch} onChange={(e) => setLinkedMatch(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-xl border border-border bg-background px-3 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20">
-              <option value="">{tx("No match")}</option>
-              {(matches.data ?? []).map((m) => (
-                <option key={m.id} value={m.id}>
-                  {(m.home?.name ?? "?") + " v " + (m.away?.name ?? "?")}{m.kickoff_at ? ` — ${formatKickoff(m.kickoff_at)}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {([["public", Globe2, tx("Public — anyone can join")], ["private", Lock, tx("Private — invite code only")]] as const).map(([value, Icon, label]) => (
-            <button key={value} onClick={() => setVisibility(value)}
-              className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-start text-xs font-semibold transition ${visibility === value ? "border-primary bg-primary/10 text-primary shadow-xs" : "border-border bg-muted/30 text-muted-foreground hover:bg-muted/60"}`}>
-              <Icon className="mt-0.5 h-4 w-4 shrink-0" /> {label}
-            </button>
-          ))}
-        </div>
-        {error && <p className="mt-2 text-xs font-semibold text-destructive">{error}</p>}
-        <div className="mt-5 flex gap-2.5">
-          <button onClick={create} disabled={busy || !title.trim()} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-50">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mic className="h-4 w-4" />} {tx("Go live")}
-          </button>
-          <button onClick={onClose} className="inline-flex h-11 items-center rounded-xl border border-border bg-background px-5 text-sm font-semibold hover:bg-muted">{tx("Cancel")}</button>
-        </div>
-      </div>
-      {cropFile && (
-        <ImageCropper file={cropFile} aspect={16 / 9} onCancel={() => setCropFile(null)}
-          onDone={async (file) => { const url = await uploadMedia("news-covers", file); setPhoto(url); setCropFile(null); }} />
-      )}
-    </div>
-  );
-}

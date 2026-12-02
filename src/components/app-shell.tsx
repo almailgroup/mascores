@@ -18,6 +18,7 @@ import { isNativeApp } from "@/lib/native-notify";
 import { GlassTabBar } from "@/components/glass-tab-bar";
 import { useNativeTabBar } from "@/lib/native-tab-bar";
 import { Capacitor } from "@capacitor/core";
+import { triggerBackHomeHaptic } from "@/lib/haptics";
 import { useTranslationReady } from "@/lib/auto-translate";
 
 /**
@@ -258,19 +259,62 @@ export function SectionHeader({ title, action }: { title: string; action?: React
 }
 
 /** Back control for detail pages — steps through history, falling back to the home page. */
-export function BackButton({ className = "", iconOnly = false }: { className?: string; iconOnly?: boolean }) {
+export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" }: { className?: string; iconOnly?: boolean; fallbackTo?: string }) {
   const router = useRouter();
   const { lang } = useI18n();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdVisTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
-  const clear = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  const back = () => { clear(); if (held.current) { held.current = false; return; } if (router.history.canGoBack()) router.history.back(); else void router.navigate({ to: "/" }); };
-  return <Button type="button" variant="ghost" size={iconOnly ? "icon" : "default"} aria-label={lang === "ar" ? "رجوع" : "Back"} title="Back — hold to go home" onClick={back}
+  const startPoint = useRef<{ x: number; y: number } | null>(null);
+  const [holding, setHolding] = useState(false);
+  const clear = () => {
+    if (timer.current) clearTimeout(timer.current);
+    if (holdVisTimer.current) clearTimeout(holdVisTimer.current);
+    timer.current = null;
+    holdVisTimer.current = null;
+    startPoint.current = null;
+    setHolding(false);
+  };
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+    if (holdVisTimer.current) clearTimeout(holdVisTimer.current);
+  }, []);
+  const back = () => {
+    clear();
+    if (held.current) { held.current = false; return; }
+    if (router.history.canGoBack()) router.history.back();
+    else void router.navigate({ to: fallbackTo as never });
+  };
+  const beginHold = (x: number, y: number) => {
+    clear();
+    held.current = false;
+    startPoint.current = { x, y };
+    holdVisTimer.current = setTimeout(() => setHolding(true), 160);
+    timer.current = setTimeout(() => {
+      held.current = true;
+      setHolding(false);
+      void triggerBackHomeHaptic();
+      void router.navigate({ to: "/" });
+    }, 1500);
+  };
+  const checkMove = (x: number, y: number) => {
+    const origin = startPoint.current;
+    if (!origin) return;
+    if (Math.hypot(x - origin.x, y - origin.y) > 20) clear();
+  };
+  return <Button type="button" variant="ghost" size={iconOnly ? "icon" : "default"} data-no-gesture
+    aria-label={lang === "ar" ? "رجوع — اضغط مطولاً للعودة للرئيسية" : "Back — hold to go home"}
+    title={lang === "ar" ? "رجوع — اضغط مطولاً للعودة للرئيسية" : "Back — hold to go home"}
+    onClick={back}
     onContextMenu={(event) => event.preventDefault()}
-    onPointerDown={() => { clear(); held.current = false; timer.current = setTimeout(() => { held.current = true; void router.navigate({ to: "/" }); }, 1500); }}
-    onPointerUp={clear} onPointerCancel={clear} onPointerLeave={clear}
-    className={`${iconOnly ? "" : "mb-4"} ${className}`}><ArrowLeft />{!iconOnly && (lang === "ar" ? "رجوع" : "Back")}</Button>;
+    onPointerDown={(e) => beginHold(e.clientX, e.clientY)}
+    onPointerMove={(e) => checkMove(e.clientX, e.clientY)}
+    onPointerUp={clear}
+    onPointerCancel={clear}
+    style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "none" }}
+    className={`relative select-none ${holding ? "scale-95 ring-2 ring-primary/70 ring-offset-2 ring-offset-background" : ""} ${iconOnly ? "" : "mb-4"} ${className}`}>
+    <ArrowLeft />{!iconOnly && (lang === "ar" ? "رجوع" : "Back")}
+  </Button>;
 }
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {

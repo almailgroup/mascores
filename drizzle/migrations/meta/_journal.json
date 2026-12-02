@@ -554,6 +554,13 @@
       "when": 1796130020224,
       "tag": "0078_group_aware_standings",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796219346372,
+      "tag": "0079_fix_voice_invite_codes_and_live_broadcasts",
+      "breakpoints": true
     }
   ]
 }

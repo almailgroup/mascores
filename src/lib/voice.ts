@@ -54,7 +54,20 @@ export function roomCover(room: { title: string; photo_url: string | null }) {
 
 export function inviteLink(code: string) {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  return `${origin}/voice?code=${code}`;
+  return `${origin}/voice?code=${encodeURIComponent(extractInviteCode(code))}`;
+}
+
+/** Accepts either a raw 6+ character invite code or a full MaScores invite link. */
+export function extractInviteCode(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const urlMatch = trimmed.match(/[?&]code=([a-zA-Z0-9-]+)/i);
+  const candidate = urlMatch?.[1] ?? trimmed;
+  return candidate.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+export function isValidInviteCode(raw: string): boolean {
+  return extractInviteCode(raw).length >= 6;
 }
 
 export function liveFor(startedAt: string, lang: "en" | "ar") {

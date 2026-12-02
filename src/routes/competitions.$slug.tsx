@@ -10,7 +10,7 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { AppShell, EmptyState, LoadingSkeleton, SectionHeader, SwipeTabs } from "@/components/app-shell";
+import { AppShell, BackButton, EmptyState, LoadingSkeleton, SectionHeader, SwipeTabs } from "@/components/app-shell";
 import { supabase, formatKickoff, type Competition, type Team, type Match, type StandingRow } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
 import { FlagIcon } from "@/components/flag";
@@ -379,13 +379,7 @@ function CompetitionHero({ c, logo, hero, activeSeason, friendly, faved, onToggl
           {logo && <img src={logo} alt="" className="h-7 w-7 shrink-0 object-contain" />}
           <span className="truncate text-sm font-bold">{lang === "ar" && c.name_ar ? c.name_ar : tx(c.name)}</span>
         </div>
-        <Button variant="ghost" size="icon"
-          onClick={() => { if (router.history.canGoBack()) router.history.back(); else router.navigate({ to: "/competitions" }); }}
-          aria-label={tx("Back")}
-           className="sports-header-control -ms-2 me-auto h-10 w-10 text-match-foreground hover:text-match-foreground"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
+        <BackButton iconOnly fallbackTo="/competitions" className="sports-header-control -ms-2 me-auto h-10 w-10 text-match-foreground hover:text-match-foreground" />
         <Button variant="ghost" size="icon" data-no-gesture
           onClick={toggleAlert}
           aria-label={tx("Notifications")}

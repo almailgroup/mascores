@@ -9,7 +9,7 @@ import {
 import { toast } from "sonner";
 
 const fieldCls =
-  "w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-primary";
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-base text-foreground outline-none focus:border-primary sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:text-xs";
 
 export function StudioCameraVideoPanel({
   state,
@@ -61,6 +61,7 @@ export function StudioCameraVideoPanel({
   };
 
   const backdropModes: { id: StudioBackdrop; label: string }[] = [
+    { id: "camera", label: "Live Camera (App)" },
     { id: "video", label: "Simulation Video" },
     { id: "transparent", label: "Transparent OBS" },
     { id: "dark", label: "Dark Studio" },
@@ -96,7 +97,7 @@ export function StudioCameraVideoPanel({
         {/* Code Switcher Input */}
         <form onSubmit={submitCode} className="flex flex-wrap items-center gap-2">
           <input
-            className="min-w-[180px] flex-1 rounded-lg border border-border bg-background px-3 py-1.5 font-mono text-xs text-foreground outline-none focus:border-primary"
+            className="min-w-[180px] flex-1 rounded-xl border border-border bg-background px-3 py-2 font-mono text-base text-foreground outline-none focus:border-primary sm:rounded-lg sm:py-1.5 sm:text-xs"
             placeholder="Type camera code (c1, c2, c3, c4, bench, var, rep) & press Enter…"
             value={codeInput}
             onChange={(e) => setCodeInput(e.target.value)}

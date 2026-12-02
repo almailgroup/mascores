@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildLiveWatchUrl,
   buildStudioOverlayUrl,
   computeStudioClockSeconds,
   createDefaultStudioState,
@@ -82,6 +83,13 @@ describe("Broadcast Production Studio rules", () => {
     expect(cleaned.home.starters).toHaveLength(11);
     expect(cleaned.theme).toBe("gulf-classic");
     expect(cleaned.cameras.length).toBeGreaterThanOrEqual(6);
+    expect(cleaned.stats.possessionHome).toBe(56);
+    expect(cleaned.penalties.home).toHaveLength(5);
+    expect(cleaned.ticker.label).toBe("LIVE DESK");
+  });
+
+  it("builds direct in-app live watch links without OBS parameters", () => {
+    expect(buildLiveWatchUrl("https://mascores.live/", "match-live-1")).toBe("https://mascores.live/live/match-live-1");
   });
 
   it("signs and verifies standalone OBS tokens and rejects tampering or wrong sessions", () => {
