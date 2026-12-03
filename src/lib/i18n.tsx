@@ -271,14 +271,16 @@ const dict: Record<Lang, Record<string, string>> = {
   },
 };
 
-type Ctx = { lang: Lang; switching: boolean; setLang: (l: Lang) => void; t: (key: string) => string };
+type Ctx = { lang: Lang; hydrated: boolean; switching: boolean; setLang: (l: Lang) => void; t: (key: string) => string };
 const I18nContext = createContext<Ctx | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
+  const [hydrated, setHydrated] = useState(false);
   const [switching, setSwitching] = useState(false);
   useEffect(() => {
     try { const saved = localStorage.getItem("mas.lang"); if (saved === "ar" || saved === "en") setLangState(saved); } catch { /* optional */ }
+    setHydrated(true);
   }, []);
   useEffect(() => {
     if (!switching) return;
@@ -296,12 +298,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem("mas.lang", l); } catch { /* ignore */ }
   }, []);
   const t = useCallback((key: string) => dict[lang][key] ?? dict.en[key] ?? key, [lang]);
-  const value = useMemo(() => ({ lang, switching, setLang, t }), [lang, switching, setLang, t]);
+  const value = useMemo(() => ({ lang, hydrated, switching, setLang, t }), [lang, hydrated, switching, setLang, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n() {
   const ctx = useContext(I18nContext);
-  if (!ctx) return { lang: "en" as Lang, switching: false, setLang: () => {}, t: (k: string) => dict.en[k] ?? k };
+  if (!ctx) return { lang: "en" as Lang, hydrated: true, switching: false, setLang: () => {}, t: (k: string) => dict.en[k] ?? k };
   return ctx;
 }

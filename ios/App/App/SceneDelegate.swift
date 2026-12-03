@@ -124,7 +124,12 @@ public class NativeTabBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarController
         let wrap = PassthroughView()
         wrap.translatesAutoresizingMaskIntoConstraints = false
         wrap.backgroundColor = .clear
-        host.view.addSubview(wrap)
+        wrap.isHidden = true
+        if let webView = self.bridge?.webView, webView.superview === host.view {
+            host.view.insertSubview(wrap, aboveSubview: webView)
+        } else {
+            host.view.addSubview(wrap)
+        }
         NSLayoutConstraint.activate([
             wrap.leadingAnchor.constraint(equalTo: host.view.leadingAnchor),
             wrap.trailingAnchor.constraint(equalTo: host.view.trailingAnchor),
@@ -174,8 +179,11 @@ public class NativeTabBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarController
                 }
             }
             if selected >= 0 && selected < (controller.viewControllers?.count ?? 0) { controller.selectedIndex = selected }
+            // Keep the bar directly above the web view so Capacitor's launch splash stays on top of it.
+            if let webView = self.bridge?.webView, webView.superview === host.view {
+                host.view.insertSubview(wrap, aboveSubview: webView)
+            }
             wrap.isHidden = false
-            host.view.bringSubviewToFront(wrap)
             call.resolve()
         }
     }

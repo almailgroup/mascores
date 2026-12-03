@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 type Item = { title: string; icon: string };
@@ -21,10 +21,11 @@ export function hasNativeTabBar(): boolean {
 
 /** Drives Apple's own tab bar: shown on primary pages, hidden elsewhere. */
 export function useNativeTabBar(opts: { enabled: boolean; visible: boolean; items: Item[]; selected: number; rtl: boolean; onSelect: (index: number, reselect: boolean) => void }) {
-  const [available, setAvailable] = useState(false);
+  // `opts.enabled` is false during SSR and only flips true after client mount,
+  // so checking the plugin synchronously avoids a 1-frame flash of the web glass bar.
+  const available = opts.enabled && hasNativeTabBar();
   const onSelect = useRef(opts.onSelect);
   onSelect.current = opts.onSelect;
-  useEffect(() => { setAvailable(opts.enabled && hasNativeTabBar()); }, [opts.enabled]);
 
   useEffect(() => {
     if (!available) return;

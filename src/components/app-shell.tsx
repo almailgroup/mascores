@@ -21,6 +21,7 @@ import { Capacitor } from "@capacitor/core";
 import { useFirstRunActive } from "@/components/first-run-setup";
 import { triggerBackHomeHaptic } from "@/lib/haptics";
 import { useTranslationReady } from "@/lib/auto-translate";
+import { shouldShowBottomNav, useLaunchSplashReady } from "@/lib/launch-splash";
 
 /**
  * A restricted person cannot use the app at all: they only see why, and a box to
@@ -124,15 +125,24 @@ export function AppShell({ children, bare = false, fullScreen = false }: { child
   const [iosApp, setIosApp] = useState(false);
   useEffect(() => { setNativeApp(isNativeApp()); setIosApp(isNativeApp() && Capacitor.getPlatform() !== "android" && !/android/i.test(navigator.userAgent)); }, []);
   const translationReady = useTranslationReady();
-  const { switching: languageSwitching } = useI18n();
+  const { hydrated: langHydrated, switching: languageSwitching } = useI18n();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const appReady = mounted && translationReady && !languageSwitching;
+  const launchSplashReady = useLaunchSplashReady(mounted, nativeApp);
   const firstRunActive = useFirstRunActive();
   const suspension = useMySuspension(user?.id);
   const onPrimary = !bare && PRIMARY_NAV.some((item) => location.pathname === item.to || location.pathname === `${item.to}/`);
   const activeTab = PRIMARY_NAV.findIndex((item) => item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to));
-  const showBottomBar = appReady && onPrimary && !firstRunActive && !suspension.data;
+  const showBottomBar = shouldShowBottomNav({
+    mounted,
+    langHydrated,
+    translationReady,
+    languageSwitching,
+    launchSplashReady,
+    onPrimary,
+    firstRunActive,
+    suspended: Boolean(suspension.data),
+  });
   const systemBar = useNativeTabBar({
     enabled: nativeApp,
     visible: showBottomBar,

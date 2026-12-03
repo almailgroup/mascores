@@ -58,6 +58,7 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
   const loadDictionary = useServerFn(translationDictionary);
   const [map, setMap] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(true);
+  const [settledLang, setSettledLang] = useState<string>("en");
   const asked = useRef(new Set<string>());
   const queue = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -68,7 +69,7 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
     asked.current = new Set();
     queue.current = new Set();
     booted.current = false;
-    if (lang !== "ar") { setMap({}); setReady(true); return; }
+    if (lang !== "ar") { setMap({}); setReady(true); setSettledLang(lang); return; }
     let alive = true;
     let hasLocal = false;
     try {
@@ -80,8 +81,10 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
     if (hasLocal) {
       booted.current = true;
       setReady(true);
+      setSettledLang("ar");
     } else {
       setReady(false);
+      setSettledLang("ar");
     }
     // Safety cap on cold Arabic launch so a slow connection never traps the user on the splash screen.
     const maxWait = hasLocal ? null : setTimeout(() => {
@@ -191,7 +194,10 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
     [map],
   );
 
-  return <Ctx.Provider value={{ tx, num, compact, reverse, ready }}>{children}</Ctx.Provider>;
+  // Synchronously mark Arabic not-ready on the very render `lang` flips to "ar",
+  // before the effect checks the cache, so the bottom bar never flashes before loading starts.
+  const effectiveReady = lang !== "ar" ? ready : settledLang === "ar" && ready;
+  return <Ctx.Provider value={{ tx, num, compact, reverse, ready: effectiveReady }}>{children}</Ctx.Provider>;
 }
 
 export function useTranslationReady() {
