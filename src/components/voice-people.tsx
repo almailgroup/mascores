@@ -17,10 +17,10 @@ export function VoiceUserBadge({ userId }: { userId?: string }) {
   return <VoiceBadge badge={result.data} />;
 }
 
-export function VoicePeople({ admin = false }: { admin?: boolean }) {
+export function VoicePeople({ admin = false, alwaysOpen = false }: { admin?: boolean; alwaysOpen?: boolean }) {
   const { lang } = useI18n();
   const label = (en: string, ar: string) => lang === "ar" ? ar : en;
-  const [active, setActive] = useState(false);
+  const [active, setActive] = useState(alwaysOpen);
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [history, setHistory] = useState<string[]>([]);
@@ -28,14 +28,14 @@ export function VoicePeople({ admin = false }: { admin?: boolean }) {
   const boxRef = useRef<HTMLElement>(null);
   // Close only on a tap outside; closing on blur unmounted the list before a profile tap could open it.
   useEffect(() => {
-    if (!active || admin) return;
+    if (!active || admin || alwaysOpen) return;
     const outside = (e: PointerEvent) => { if (boxRef.current && !boxRef.current.contains(e.target as Node)) setActive(false); };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
-  }, [active, admin]);
+  }, [active, admin, alwaysOpen]);
   useEffect(() => { try { const saved = JSON.parse(localStorage.getItem("mas.voice.search") ?? "[]"); if (Array.isArray(saved)) setHistory(saved.filter((v) => typeof v === "string").slice(0, 8)); } catch { /* optional */ } }, []);
   useEffect(() => { const timer = setTimeout(() => setTerm(q.trim()), 250); return () => clearTimeout(timer); }, [q]);
-  const people = useQuery({ queryKey: ["voice-people", term, admin], enabled: admin || active, queryFn: async () => { const { data, error } = await supabase.rpc("voice_people", { _q: term, _admin: admin }); if (error) throw error; return data ?? []; } });
+  const people = useQuery({ queryKey: ["voice-people", term, admin], enabled: admin || active || alwaysOpen, queryFn: async () => { const { data, error } = await supabase.rpc("voice_people", { _q: term, _admin: admin }); if (error) throw error; return data ?? []; } });
   useEffect(() => {
     if (admin || !term || people.isLoading || !people.data?.length) return;
     const timer = setTimeout(() => {
@@ -73,7 +73,7 @@ export function VoicePeople({ admin = false }: { admin?: boolean }) {
           </Button>
         )}
       </div>
-      {(active || admin) && (
+      {(active || admin || alwaysOpen) && (
         <div className="rounded-3xl border border-border/80 bg-card p-4 shadow-sm">
           {!q && history.length > 0 && (
             <div className="mb-3.5 flex flex-wrap items-center gap-1.5 border-b border-border/70 pb-3">

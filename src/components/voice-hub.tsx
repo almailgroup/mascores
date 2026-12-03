@@ -1,11 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Lock, Globe2, Users, Plus, Radio, UserPlus, UserCheck, Link2, Disc3, Search, Send, UserRound, Heart, Settings } from "lucide-react";
+import { Loader2, Lock, Globe2, Users, Plus, Radio, UserPlus, UserCheck, Link2, PlaySquare, Search, Send, UserRound, Heart, Settings, BadgeCheck, Grid3X3, Repeat2 } from "lucide-react";
 import { VoiceReplays } from "@/components/voice-replays";
-import { VoicePeople, VoiceUserBadge } from "@/components/voice-people";
+import { VoiceBadge, VoicePeople, VoiceUserBadge } from "@/components/voice-people";
 import { VoiceCreateDialog } from "@/components/voice-create-dialog";
-import { AppShell, EmptyState, SectionHeader } from "@/components/app-shell";
+import { AppShell, BackButton, EmptyState, SectionHeader } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { VoiceMessages } from "@/components/voice-messages";
 import { SocialActivityButton } from "@/components/social-activity";
@@ -18,7 +18,7 @@ import { suspensionMessage, useMySuspension } from "@/lib/suspension";
 
 type RoomWithCount = VoiceRoom & { listeners: number };
 
-export function VoiceHub({ section = "live", code, match }: { section?: "live" | "recordings" | "search" | "messages" | "profile"; code?: string; match?: string }) {
+export function VoiceHub({ section = "live", code, match, messageTo }: { section?: "live" | "recordings" | "search" | "messages" | "profile"; code?: string; match?: string; messageTo?: string }) {
   const { user } = useAuth();
   const { lang } = useI18n();
   const tx = useTx();
@@ -27,6 +27,7 @@ export function VoiceHub({ section = "live", code, match }: { section?: "live" |
   const [creating, setCreating] = useState(!!match);
   const [joinCode, setJoinCode] = useState(code ?? "");
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [profileTab, setProfileTab] = useState<"recordings" | "reposts">("recordings");
   const suspension = useMySuspension(user?.id);
   const label = (en: string, ar: string) => lang === "ar" ? ar : en;
   const profile = useQuery({ queryKey: ["voice-my-profile", user?.id], enabled: !!user, queryFn: async () => {
@@ -34,6 +35,16 @@ export function VoiceHub({ section = "live", code, match }: { section?: "live" |
     const { data, error } = await supabase.rpc("public_profile", { _id: user.id });
     if (error) throw error;
     return data?.[0] ?? null;
+  }});
+  const mySocial = useQuery({ queryKey: ["voice-my-social", profile.data?.username, user?.id], enabled: !!user && !!profile.data?.username, queryFn: async () => {
+    const { data, error } = await supabase.rpc("social_profile", { _username: profile.data!.username! });
+    if (error) throw error;
+    return data as { recordings?: number; followers?: number | null; following?: number | null; badge?: string | null; bio?: string | null; is_public?: boolean } | null;
+  }});
+  const unreadDm = useQuery({ queryKey: ["voice-dm-unread", user?.id], enabled: !!user, refetchInterval: 30000, queryFn: async () => {
+    if (!user) return 0;
+    const { count } = await supabase.from("voice_direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null);
+    return count ?? 0;
   }});
 
   const rooms = useQuery({
@@ -115,17 +126,20 @@ export function VoiceHub({ section = "live", code, match }: { section?: "live" |
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-background" />
       <div className="relative mx-auto max-w-3xl" dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="flex h-14 items-center justify-between border-b border-border pb-3">
-        <Button variant="ghost" size="icon" aria-label={label("Start a room", "ابدأ غرفة")} onClick={() => user ? (suspension.data ? setCodeError(tx(suspensionMessage(suspension.data))) : setCreating(true)) : navigate({ to: "/auth" })}><Plus className="h-7 w-7" strokeWidth={1.6} /></Button>
-        <h1 className="text-xl font-black">MaScores <span className="font-normal">{label("Voice", "صوت")}</span></h1>
+        <div className="flex items-center gap-0.5">
+          <BackButton iconOnly />
+          <Button variant="ghost" size="icon" aria-label={label("Start a room", "ابدأ غرفة")} onClick={() => user ? (suspension.data ? setCodeError(tx(suspensionMessage(suspension.data))) : setCreating(true)) : navigate({ to: "/auth" })}><Plus className="h-6 w-6" strokeWidth={1.8} /></Button>
+        </div>
+        <h1 className="text-xl font-black tracking-tight">MaScores <span className="font-normal">{label("Voice", "صوت")}</span></h1>
         {user ? <SocialActivityButton /> : <Button asChild variant="ghost" size="icon"><Link to="/auth" aria-label={label("Sign in", "تسجيل الدخول")}><Heart className="h-6 w-6" /></Link></Button>}
       </header>
       {section === "live" && <>
         <div className="flex gap-5 overflow-x-auto border-b border-border py-5" data-no-gesture>
           <Button variant="ghost" onClick={() => user ? setCreating(true) : navigate({ to: "/auth" })} className="h-auto w-20 shrink-0 flex-col gap-2 rounded-none p-0">
-            <span className="relative grid h-16 w-16 place-items-center rounded-full border-2 border-border bg-muted">{profile.data?.avatar_url ? <img src={profile.data.avatar_url} alt="" className="h-full w-full rounded-full object-cover" /> : <UserRound className="h-7 w-7 text-muted-foreground" />}<span className="absolute -bottom-1 -end-1 grid h-6 w-6 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground"><Plus className="h-4 w-4" /></span></span>
+            <span className="relative grid h-16 w-16 place-items-center rounded-full border-2 border-border bg-muted"><UserRound className="h-7 w-7 text-muted-foreground" />{profile.data?.avatar_url && <img src={profile.data.avatar_url} alt="" onError={event => { event.currentTarget.hidden = true; }} className="absolute inset-0 h-full w-full rounded-full object-cover" />}<span className="absolute -bottom-1 -end-1 z-10 grid h-6 w-6 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground"><Plus className="h-4 w-4" /></span></span>
             <span className="text-xs font-semibold">{label("Your room", "غرفتك")}</span>
           </Button>
-          {(rooms.data?.list ?? []).map(room => { const host = rooms.data?.hosts[room.host_id]; return <Link key={room.id} to="/voice/$id" params={{ id: room.id }} className="flex w-20 shrink-0 flex-col items-center gap-2"><span className="relative rounded-full border-2 border-primary p-1"><span className="grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-muted">{host?.avatar_url ? <img src={host.avatar_url} alt="" className="h-full w-full object-cover" /> : <UserRound className="h-6 w-6 text-muted-foreground" />}</span><span className="absolute -bottom-1 start-1/2 -translate-x-1/2 rounded-full bg-destructive px-2 py-0.5 text-[9px] font-bold text-destructive-foreground">{label("LIVE", "مباشر")}</span></span><span className="w-full truncate text-center text-xs font-semibold">{host?.display_name ?? room.title}</span></Link>; })}
+          {(rooms.data?.list ?? []).map(room => { const host = rooms.data?.hosts[room.host_id]; return <Link key={room.id} to="/voice/$id" params={{ id: room.id }} className="flex w-20 shrink-0 flex-col items-center gap-2"><span className="relative rounded-full border-2 border-primary p-1"><span className="relative grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-muted"><UserRound className="h-6 w-6 text-muted-foreground" />{host?.avatar_url && <img src={host.avatar_url} alt="" onError={event => { event.currentTarget.hidden = true; }} className="absolute inset-0 h-full w-full object-cover" />}</span><span className="absolute -bottom-1 start-1/2 -translate-x-1/2 rounded-full bg-destructive px-2 py-0.5 text-[9px] font-bold text-destructive-foreground">{label("LIVE", "مباشر")}</span></span><span className="w-full truncate text-center text-xs font-semibold">{host?.display_name ?? room.title}</span></Link>; })}
         </div>
         <div className="flex items-center gap-3 border-b border-border py-4">
           <Radio className="h-5 w-5 shrink-0 text-primary" />
@@ -134,10 +148,39 @@ export function VoiceHub({ section = "live", code, match }: { section?: "live" |
         </div>
       </>}
       {codeError && <p role="alert" className="py-3 text-sm text-destructive">{codeError}</p>}
-      {section === "search" && <section className="pt-6"><h2 className="mb-4 text-xl font-bold">{label("Search", "بحث")}</h2><VoicePeople /></section>}
-      {section === "messages" && <><h2 className="mt-6 text-xl font-bold">{label("Messages", "الرسائل")}</h2><VoiceMessages /></>}
+      {section === "search" && <section className="pt-6"><h2 className="mb-4 text-xl font-bold">{label("Search", "بحث")}</h2><VoicePeople alwaysOpen /></section>}
+      {section === "messages" && <><h2 className="mt-6 text-xl font-bold">{label("Messages", "الرسائل")}</h2><VoiceMessages initialPeer={messageTo} /></>}
       {section === "profile" && <section className="pt-6">
-        {user ? <><div className="flex items-center gap-5"><span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-muted">{profile.data?.avatar_url ? <img src={profile.data.avatar_url} alt="" className="h-full w-full object-cover" /> : <UserRound className="h-9 w-9 text-muted-foreground" />}</span><div className="min-w-0 flex-1"><p className="truncate text-xl font-bold">{profile.data?.display_name ?? profile.data?.username ?? label("My profile", "ملفي الشخصي")}</p><p className="truncate text-sm text-muted-foreground">{profile.data?.username ? `@${profile.data.username}` : ""}</p><div className="mt-3 flex gap-5 text-xs"><span><b>{Number(profile.data?.followers ?? 0)}</b> {label("Followers", "متابع")}</span><span><b>{Number(profile.data?.following ?? 0)}</b> {label("Following", "يتابع")}</span></div></div></div><div className="mt-5 flex gap-2">{profile.data?.username && <Button asChild variant="outline" className="flex-1"><Link to="/u/$username" params={{ username: profile.data.username }}>{label("View profile", "عرض الملف الشخصي")}</Link></Button>}<Button asChild variant="secondary" className="flex-1"><Link to="/settings"><Settings className="me-2 h-4 w-4" />{label("Edit profile", "تعديل الملف")}</Link></Button></div><h2 className="mb-4 mt-8 text-base font-bold">{label("Your recordings", "تسجيلاتك")}</h2><VoiceReplays mine /></> : <div className="py-16 text-center"><UserRound className="mx-auto mb-4 h-10 w-10 text-muted-foreground" /><Button asChild><Link to="/auth">{label("Sign in to view your profile", "سجل الدخول لعرض ملفك")}</Link></Button></div>}
+        {user ? <>
+          {profile.data?.username && (
+            <div className="mb-4 flex items-center gap-1.5">
+              <h2 className="min-w-0 break-words text-lg font-extrabold tracking-tight">{profile.data.username}</h2>
+              <VoiceBadge badge={mySocial.data?.badge} />
+            </div>
+          )}
+          <div className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-5">
+            <span className="relative grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-primary/25 bg-muted"><UserRound className="h-9 w-9 text-muted-foreground" />{profile.data?.avatar_url && <img src={profile.data.avatar_url} alt="" onError={event => { event.currentTarget.hidden = true; }} className="absolute inset-0 h-full w-full object-cover" />}</span>
+            <div className="grid min-w-0 grid-cols-3 gap-1 text-center">
+              <div className="flex h-16 min-w-0 flex-col items-center justify-center gap-1"><span className="block w-full text-center text-lg font-bold leading-6 tabular-nums">{Number(mySocial.data?.recordings ?? 0)}</span><span className="block w-full text-center text-xs font-normal leading-4 text-muted-foreground">{label("recordings", "تسجيلات")}</span></div>
+              <div className="flex h-16 min-w-0 flex-col items-center justify-center gap-1"><span className="block w-full text-center text-lg font-bold leading-6 tabular-nums">{Number(profile.data?.followers ?? 0)}</span><span className="block w-full text-center text-xs font-normal leading-4 text-muted-foreground">{label("followers", "متابعون")}</span></div>
+              <div className="flex h-16 min-w-0 flex-col items-center justify-center gap-1"><span className="block w-full text-center text-lg font-bold leading-6 tabular-nums">{Number(profile.data?.following ?? 0)}</span><span className="block w-full text-center text-xs font-normal leading-4 text-muted-foreground">{label("following", "يتابع")}</span></div>
+            </div>
+          </div>
+          <div className="mt-4">
+            <p className="min-w-0 break-words text-base font-bold [overflow-wrap:anywhere]">{profile.data?.display_name ?? profile.data?.username ?? label("My profile", "ملفي الشخصي")}</p>
+            {profile.data?.bio && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground/90">{profile.data.bio}</p>}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button asChild variant="secondary" className="h-10 flex-1 rounded-xl font-semibold"><Link to="/settings"><Settings className="h-4 w-4" />{label("Edit profile", "تعديل الملف")}</Link></Button>
+            {profile.data?.username && <Button asChild variant="outline" className="h-10 flex-1 rounded-xl font-semibold"><Link to="/u/$username" params={{ username: profile.data.username }}>{label("View profile", "عرض الملف")}</Link></Button>}
+            <Button asChild variant="outline" size="icon" aria-label={label("Verification", "التوثيق")} className="h-10 w-10 shrink-0 rounded-xl"><Link to="/verify"><BadgeCheck className="h-4 w-4 text-primary" /></Link></Button>
+          </div>
+          <div className="mb-4 mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-border/80 bg-muted/60 p-1" data-no-gesture>
+            <button type="button" onClick={() => setProfileTab("recordings")} className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${profileTab === "recordings" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}><Grid3X3 className={`h-4 w-4 ${profileTab === "recordings" ? "text-primary" : ""}`} />{label("Recordings", "التسجيلات")}</button>
+            <button type="button" onClick={() => setProfileTab("reposts")} className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${profileTab === "reposts" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}><Repeat2 className={`h-4 w-4 ${profileTab === "reposts" ? "text-primary" : ""}`} />{label("Reposts", "إعادة النشر")}</button>
+          </div>
+          <VoiceReplays mine={profileTab === "recordings"} hostId={profileTab === "reposts" ? user.id : undefined} reposts={profileTab === "reposts"} />
+        </> : <div className="py-16 text-center"><UserRound className="mx-auto mb-4 h-10 w-10 text-muted-foreground" /><Button asChild><Link to="/auth">{label("Sign in to view your profile", "سجل الدخول لعرض ملفك")}</Link></Button></div>}
       </section>}
       {section === "live" && <>
       {followed.length > 0 && (
@@ -169,9 +212,26 @@ export function VoiceHub({ section = "live", code, match }: { section?: "live" |
       </>}
       {section === "recordings" && <section className="mt-5"><h2 className="mb-4 text-xl font-bold">{label("Recordings", "التسجيلات")}</h2><VoiceReplays publicOnly feed limit={60} /></section>}
       </div>
-      <nav aria-label={label("Voice navigation", "تنقل الصوت")} data-no-gesture className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[max(0.75rem,var(--sa-bottom))] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-xl items-center justify-around" dir={lang === "ar" ? "rtl" : "ltr"}>
-          {([{ to: "/voice", key: "live", icon: Radio, en: "Live", ar: "مباشر" }, { to: "/voice/recordings", key: "recordings", icon: Disc3, en: "Recordings", ar: "التسجيلات" }, { to: "/voice/messages", key: "messages", icon: Send, en: "Messages", ar: "الرسائل" }, { to: "/voice/search", key: "search", icon: Search, en: "Search", ar: "بحث" }, { to: "/voice/profile", key: "profile", icon: UserRound, en: "Profile", ar: "حسابي" }] as const).map(item => <Link key={item.key} to={item.to} aria-current={section === item.key ? "page" : undefined} className={`flex h-14 w-16 flex-col items-center justify-center gap-1 text-[10px] ${section === item.key ? "text-foreground" : "text-muted-foreground"}`}><item.icon className="h-6 w-6" strokeWidth={section === item.key ? 2.5 : 1.7} />{label(item.en, item.ar)}</Link>)}
+      <nav aria-label={label("Voice navigation", "تنقل الصوت")} data-no-gesture className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,var(--sa-bottom))]">
+        <div className="pointer-events-auto mx-auto flex h-14 max-w-md items-center justify-around rounded-full border border-border/80 bg-card/95 px-2 shadow-lg backdrop-blur-md" dir={lang === "ar" ? "rtl" : "ltr"}>
+          {([{ to: "/voice", key: "live", icon: Radio, en: "Live", ar: "مباشر" }, { to: "/voice/recordings", key: "recordings", icon: PlaySquare, en: "Recordings", ar: "التسجيلات" }, { to: "/voice/messages", key: "messages", icon: Send, en: "Messages", ar: "الرسائل" }, { to: "/voice/search", key: "search", icon: Search, en: "Search", ar: "بحث" }, { to: "/voice/profile", key: "profile", icon: UserRound, en: "Profile", ar: "حسابي" }] as const).map(item => {
+            const active = section === item.key;
+            return (
+              <Link key={item.key} to={item.to} aria-label={label(item.en, item.ar)} aria-current={active ? "page" : undefined} className={`relative flex h-11 w-14 items-center justify-center rounded-full transition ${active ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                {item.key === "profile" && profile.data?.avatar_url ? (
+                  <span className={`relative grid h-7 w-7 place-items-center overflow-hidden rounded-full border-2 bg-muted ${active ? "border-foreground" : "border-border"}`}>
+                    <UserRound className="h-4 w-4 text-muted-foreground" />
+                    <img src={profile.data.avatar_url} alt="" onError={event => { event.currentTarget.hidden = true; }} className="absolute inset-0 h-full w-full object-cover" />
+                  </span>
+                ) : (
+                  <item.icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.7} />
+                )}
+                {item.key === "messages" && (unreadDm.data ?? 0) > 0 && (
+                  <span className="absolute end-3 top-2 h-2 w-2 rounded-full bg-destructive ring-2 ring-card" />
+                )}
+              </Link>
+            );
+          })}
         </div>
       </nav>
 

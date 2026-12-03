@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Loader2, Lock, BadgeCheck, UserRound, Settings, Grid3X3, Repeat2, Mail, Phone, Bell, Share2, Ban, ChevronRight, Search } from 'lucide-react';
+import { Loader2, Lock, BadgeCheck, UserRound, Settings, Grid3X3, Repeat2, Mail, Phone, Bell, Share2, Ban, ChevronRight, Search, Send } from 'lucide-react';
 import { AppShell, BackButton, SwipeTabs } from '@/components/app-shell';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -194,6 +194,21 @@ function ProfilePage() {
                     >
                       {followBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : relationship.data?.following ? label('Following', 'يتابع') : relationship.data?.requested ? label('Requested', 'تم الطلب') : label('Follow', 'متابعة')}
                     </Button>
+                    {!blocked && (
+                      user ? (
+                        <Button asChild variant="secondary" className="h-10 flex-1 rounded-xl font-bold">
+                          <Link to="/voice/messages" search={{ to: target.id }}>
+                            <Send className="h-4 w-4" />
+                            {label('Message', 'رسالة')}
+                          </Link>
+                        </Button>
+                      ) : (
+                        <Button variant="secondary" className="h-10 flex-1 rounded-xl font-bold" onClick={signIn}>
+                          <Send className="h-4 w-4" />
+                          {label('Message', 'رسالة')}
+                        </Button>
+                      )
+                    )}
                     <Button
                       variant="outline"
                       size="icon"
