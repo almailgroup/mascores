@@ -400,10 +400,13 @@ export function SwipeTabs<T extends string>({ children, className = "", tabs, va
     const begin = (event: TouchEvent) => {
       start = null; dx = 0; horizontal = false;
       const target = event.target instanceof Element ? event.target : null;
-      const node = target?.closest<HTMLElement>("[data-tab-panels]");
       const touch = event.touches[0];
-      if (!node || !touch || event.touches.length !== 1 || touch.clientX <= 28 || touch.clientX >= window.innerWidth - 28 || target?.closest('input,textarea,select,button,[role="dialog"],[data-no-gesture]')) return;
-      for (let el = target; el && el !== node; el = el.parentElement) {
+      if (!touch || event.touches.length !== 1 || touch.clientX <= 28 || touch.clientX >= window.innerWidth - 28 || target?.closest('input,textarea,select,button,[role="dialog"],[data-no-gesture],[data-refresh-header],[data-shell-header],nav')) return;
+      const tabBottom = ref.current?.getBoundingClientRect().bottom ?? 0;
+      const direct = target?.closest<HTMLElement>("[data-tab-panels]");
+      const node = direct ?? (touch.clientY >= tabBottom ? document.querySelector<HTMLElement>("[data-tab-panels]") : null);
+      if (!node) return;
+      for (let el = target; el && el !== node && el !== document.body; el = el.parentElement) {
         if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
       }
       start = { x: touch.clientX, y: touch.clientY, time: performance.now(), node };

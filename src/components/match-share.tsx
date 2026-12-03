@@ -20,6 +20,7 @@ export type ShareLineup = {
   logo?: string | null;
   formation: string;
   coach?: string | null;
+  coachPhoto?: string | null;
   avgRating?: number | null;
   rows: ShareLineupPlayer[][];
   startersList?: ShareLineupPlayer[];

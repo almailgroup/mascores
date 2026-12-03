@@ -705,6 +705,7 @@ a:has([aria-label*="match notifications"]):active { filter: none; transform: non
 
 /* One full-bleed, softly blended identity band, with no split seam or floating decoration. */
 [data-browse-surface] { overflow-x: clip; }
+[data-tab-panels] { min-height: calc(100dvh - 10rem); }
 .sports-header { isolation: isolate; background: var(--sports-header-surface); color: var(--sports-header-foreground); }
 .sports-header-background { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--sports-header-surface); }
 [data-pulling-refresh="1"] .sports-header-background { top: -260px; }

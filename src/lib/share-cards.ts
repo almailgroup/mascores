@@ -606,90 +606,283 @@ export async function drawTeamLineupCard(input: {
   possibleLineup?: boolean;
   competition: string; kickoff: string; accent: string;
   fixture?: { home: string; away: string };
-  team: { teamName: string; logo?: string | null; formation: string; coach?: string | null; rows: CardPlayer[][]; bench?: CardPlayer[] };
+  team: {
+    teamName: string;
+    logo?: string | null;
+    formation: string;
+    coach?: string | null;
+    coachPhoto?: string | null;
+    avgRating?: number | null;
+    rows: CardPlayer[][];
+    bench?: CardPlayer[];
+  };
 }): Promise<Blob | null> {
   const { team } = input;
   const bench = (team.bench ?? []).slice(0, 14);
   const benchLines = Math.ceil(bench.length / 2);
-  const benchH = bench.length ? 120 + benchLines * (bench.some((p) => p.sub) ? 66 : 50) : 0;
-  const W = 1080, py = 380, ph = 1240, H = py + ph + 60 + benchH + 80;
-  const made = surface(W, H, input.accent);
+  const benchLineH = bench.some((p) => p.sub) ? 78 : 62;
+  const headerH = input.fixture ? 344 : 296;
+  const py = headerH + 34;
+  const ph = 1180;
+  const coachH = team.coach ? 112 : 0;
+  const benchH = bench.length ? 92 + benchLines * benchLineH : 0;
+  const gapAfterPitch = (coachH || benchH) ? 32 : 0;
+  const gapAfterCoach = (coachH && benchH) ? 24 : 0;
+  const W = 1080;
+  const H = py + ph + gapAfterPitch + coachH + gapAfterCoach + benchH + 56;
+  const made = surface(W, H, "#1d4ed8");
   if (!made) return null;
   const { canvas, ctx } = made;
-  const players = team.rows.flat();
-  const [logo, mark, ...photos] = await Promise.all([
-    loadImage(team.logo), loadImage(logoMark.url),
-    ...players.map(async (p) => { const src = portraitSource(p.photo); return (await loadImage(src)) ?? (src !== p.photo ? await loadImage(p.photo) : null); }),
-  ]);
-  crest(ctx, logo, team.teamName, 120, 130, 120);
-  ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = `800 52px ${FONT}`;
-  ctx.fillText(team.teamName, 210, 120, 640);
-  ctx.font = `500 28px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.72)";
-  ctx.fillText(input.competition.slice(0, 48), 210, 165, 640);
-  ctx.font = `500 24px ${FONT}`; ctx.fillText(input.kickoff, 210, 202, 640);
-  if (input.possibleLineup) { ctx.textAlign="left"; ctx.fillStyle="#ffffff"; ctx.font=`800 28px ${FONT}`; ctx.fillText("POSSIBLE LINEUP",60,267); }
-  ctx.textAlign = "right"; ctx.fillStyle = "#ffffff"; ctx.font = `800 40px ${FONT}`;
-  ctx.fillText(team.formation, 1020, 120);
-  if (team.coach) { ctx.font = `600 24px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.72)"; ctx.fillText(`Coach · ${team.coach}`, 1020, 165, 360); }
 
-  if (input.fixture) { ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; ctx.font = `700 30px ${FONT}`; ctx.fillText(`${input.fixture.home}  vs  ${input.fixture.away}`, W / 2, 320, 950); }
+  const topGrad = ctx.createLinearGradient(0, 0, W, headerH);
+  topGrad.addColorStop(0, "rgba(37, 99, 235, 0.34)");
+  topGrad.addColorStop(0.55, "rgba(15, 23, 42, 0.65)");
+  topGrad.addColorStop(1, "rgba(11, 16, 32, 0.95)");
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, W, headerH);
+
+  const loadPortrait = async (url?: string | null) => {
+    const src = portraitSource(url);
+    return (await loadImage(src)) ?? (src !== url ? await loadImage(url) : null);
+  };
+  const rows = team.rows.filter((r) => r.length);
+  const players = rows.flat();
+  const [logo, coachImg, ...photos] = await Promise.all([
+    loadImage(team.logo),
+    team.coach ? loadPortrait(team.coachPhoto) : Promise.resolve(null),
+    ...players.map((p) => loadPortrait(p.photo)),
+  ]);
+
+  // Editorial header matching Team of the Round
+  crest(ctx, logo, team.teamName, 118, 128, 114);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#60a5fa";
+  ctx.font = `800 22px ${FONT}`;
+  ctx.fillText(input.possibleLineup ? "POSSIBLE LINEUP" : "STARTING LINEUP", 200, 88);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `900 48px ${FONT}`;
+  ctx.fillText(team.teamName, 200, 142, 560);
+  ctx.font = `600 25px ${FONT}`;
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.fillText([input.competition.slice(0, 34), input.kickoff].filter(Boolean).join("  ·  "), 200, 184, 600);
+
+  const ratedStarters = players.map((p) => p.rating).filter((r): r is number => r != null && Number.isFinite(r));
+  const avgRating = team.avgRating != null && Number.isFinite(team.avgRating)
+    ? team.avgRating
+    : (ratedStarters.length ? ratedStarters.reduce((a, b) => a + b, 0) / ratedStarters.length : null);
+
+  if (avgRating != null) {
+    const rc = ratingBadgeColors(avgRating);
+    ctx.fillStyle = rc.bg;
+    roundRect(ctx, W - 250, 76, 186, 60, 18);
+    ctx.fill();
+    ctx.textAlign = "center";
+    ctx.fillStyle = rc.fg;
+    ctx.font = `900 29px ${FONT}`;
+    ctx.fillText(`AVG ${avgRating.toFixed(2)}`, W - 157, 116);
+  }
+  const formY = avgRating != null ? 150 : 98;
+  ctx.fillStyle = "rgba(37,99,235,0.28)";
+  ctx.strokeStyle = "rgba(96,165,250,0.6)";
+  ctx.lineWidth = 2;
+  roundRect(ctx, W - 250, formY, 186, 56, 16);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `900 30px ${FONT}`;
+  ctx.fillText(team.formation, W - 157, formY + 38);
+
+  if (input.fixture) {
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    roundRect(ctx, 60, 238, W - 120, 64, 20);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 28px ${FONT}`;
+    ctx.fillText(`${input.fixture.home}   vs   ${input.fixture.away}`, W / 2, 280, W - 160);
+  }
+
+  // Blue striped pitch identical to Team of the Round
   const px = 60, pw = 960;
-  ctx.save(); roundRect(ctx, px, py, pw, ph, 32); ctx.clip();
-  for (let i = 0; i < 14; i++) { ctx.fillStyle = i % 2 ? "#14532d" : "#166534"; ctx.fillRect(px, py + i * ph / 14, pw, ph / 14); }
-  ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 4;
+  ctx.save();
+  roundRect(ctx, px, py, pw, ph, 32);
+  ctx.clip();
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = i % 2 ? "#0c2f4a" : "#0e3a5c";
+    ctx.fillRect(px, py + i * ph / 14, pw, ph / 14);
+  }
+  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.lineWidth = 4;
   ctx.strokeRect(px + 24, py + 24, pw - 48, ph - 48);
-  ctx.beginPath(); ctx.moveTo(px + 24, py + 24); ctx.arc(W / 2, py + 24, 110, 0, Math.PI); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(px + 24, py + ph / 2);
+  ctx.lineTo(px + pw - 24, py + ph / 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(W / 2, py + ph / 2, 110, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeRect(W / 2 - 200, py + 24, 400, 200);
   ctx.strokeRect(W / 2 - 200, py + ph - 224, 400, 200);
-  ctx.strokeRect(W / 2 - 90, py + ph - 94, 180, 70);
   ctx.restore();
 
-  const rows = team.rows.filter((r) => r.length);
+  // Players in formation rows (attack at top, goalkeeper by goal)
   let k = 0;
   rows.forEach((row, ri) => {
-    // Rows run attack to goalkeeper: attackers at the top, keeper by its own goal.
-    const cy = py + 130 + (ri / Math.max(1, rows.length - 1)) * (ph - 300);
+    const cy = py + 150 + (ri / Math.max(1, rows.length - 1)) * (ph - 340);
     row.forEach((player, pi) => {
       const cx = px + pw * (pi + 0.5) / row.length;
-      const photo = photos[k++];
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 52, 0, Math.PI * 2); ctx.clip();
-      ctx.fillStyle = "#0f172a"; ctx.fillRect(cx - 52, cy - 52, 104, 104);
-      if (photo) { const sc = Math.max(104 / photo.width, 104 / photo.height); ctx.drawImage(photo, cx - photo.width * sc / 2, cy - photo.height * sc / 2, photo.width * sc, photo.height * sc); }
-      else { ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; ctx.font = `800 34px ${FONT}`; ctx.textBaseline = "middle"; ctx.fillText(player.number || player.name.slice(0, 1), cx, cy); ctx.textBaseline = "alphabetic"; }
-      ctx.restore();
-      ctx.beginPath(); ctx.arc(cx, cy, 53, 0, Math.PI * 2); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.stroke();
-      if (player.number) {
-        ctx.fillStyle = input.accent; ctx.beginPath(); ctx.arc(cx + 40, cy - 40, 20, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.font = `800 20px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(player.number, cx + 40, cy - 33);
+      const photo = photos[k++] ?? null;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(cx - 52, cy - 52, 104, 104);
+      if (photo) {
+        const sc = Math.max(104 / photo.width, 104 / photo.height);
+        ctx.drawImage(photo, cx - photo.width * sc / 2, cy - photo.height * sc / 2, photo.width * sc, photo.height * sc);
+      } else {
+        drawPersonSilhouette(ctx, cx, cy, 52);
       }
-      ctx.font = `700 24px ${FONT}`; ctx.textAlign = "center";
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 53, 0, Math.PI * 2);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      if (player.number) {
+        ctx.beginPath();
+        ctx.arc(cx - 46, cy - 42, 21, 0, Math.PI * 2);
+        ctx.fillStyle = "#0b1020";
+        ctx.fill();
+        ctx.strokeStyle = "#60a5fa";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 20px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.fillText(player.number, cx - 46, cy - 35);
+      }
+
+      if (player.rating != null && Number.isFinite(player.rating)) {
+        const pr = ratingBadgeColors(player.rating);
+        ctx.fillStyle = pr.bg;
+        roundRect(ctx, cx + 22, cy - 60, 62, 40, 12);
+        ctx.fill();
+        ctx.fillStyle = pr.fg;
+        ctx.font = `900 24px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.fillText(player.rating.toFixed(1), cx + 53, cy - 32);
+      }
+
+      ctx.font = `700 24px ${FONT}`;
+      ctx.textAlign = "center";
       const w = Math.min(pw / row.length - 12, ctx.measureText(player.name).width + 24);
-      ctx.fillStyle = "rgba(11,16,32,0.9)"; roundRect(ctx, cx - w / 2, cy + 62, w, 38, 10); ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.fillText(player.name, cx, cy + 89, w - 14);
+      ctx.fillStyle = "rgba(11,16,32,0.9)";
+      roundRect(ctx, cx - w / 2, cy + 62, w, 38, 10);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(player.name, cx, cy + 89, w - 14);
     });
   });
 
+  let sectionY = py + ph + gapAfterPitch;
+
+  // Head Coach card
+  if (team.coach) {
+    ctx.fillStyle = "rgba(37,99,235,0.14)";
+    roundRect(ctx, 60, sectionY, 960, coachH, 24);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(96,165,250,0.34)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const ccx = 122;
+    const ccy = sectionY + coachH / 2;
+    const cr = 34;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ccx, ccy, cr, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(ccx - cr, ccy - cr, cr * 2, cr * 2);
+    if (coachImg) {
+      const sc = Math.max((cr * 2) / coachImg.width, (cr * 2) / coachImg.height);
+      ctx.drawImage(coachImg, ccx - (coachImg.width * sc) / 2, ccy - (coachImg.height * sc) / 2, coachImg.width * sc, coachImg.height * sc);
+    } else {
+      drawPersonSilhouette(ctx, ccx, ccy, cr);
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(ccx, ccy, cr + 1, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#60a5fa";
+    ctx.font = `800 20px ${FONT}`;
+    ctx.fillText("HEAD COACH", 178, sectionY + 44);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 32px ${FONT}`;
+    ctx.fillText(team.coach, 178, sectionY + 84, 800);
+    sectionY += coachH + gapAfterCoach;
+  }
+
+  // Substitutes & Bench card (black & blue MaScores palette)
   if (bench.length) {
-    const top = py + ph + 40;
-    const lineH = bench.some((p) => p.sub) ? 66 : 50;
-    ctx.fillStyle = "rgba(255,255,255,0.07)"; roundRect(ctx, 60, top, 960, benchH, 28); ctx.fill();
-    ctx.textAlign = "left"; ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = `800 24px ${FONT}`;
-    ctx.fillText("SUBSTITUTES", 96, top + 56);
+    ctx.fillStyle = "rgba(255,255,255,0.045)";
+    roundRect(ctx, 60, sectionY, 960, benchH, 28);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#60a5fa";
+    ctx.font = `800 22px ${FONT}`;
+    ctx.fillText("SUBSTITUTES & BENCH", 92, sectionY + 50);
+    ctx.fillStyle = "rgba(255,255,255,0.1)";
+    ctx.fillRect(92, sectionY + 66, 896, 1.5);
+
     bench.forEach((p, i) => {
-      const x = i % 2 ? 560 : 96, y = top + 110 + Math.floor(i / 2) * lineH;
+      const colX = i % 2 === 0 ? 92 : 556;
+      const itemY = sectionY + 114 + Math.floor(i / 2) * benchLineH;
+      const hasRating = p.rating != null && Number.isFinite(p.rating);
+      const nameMaxW = hasRating ? 298 : 368;
+
+      ctx.fillStyle = p.sub ? "#2563eb" : "rgba(255,255,255,0.12)";
+      roundRect(ctx, colX, itemY - 26, 48, 36, 10);
+      ctx.fill();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 20px ${FONT}`;
+      ctx.fillText(p.number || "-", colX + 24, itemY - 1);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = p.sub ? "#93c5fd" : "#ffffff";
+      ctx.font = `700 24px ${FONT}`;
+      ctx.fillText(p.name, colX + 62, itemY - 2, nameMaxW);
       if (p.sub) {
-        // Came-on card: minute, number chip with a green up arrow, name in
-        // green and the replaced player in grey underneath.
-        ctx.textAlign = "right"; ctx.font = `700 24px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.6)";
-        ctx.fillText(p.sub.minute, x + 40, y - 2);
-        ctx.fillStyle = input.accent; roundRect(ctx, x + 52, y - 34, 48, 34, 9); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.font = `800 20px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(p.number || "-", x + 76, y - 10);
-        ctx.fillStyle = "#4ade80"; ctx.beginPath(); ctx.moveTo(x + 76, y - 2); ctx.lineTo(x + 68, y + 10); ctx.lineTo(x + 84, y + 10); ctx.closePath(); ctx.fill();
-        ctx.textAlign = "left"; ctx.font = `700 26px ${FONT}`; ctx.fillStyle = "#4ade80"; ctx.fillText(p.name, x + 118, y - 10, 340);
-        if (p.sub.out) { ctx.font = `500 22px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.fillText(p.sub.out, x + 118, y + 18, 340); }
-      } else {
-        ctx.fillStyle = input.accent; roundRect(ctx, x, y - 28, 52, 36, 9); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.font = `800 20px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(p.number || "-", x + 26, y - 3);
-        ctx.textAlign = "left"; ctx.font = `600 26px ${FONT}`; ctx.fillText(p.name, x + 68, y - 1, 380);
+        ctx.fillStyle = "rgba(255,255,255,0.58)";
+        ctx.font = `500 19px ${FONT}`;
+        ctx.fillText(`${p.sub.minute}${p.sub.out ? ` · for ${p.sub.out}` : ""}`, colX + 62, itemY + 24, nameMaxW);
+      }
+      if (hasRating && p.rating != null) {
+        const pr = ratingBadgeColors(p.rating);
+        const rx = colX + 372;
+        ctx.fillStyle = pr.bg;
+        roundRect(ctx, rx, itemY - 24, 58, 34, 9);
+        ctx.fill();
+        ctx.textAlign = "center";
+        ctx.fillStyle = pr.fg;
+        ctx.font = `900 20px ${FONT}`;
+        ctx.fillText(p.rating.toFixed(1), rx + 29, itemY);
       }
     });
   }

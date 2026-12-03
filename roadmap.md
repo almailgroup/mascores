@@ -46,3 +46,8 @@
 - [x] Team of the Round: share card that includes player ratings
 - [x] Voice: keep the outside Live design exactly as before; only the inside dialog changed
 - [x] Voice: redesign the INSIDE of the room creation screen (outside stays as before)
+
+## Current tasks
+- [x] Formation lineup share picture: match Team of the Round visual design (royal-blue header, blue striped pitch, ratings/portraits) plus Head Coach and Bench
+- [x] Competition page: keep header completely steady when switching tabs (Matches, Standings, Stats, Teams, Awards, etc.) — move only on vertical scroll
+- [x] Tab swiping: allow horizontal swipe anywhere below the header, including empty space beneath short panels like Knockout

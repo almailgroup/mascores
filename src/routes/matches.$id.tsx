@@ -646,6 +646,7 @@ function MatchPage() {
             logo: team?.logo_url ?? null,
             formation: activeFormation,
             coach: (side === "home" ? coachNames.data?.home?.name : coachNames.data?.away?.name) ?? null,
+            coachPhoto: (side === "home" ? coachNames.data?.home?.photo_url : coachNames.data?.away?.photo_url) ?? null,
             avgRating: avgTeamRating,
             rows: formationRows(activeFormation).map((row) =>
               row.map((slot) => starters.find((s) => s.position_code === slot)).filter((lu): lu is (typeof starters)[number] => lu !== undefined).map(shortOf)),
