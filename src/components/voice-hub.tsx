@@ -21,7 +21,7 @@ import { suspensionMessage, useMySuspension } from "@/lib/suspension";
 import { isNativeApp } from "@/lib/native-notify";
 
 type RoomWithCount = VoiceRoom & { listeners: number };
-type VoiceSection = "live" | "recordings" | "search" | "messages" | "profile";
+export type VoiceSection = "live" | "recordings" | "search" | "messages" | "profile";
 
 const VOICE_NAV = [
   { to: "/voice", key: "live", icon: Radio, en: "Live", ar: "مباشر" },
@@ -30,6 +30,33 @@ const VOICE_NAV = [
   { to: "/voice/search", key: "search", icon: Search, en: "Search", ar: "بحث" },
   { to: "/voice/profile", key: "profile", icon: UserRound, en: "Profile", ar: "حسابي" },
 ] as const;
+
+/** One persistent Voice navigator: bottom tabs on phones and a desktop side dock. */
+export function VoiceNavigation({ section }: { section: VoiceSection }) {
+  const { user } = useAuth();
+  const { lang } = useI18n();
+  const [mounted, setMounted] = useState(false);
+  const [iosGlass, setIosGlass] = useState(false);
+  const label = (en: string, ar: string) => lang === "ar" ? ar : en;
+  useEffect(() => {
+    setMounted(true);
+    setIosGlass(isNativeApp() && Capacitor.getPlatform() === "ios");
+  }, []);
+  const unreadDm = useQuery({ queryKey: ["voice-dm-unread", user?.id], enabled: !!user, refetchInterval: 30000, queryFn: async () => {
+    if (!user) return 0;
+    const { count } = await supabase.from("voice_direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null);
+    return count ?? 0;
+  } });
+  if (!mounted) return null;
+  const activeIndex = Math.max(0, VOICE_NAV.findIndex((item) => item.key === section));
+  const navigation = <nav aria-label={label("Voice navigation", "تنقل الصوت")} data-no-gesture className={iosGlass ? "pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(0.75rem,var(--sa-bottom))]" : "fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/95 pb-[var(--sa-bottom)] backdrop-blur-xl md:inset-x-auto md:bottom-auto md:start-5 md:top-1/2 md:w-24 md:-translate-y-1/2 md:rounded-[2rem] md:border md:bg-card/90 md:p-2 md:shadow-xl"}>
+    {iosGlass ? <GlassTabBar items={VOICE_NAV.map((item) => ({ to: item.to, labelKey: item.key, icon: item.icon }))} activeIndex={activeIndex} label={(key) => { const item = VOICE_NAV.find((entry) => entry.key === key); return item ? label(item.en, item.ar) : key; }} onReselect={() => window.scrollTo({ top: 0, behavior: "smooth" })} /> : <div dir={lang === "ar" ? "rtl" : "ltr"} className="mx-auto flex h-16 max-w-lg items-center justify-around px-2 md:h-auto md:max-w-none md:flex-col md:gap-1 md:p-0">{VOICE_NAV.map((item) => {
+      const active = section === item.key;
+      return <Link key={item.key} to={item.to} aria-label={label(item.en, item.ar)} aria-current={active ? "page" : undefined} className={`relative flex h-12 min-w-14 flex-col items-center justify-center gap-1 rounded-xl px-2 text-[0.6rem] font-semibold transition md:h-16 md:w-full md:rounded-2xl ${active ? "text-primary md:bg-primary/10" : "text-muted-foreground hover:text-foreground md:hover:bg-muted"}`}><item.icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} /><span>{label(item.en, item.ar)}</span>{item.key === "messages" && (unreadDm.data ?? 0) > 0 && <span className="absolute end-2 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />}</Link>;
+    })}</div>}
+  </nav>;
+  return createPortal(navigation, document.body);
+}
 
 export function VoiceHub({ section = "live", code, match, messageTo, recording }: { section?: VoiceSection; code?: string; match?: string; messageTo?: string; recording?: string }) {
   const { user } = useAuth();
@@ -42,14 +69,8 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
   const [joinCode, setJoinCode] = useState(code ?? "");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<"recordings" | "reposts">("recordings");
-  const [mounted, setMounted] = useState(false);
-  const [iosGlass, setIosGlass] = useState(false);
   const suspension = useMySuspension(user?.id);
   const label = (en: string, ar: string) => lang === "ar" ? ar : en;
-  useEffect(() => {
-    setMounted(true);
-    setIosGlass(isNativeApp() && Capacitor.getPlatform() === "ios");
-  }, []);
 
   const profile = useQuery({ queryKey: ["voice-my-profile", user?.id], enabled: !!user, queryFn: async () => {
     if (!user) return null;
@@ -61,11 +82,6 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
     const { data, error } = await supabase.rpc("social_profile", { _username: profile.data!.username! });
     if (error) throw error;
     return data as { recordings?: number; followers?: number | null; following?: number | null; badge?: string | null; bio?: string | null; is_public?: boolean } | null;
-  } });
-  const unreadDm = useQuery({ queryKey: ["voice-dm-unread", user?.id], enabled: !!user, refetchInterval: 30000, queryFn: async () => {
-    if (!user) return 0;
-    const { count } = await supabase.from("voice_direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null);
-    return count ?? 0;
   } });
   const rooms = useQuery({
     queryKey: ["voice-rooms"], refetchInterval: 20000,
@@ -117,14 +133,6 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
     setCreateVisibility(visibility); setCreating(true);
   };
 
-  const activeIndex = Math.max(0, VOICE_NAV.findIndex((item) => item.key === section));
-  const voiceNavigation = <nav aria-label={label("Voice navigation", "تنقل الصوت")} data-no-gesture className={iosGlass ? "pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(0.75rem,var(--sa-bottom))]" : "fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/95 pb-[var(--sa-bottom)] backdrop-blur-xl md:hidden"}>
-    {iosGlass ? <GlassTabBar items={VOICE_NAV.map((item) => ({ to: item.to, labelKey: item.key, icon: item.icon }))} activeIndex={activeIndex} label={(key) => { const item = VOICE_NAV.find((entry) => entry.key === key); return item ? label(item.en, item.ar) : key; }} onReselect={() => window.scrollTo({ top: 0, behavior: "smooth" })} /> : <div dir={lang === "ar" ? "rtl" : "ltr"} className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">{VOICE_NAV.map((item) => {
-      const active = section === item.key;
-      return <Link key={item.key} to={item.to} aria-label={label(item.en, item.ar)} aria-current={active ? "page" : undefined} className={`relative flex h-12 min-w-14 flex-col items-center justify-center gap-1 rounded-xl px-2 text-[0.6rem] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`}><item.icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} /><span>{label(item.en, item.ar)}</span>{item.key === "messages" && (unreadDm.data ?? 0) > 0 && <span className="absolute end-2 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />}</Link>;
-    })}</div>}
-  </nav>;
-
   return <AppShell>
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-background" />
     <div className="relative mx-auto max-w-3xl pb-24" dir={lang === "ar" ? "rtl" : "ltr"}>
@@ -163,7 +171,7 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
       </section>}
       {section === "recordings" && <section className="mt-5"><div className="mb-5"><p className="text-xs font-black uppercase tracking-[0.2em] text-primary">{label("MaScores Audio", "صوتيات MaScores")}</p><h2 className="mt-1 text-2xl font-black tracking-tight">{label("Recordings", "التسجيلات")}</h2><p className="mt-1 text-sm text-muted-foreground">{label("Listen again, follow the conversation and catch every voice.", "استمع مجددًا وتابع المحادثات وكل الأصوات.")}</p></div><VoiceReplays publicOnly feed limit={60} focusId={recording} /></section>}
     </div>
-    {mounted && createPortal(voiceNavigation, document.body)}
+    <VoiceNavigation section={section} />
     {creating && <VoiceCreateDialog initialVisibility={createVisibility} matchId={match ?? null} onClose={() => setCreating(false)} onCreated={(id) => navigate({ to: "/voice/$id", params: { id }, replace: !!match })} />}
   </AppShell>;
 }

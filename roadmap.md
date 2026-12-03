@@ -1,5 +1,13 @@
 # Tasks
 
+- [x] Player profile: rectangular rounded ratings and one organized details box
+- [x] Voice room: complete visual cleanup without duplicate public/private controls
+- [x] Voice desktop: persistent access to Live, Recordings, Messages, Search and Profile
+- [x] Notifications: richer modern inbox design while preserving automatic read and whole-row opening
+- [x] Match highlights: derive highlight colors from the relevant team instead of fixed blue/red
+- [x] Match highlights: play YouTube and Instagram videos inside MaScores rather than leaving the app
+- [x] Verify phone/desktop flows, tests and build; commit changes
+
 - [x] Voice Messages: remove recommendations, add photo/voice sending and a one-to-one private audio call
 - [x] Voice rooms: fix linked-match live filtering, full-screen creation, professional public/private actions and private rooms
 - [x] Voice shell: single-tap Profile, iPhone-only liquid glass, stable refresh positioning and polished Live/Recordings design

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, MicOff, Loader2, Lock, Globe2, Hand, LogOut, Copy, Check, UserPlus, UserCheck, PhoneOff, Radio, EyeOff, Trash2, UserMinus, Disc3, ShieldAlert, Users, Headphones, Link2 } from "lucide-react";
+import { Mic, MicOff, Loader2, Hand, LogOut, Copy, Check, UserPlus, UserCheck, PhoneOff, Radio, EyeOff, Trash2, UserMinus, Disc3, ShieldAlert, Users, Headphones, Link2 } from "lucide-react";
 import { AppShell, BackButton } from "@/components/app-shell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -16,6 +16,7 @@ import { VoiceRoomChat } from "@/components/voice-room-chat";
 import { VoiceUserBadge } from "@/components/voice-people";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { VoiceReactions, useVoiceReactions } from "@/components/voice-reactions";
+import { VoiceNavigation } from "@/components/voice-hub";
 
 export const Route = createFileRoute("/voice/$id")({
   validateSearch: (search: Record<string, unknown>): { code?: string } => ({
@@ -359,6 +360,7 @@ function VoiceRoomPage() {
 
   return (
     <AppShell>
+      <VoiceNavigation section="live" />
       <Dialog open={ending} onOpenChange={(open) => { if (!saving) { setEnding(open); setConfirmChoice(null); } }}>
         <DialogContent
           overlayClassName="z-[149] bg-foreground/55 backdrop-blur-sm"
@@ -433,22 +435,23 @@ function VoiceRoomPage() {
           )}
         </DialogContent>
       </Dialog>
-      {isHost && live ? (
-        <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mx-auto mb-4 flex min-h-10 max-w-5xl items-center justify-between gap-3">
+        <BackButton iconOnly />
+        <span className="inline-flex items-center gap-2 text-[0.68rem] font-black uppercase tracking-[0.18em] text-muted-foreground"><Radio className="h-4 w-4 text-primary" />{isPrivateCall ? tx("Private call") : tx("Voice room")}</span>
+        {isHost && live ? (
           <button disabled={saving} onClick={endRoom} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-destructive px-4 text-xs font-bold text-destructive-foreground shadow-xs transition hover:brightness-110 disabled:opacity-60">
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PhoneOff className="h-3.5 w-3.5" />} {isPrivateCall ? tx("End call") : tx("End room")}
           </button>
-          {!isPrivateCall && <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[0.68rem] font-semibold text-muted-foreground">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-destructive" /> {lang === "ar" ? "جاري التسجيل" : "Recording"}
-          </span>}
-        </div>
-      ) : <BackButton />}
+        ) : <span className="w-9" aria-hidden="true" />}
+      </div>
       {remote.map((entry) => <RemoteAudio key={entry.userId} stream={entry.stream} />)}
 
-      <div className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-sm">
-        <div className="relative h-44 w-full overflow-hidden bg-[var(--sports-header-surface)] sm:h-56">
+      <div className="mx-auto max-w-5xl overflow-hidden rounded-[2rem] border border-border/80 bg-card shadow-xl shadow-primary/5">
+        <div className="relative h-56 w-full overflow-hidden bg-[var(--sports-header-surface)] sm:h-64">
           <img src={roomCover(room.data)} alt="" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--sports-header-surface)] via-[var(--sports-header-surface)]/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--sports-header-surface)] via-[var(--sports-header-surface)]/55 to-transparent" />
+          <div aria-hidden="true" className="absolute -end-16 -top-24 h-56 w-56 rounded-full border-[36px] border-[var(--sports-header-chip)]" />
+          <div aria-hidden="true" className="absolute -bottom-24 start-1/3 h-48 w-48 rounded-full bg-primary/15 blur-3xl" />
           <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 text-[var(--sports-header-foreground)]">
             {live ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-3 py-1 text-[0.68rem] font-bold uppercase tracking-widest text-destructive-foreground shadow-xs">
@@ -458,16 +461,16 @@ function VoiceRoomPage() {
               <span className="rounded-full bg-[var(--sports-header-chip)] px-3 py-1 text-[0.68rem] font-bold uppercase tracking-widest backdrop-blur-sm">{tx("Ended")}</span>
             )}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sports-header-surface)]/75 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
-              {room.data.visibility === "private" ? <Lock className="h-3.5 w-3.5" /> : <Globe2 className="h-3.5 w-3.5" />}
-              {live && joined && <span className="tabular-nums">· {roster.length}</span>}
+              {live && joined ? <><Users className="h-3.5 w-3.5" /><span className="tabular-nums">{roster.length}</span></> : <><Headphones className="h-3.5 w-3.5" /><span>{tx("Listen")}</span></>}
             </span>
           </div>
-          <div className="absolute inset-x-0 bottom-0 p-5 text-[var(--sports-header-foreground)]">
-            <h1 className="text-xl font-black tracking-tight sm:text-3xl">{room.data.title}</h1>
+          <div className="absolute inset-x-0 bottom-0 p-5 text-[var(--sports-header-foreground)] sm:p-7">
+            <p className="mb-2 text-[0.62rem] font-black uppercase tracking-[0.24em] opacity-70">MaScores Voice</p>
+            <h1 className="max-w-3xl text-2xl font-black leading-tight tracking-tight sm:text-4xl">{room.data.title}</h1>
           </div>
         </div>
 
-        <div className="border-b border-border/80 bg-muted/20 p-4">
+        <div className="border-b border-border/80 bg-muted/20 p-4 sm:px-7">
           <div className="flex items-center gap-3">
             {host.data?.avatar_url
               ? <img src={host.data.avatar_url} alt="" className="h-11 w-11 shrink-0 rounded-full border-2 border-primary/30 object-cover" />
@@ -516,11 +519,11 @@ function VoiceRoomPage() {
 
         {room.data.description && <p className="border-b border-border p-4 text-sm text-muted-foreground">{room.data.description}</p>}
 
-        <div className="p-4">
+        <div className="p-4 sm:p-7">
           {!live && <p className="text-sm text-muted-foreground">{tx("This room has ended.")}</p>}
           {live && !joined && (
-            <div className="rounded-2xl border border-border/80 bg-muted/30 p-5 text-center">
-              <Headphones className="mx-auto mb-2 h-7 w-7 text-primary" />
+            <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-primary/5 p-6 text-center sm:p-8">
+              <span className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><Headphones className="h-7 w-7" /></span>
               <p className="text-sm font-semibold">{isPrivateCall ? (lang === "ar" ? "مكالمة صوتية خاصة بينكما فقط" : "A private audio call between just the two of you") : (lang === "ar" ? "انضم للاستماع إلى البث المباشر" : "Tune in to the live conversation")}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                 <button disabled={joining} onClick={() => join(false)} className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60">
@@ -554,14 +557,16 @@ function VoiceRoomPage() {
               )}
               {actionError && <p className="mb-3 rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">{actionError}</p>}
 
+              <section className="rounded-3xl border border-border/80 bg-muted/20 p-4 sm:p-5">
+                <div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-[0.62rem] font-black uppercase tracking-[0.2em] text-primary">{tx("Live stage")}</p><h2 className="mt-1 text-lg font-black tracking-tight">{tx("Speakers")} <span className="text-sm font-semibold text-muted-foreground">({speakerCount})</span></h2></div><SpeakingBars className="h-5 text-primary" /></div>
               <NowSpeaking peers={roster.filter((peer) => peer.speaking)} />
-              <h2 className="text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{tx("Speakers")} ({speakerCount})</h2>
               <div className="mt-4 grid grid-cols-3 gap-4 sm:grid-cols-5 sm:gap-5">
                 {speakers.map((peer) => (
                   <PeerTile key={peer.userId} peer={peer} busy={!!pending[peer.userId]} reaction={reactions[peer.userId]} canManage={isHost && !peer.self} onDemote={() => manage(peer.userId, "demote")} onMute={() => manage(peer.userId, "mute")} onRemove={() => manage(peer.userId, "remove")} />
                 ))}
                 {speakers.length === 0 && <p className="col-span-full text-xs text-muted-foreground">{tx("No one is speaking yet.")}</p>}
               </div>
+              </section>
 
               {isHost && hands.length > 0 && (
                 <div className="mt-5 rounded-2xl border border-primary/40 bg-primary/5 p-3">
@@ -577,13 +582,15 @@ function VoiceRoomPage() {
                 </div>
               )}
 
-              <h2 className="mt-5 text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{tx("Listeners")} ({listenerCount})</h2>
+              <section className="mt-4 rounded-3xl border border-border/70 p-4 sm:p-5">
+              <h2 className="text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{tx("Listeners")} ({listenerCount})</h2>
               <div className="mt-4 grid grid-cols-3 gap-4 sm:grid-cols-6 sm:gap-5">
                 {listeners.map((peer) => (
                   <PeerTile key={peer.userId} peer={peer} busy={!!pending[peer.userId]} reaction={reactions[peer.userId]} small canManage={isHost && !peer.self} onPromote={() => manage(peer.userId, "promote")} onRemove={() => manage(peer.userId, "remove")} />
                 ))}
                 {listeners.length === 0 && <p className="col-span-full text-xs text-muted-foreground">{tx("No listeners yet.")}</p>}
               </div>
+              </section>
             </>
           )}
         </div>

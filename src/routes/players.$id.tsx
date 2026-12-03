@@ -250,14 +250,19 @@ function PlayerPage() {
           <section className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-xs">
             <div className="flex items-center gap-2 border-b border-border/70 px-4 py-3"><UserRound className="h-4 w-4 text-primary" /><h2 className="text-xs font-black uppercase tracking-[0.16em]">{tx("Player profile")}</h2></div>
             <div className="p-3 sm:p-4">
-              {countryTeam.data ? <Link to="/teams/$id" params={{ id: countryTeam.data.id }} className="group flex items-center gap-4 rounded-2xl border border-primary/20 bg-primary/7 p-4 transition hover:border-primary/45 hover:bg-primary/10"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-card shadow-xs"><FlagIcon value={nat} size="sm" className="!h-7 !w-7 rounded-full object-cover" /></span><span className="min-w-0 flex-1"><span className="block text-[0.62rem] font-black uppercase tracking-[0.16em] text-muted-foreground">{tx("Nationality")}</span><span className="mt-1 block break-words text-lg font-black tracking-tight">{nationalityName}</span></span><ArrowRight className="h-4 w-4 text-primary transition group-hover:translate-x-0.5 rtl:rotate-180" /></Link> : <div className="flex items-center gap-4 rounded-2xl border border-border/70 bg-muted/30 p-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-card shadow-xs"><FlagIcon value={nat} size="sm" className="!h-7 !w-7 rounded-full object-cover" /></span><span><span className="block text-[0.62rem] font-black uppercase tracking-[0.16em] text-muted-foreground">{tx("Nationality")}</span><span className="mt-1 block text-lg font-black">{nationalityName}</span></span></div>}
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 sm:grid-cols-3">
+                {countryTeam.data ? (
+                  <Link to="/teams/$id" params={{ id: countryTeam.data.id }} className="group flex min-h-28 flex-col justify-between bg-card p-4 transition hover:bg-primary/5">
+                    <span className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-[0.62rem] font-black uppercase tracking-[0.14em] text-muted-foreground"><FlagIcon value={nat} size="sm" className="!h-5 !w-5 rounded-full object-cover" />{tx("Nationality")}</span><ArrowRight className="h-3.5 w-3.5 text-primary transition group-hover:translate-x-0.5 rtl:rotate-180" /></span>
+                    <span className="mt-3 break-words text-base font-black leading-tight tracking-tight text-foreground">{nationalityName}</span>
+                  </Link>
+                ) : <Stat label={tx("Nationality")} value={nationalityName} icon={<FlagIcon value={nat} size="sm" className="!h-5 !w-5 rounded-full object-cover" />} />}
                 <Stat label={tx("Age")} value={p.dob && age(p.dob) != null ? `${num(age(p.dob)!)} ${tx("yrs") ?? "yrs"}` : notAvailable} hint={p.dob ? num(dates.dob(p.dob)) : undefined} icon={<CalendarDays className="h-4 w-4" />} />
                 <Stat label={tx("Height")} value={heightValue} icon={<Ruler className="h-4 w-4" />} />
-                <Stat label={tx("Market value")} value={marketValue} icon={<CircleDollarSign className="h-4 w-4" />} />
                 <Stat label={tx("Position")} value={tx(p.position) ?? notAvailable} icon={<Shirt className="h-4 w-4" />} />
                 <Stat label={tx("Shirt number")} value={p.shirt_number != null ? `#${num(String(p.shirt_number))}` : notAvailable} icon={<Hash className="h-4 w-4" />} />
-              </div>
+                <Stat label={tx("Market value")} value={marketValue} icon={<CircleDollarSign className="h-4 w-4" />} />
+              </dl>
             </div>
           </section>
 
@@ -324,7 +329,7 @@ function PlayerPage() {
                       {tx(item.opponent?.name) ?? "—"}
                     </span>
                     {item.rating != null ? (
-                      <span className={`!grid !h-10 !w-10 !min-w-10 !place-items-center !rounded-full !p-0 text-xs font-black tabular-nums shadow-sm ring-2 ring-background ${ratingClass(item.rating)}`}>
+                      <span className={`!grid !h-9 !w-12 !min-w-12 !place-items-center !rounded-xl !p-0 text-xs font-black tabular-nums shadow-sm ring-2 ring-background ${ratingClass(item.rating)}`}>
                         {num(item.rating.toFixed(1))}
                       </span>
                     ) : (
@@ -428,9 +433,9 @@ function PlayerPage() {
 }
 
 function Stat({ label, value, icon, hint }: { label: string; value: string; icon?: React.ReactNode; hint?: string }) {
-  return <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-border/70 bg-muted/25 p-3.5 transition hover:border-primary/25 hover:bg-muted/45">
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-xs">{icon}</span>
-    <div className="min-w-0"><div className="text-[0.6rem] font-black uppercase tracking-[0.14em] text-muted-foreground">{label}</div><div className="mt-0.5 break-words text-sm font-bold leading-snug text-foreground">{value}</div>{hint && <div className="mt-0.5 text-[0.65rem] text-muted-foreground">{hint}</div>}</div>
+  return <div className="flex min-h-28 min-w-0 flex-col justify-between bg-card p-4 transition hover:bg-muted/25">
+    <div className="flex items-center gap-2 text-[0.6rem] font-black uppercase tracking-[0.14em] text-muted-foreground"><span className="grid h-5 w-5 shrink-0 place-items-center text-primary">{icon}</span><span>{label}</span></div>
+    <div className="mt-3 min-w-0"><div className="break-words text-base font-black leading-tight tracking-tight text-foreground">{value}</div>{hint && <div className="mt-1 text-[0.65rem] leading-snug text-muted-foreground">{hint}</div>}</div>
   </div>;
 }
 
@@ -523,8 +528,8 @@ function PlayerMatches({ data, playerId, playerTeamId }: { data: PlayerMatchData
                     <div className={isAway ? "text-muted-foreground" : ""}>{m.home_score != null ? num(String(m.home_score)) : ""}</div>
                     <div className={isHome ? "text-muted-foreground" : ""}>{m.away_score != null ? num(String(m.away_score)) : ""}</div>
                   </div>
-                  <div className="flex w-10 shrink-0 justify-end text-[0.7rem] font-bold">
-                    {rating != null ? <span className={`${ratingClass(rating)} !grid !h-10 !w-10 !min-w-10 !place-items-center !rounded-full !p-0 text-center text-xs shadow-sm ring-2 ring-background`}>{num(rating.toFixed(1))}</span>
+                  <div className="flex w-12 shrink-0 justify-end text-[0.7rem] font-bold">
+                    {rating != null ? <span className={`${ratingClass(rating)} !grid !h-9 !w-12 !min-w-12 !place-items-center !rounded-xl !p-0 text-center text-xs shadow-sm ring-2 ring-background`}>{num(rating.toFixed(1))}</span>
                       : data.benches[m.id] ? <BenchIcon className="h-4 w-6 text-muted-foreground" />
                       : <span className="font-semibold text-muted-foreground">{tx("N/A")}</span>}
                   </div>

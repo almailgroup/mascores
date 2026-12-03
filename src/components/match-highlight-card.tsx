@@ -1,53 +1,79 @@
+import { useState } from "react";
 import { Play } from "lucide-react";
 import { TeamCrest } from "@/components/team-crest";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTx } from "@/lib/auto-translate";
+import { useLogoAccent } from "@/lib/logo-accent";
+import { highlightPlayerSource } from "@/lib/highlight-player";
 
 type Side = { name?: string | null; logo?: string | null; photo?: string | null };
 
-/** Highlight poster: dark night backdrop, each player as a crisp framed portrait with crest badge, score in the middle. */
+/** Team-colored highlight poster with playback contained inside MaScores. */
 export function MatchHighlightCard({ href, home, away, score, leagueLogo }: { href: string; home: Side; away: Side; score: string; leagueLogo?: string | null }) {
   const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const homeAccent = useLogoAccent(home.logo);
+  const awayAccent = useLogoAccent(away.logo);
+  const homeColor = homeAccent?.color ?? "var(--primary)";
+  const awayColor = awayAccent?.color ?? "var(--primary)";
+  const source = highlightPlayerSource(href);
   const [h, a] = score.includes("-") ? score.split("-").map((s) => s.trim()) : [score, ""];
   const portrait = (side: Side, accent: string) => (
     <div className="relative flex flex-col items-center">
-      <div className="relative h-24 w-24 rounded-full p-[3px] shadow-2xl sm:h-32 sm:w-32" style={{ background: accent }}>
-        <div className="h-full w-full overflow-hidden rounded-full bg-[oklch(0.98_0_0)]">
+      <div className="relative h-24 w-24 rounded-full p-[3px] shadow-2xl sm:h-32 sm:w-32" style={{ background: `linear-gradient(135deg, ${accent}, var(--sports-header-foreground))` }}>
+        <div className="h-full w-full overflow-hidden rounded-full bg-[var(--sports-header-foreground)]">
           {side.photo
             ? <img src={side.photo} alt={side.name ?? ""} draggable={false} className="h-full w-full object-cover object-top" />
             : <div className="grid h-full w-full place-items-center"><TeamCrest name={side.name} logo={side.logo} className="h-14 w-14" /></div>}
         </div>
-        <span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-[oklch(0.98_0_0)] p-1 shadow-lg">
+        <span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-[var(--sports-header-foreground)] p-1 shadow-lg">
           <TeamCrest name={side.name} logo={side.logo} className="h-7 w-7" />
         </span>
       </div>
-      <span className="mt-2 max-w-[7.5rem] truncate text-center text-xs font-bold text-[oklch(0.98_0_0)]">{tx(side.name)}</span>
+      <span className="mt-2 max-w-[7.5rem] truncate text-center text-xs font-bold text-[var(--sports-header-foreground)]">{tx(side.name)}</span>
     </div>
   );
+
   return (
-    <a href={href} target="_blank" rel="noreferrer" dir="ltr"
-      className="group relative block overflow-hidden rounded-3xl bg-[oklch(0.17_0.04_260)] px-4 pb-5 pt-4 shadow-xl ring-1 ring-border">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_60%,color-mix(in_oklab,var(--primary)_45%,transparent),transparent_55%),radial-gradient(circle_at_85%_60%,color-mix(in_oklab,var(--destructive)_40%,transparent),transparent_55%)]" />
-      <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background:repeating-linear-gradient(90deg,oklch(0.98_0_0)_0_1px,transparent_1px_28px)]" />
-
-      <div className="relative flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-[0.65rem] font-black uppercase tracking-[0.25em] text-[oklch(0.98_0_0)]">
-          <span className="h-2 w-2 rounded-full bg-destructive" />{tx("Highlights")}
-        </span>
-        {leagueLogo && <img src={leagueLogo} alt="" className="h-7 w-7 rounded-full bg-[oklch(0.98_0_0)] object-contain p-0.5" />}
-      </div>
-
-      <div className="relative mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        {portrait(home, "linear-gradient(135deg,var(--primary),oklch(0.98_0_0))")}
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex items-center gap-1.5 text-4xl font-black tabular-nums leading-none text-[oklch(0.98_0_0)]">
-            <span>{h}</span>{a !== "" && <><span className="text-2xl opacity-50">-</span><span>{a}</span></>}
-          </div>
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-[oklch(0.98_0_0)] text-[oklch(0.17_0.04_260)] shadow-xl transition group-hover:scale-110">
-            <Play className="ms-0.5 h-5 w-5 fill-current" />
+    <>
+      <button type="button" onClick={() => setOpen(true)} dir="ltr" aria-label={tx("Watch highlights") ?? "Watch highlights"}
+        className="group relative block w-full overflow-hidden rounded-3xl bg-[var(--sports-header-surface)] px-4 pb-5 pt-4 text-start shadow-xl ring-1 ring-border">
+        <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 15% 60%, color-mix(in oklab, ${homeColor} 58%, transparent), transparent 55%), radial-gradient(circle at 85% 60%, color-mix(in oklab, ${awayColor} 58%, transparent), transparent 55%)` }} />
+        <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background:repeating-linear-gradient(90deg,var(--sports-header-foreground)_0_1px,transparent_1px_28px)]" />
+        <div className="relative flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-[0.65rem] font-black uppercase tracking-[0.25em] text-[var(--sports-header-foreground)]">
+            <Play className="h-3.5 w-3.5 fill-current" />{tx("Highlights")}
           </span>
+          {leagueLogo && <img src={leagueLogo} alt="" className="h-7 w-7 rounded-full bg-[var(--sports-header-foreground)] object-contain p-0.5" />}
         </div>
-        {portrait(away, "linear-gradient(225deg,var(--destructive),oklch(0.98_0_0))")}
-      </div>
-    </a>
+        <div className="relative mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          {portrait(home, homeColor)}
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex items-center gap-1.5 text-4xl font-black tabular-nums leading-none text-[var(--sports-header-foreground)]">
+              <span>{h}</span>{a !== "" && <><span className="text-2xl opacity-50">-</span><span>{a}</span></>}
+            </div>
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--sports-header-foreground)] text-[var(--sports-header-surface)] shadow-xl transition group-hover:scale-110">
+              <Play className="ms-0.5 h-5 w-5 fill-current" />
+            </span>
+          </div>
+          {portrait(away, awayColor)}
+        </div>
+      </button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="z-[160] h-[100dvh] w-screen max-w-none gap-0 overflow-hidden rounded-none border-0 bg-[var(--sports-header-surface)] p-0 text-[var(--sports-header-foreground)] sm:h-auto sm:max-h-[92dvh] sm:w-[min(94vw,72rem)] sm:max-w-6xl sm:rounded-3xl sm:border sm:border-border [&>button]:z-10 [&>button]:grid [&>button]:h-10 [&>button]:w-10 [&>button]:place-items-center [&>button]:rounded-full [&>button]:bg-[var(--sports-header-chip)] [&>button]:opacity-100">
+          <DialogHeader className="flex-row items-center justify-between gap-4 border-b border-[var(--sports-header-chip)] px-4 py-3 pe-16 text-start sm:px-5 sm:pe-16">
+            <div><DialogTitle className="text-base font-black">{tx("Highlights")}</DialogTitle><DialogDescription className="mt-0.5 text-xs text-[var(--sports-header-foreground)]/65">{tx(home.name)} {h}{a !== "" ? ` – ${a}` : ""} {tx(away.name)}</DialogDescription></div>
+          </DialogHeader>
+          <div className="flex min-h-0 flex-1 items-center justify-center bg-[var(--sports-header-surface)]">
+            {source?.kind === "video" ? (
+              <video src={source.url} controls autoPlay playsInline className="max-h-[calc(100dvh-5rem)] w-full sm:aspect-video sm:max-h-[calc(92dvh-5rem)]" />
+            ) : source ? (
+              <iframe key={source.url} src={source.url} title={tx("Match highlights") ?? "Match highlights"} className="h-[calc(100dvh-5rem)] w-full border-0 sm:aspect-video sm:h-auto sm:max-h-[calc(92dvh-5rem)]" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+            ) : <p className="p-8 text-center text-sm text-[var(--sports-header-foreground)]/70">{tx("This highlight video is unavailable.")}</p>}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
