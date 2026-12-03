@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Lock, Mic, MicOff, Phone, PhoneOff, UserRound } from "lucide-react";
+import { ArrowLeft, Bluetooth, Loader2, Lock, Mic, MicOff, Phone, PhoneOff, UserRound, Volume2, VolumeX } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
+import { useAudioRouting } from "@/lib/audio-routing";
 import { VoiceUserBadge } from "@/components/voice-people";
 import { startCallRingtone } from "@/lib/call-ringtone";
 import type { VoicePeer } from "@/lib/use-voice-room";
@@ -47,6 +48,7 @@ export function PrivateCallScreen({
 }) {
   const { lang } = useI18n();
   const label = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const audio = useAudioRouting();
   const [elapsed, setElapsed] = useState(0);
   const autoUnmuted = useRef(false);
 
@@ -208,30 +210,50 @@ export function PrivateCallScreen({
             </div>
           </div>
         ) : (
-          <div className="mx-auto flex items-center justify-center gap-8 rounded-[2rem] border border-[var(--sports-header-chip)] bg-[var(--sports-header-chip)]/60 px-8 py-4 backdrop-blur-xl">
-            <div className="flex flex-col items-center gap-1.5">
-              <button
-                type="button"
-                onClick={onToggleMute}
-                aria-label={muted ? label("Unmute microphone", "إلغاء كتم الصوت") : label("Mute microphone", "كتم الصوت")}
-                className={`grid h-15 w-15 place-items-center rounded-full transition active:scale-95 ${muted ? "bg-foreground text-background" : "bg-primary/20 text-[var(--sports-header-foreground)] ring-1 ring-primary/50"}`}
-              >
-                {muted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
-              </button>
-              <span className="text-[0.7rem] font-semibold opacity-80">{muted ? label("Muted", "مكتوم") : label("Mute", "كتم")}</span>
+          <div className="mx-auto flex flex-col items-center gap-3">
+            <div className="flex items-center gap-2 rounded-full border border-[var(--sports-header-chip)] bg-[var(--sports-header-chip)]/60 px-3.5 py-1.5 text-[0.66rem] font-bold uppercase tracking-[0.16em] backdrop-blur-xl transition-colors duration-300">
+              <Bluetooth className={`h-3.5 w-3.5 shrink-0 transition-colors duration-300 ${audio.bluetooth ? "text-primary" : "opacity-45"}`} />
+              <span className="truncate">{audio.bluetooth ? `${label("Bluetooth", "بلوتوث")} · ${audio.bluetooth.label}` : label("Bluetooth not connected", "لا يوجد بلوتوث متصل")}</span>
             </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <button
-                type="button"
-                disabled={saving}
-                onClick={onEnd}
-                aria-label={label("End call", "إنهاء المكالمة")}
-                className="grid h-15 w-15 place-items-center rounded-full bg-destructive text-destructive-foreground shadow-lg transition active:scale-95 disabled:opacity-60"
-              >
-                {saving ? <Loader2 className="h-6 w-6 animate-spin" /> : <PhoneOff className="h-6 w-6" />}
-              </button>
-              <span className="text-[0.7rem] font-semibold opacity-80">{label("End", "إنهاء")}</span>
+            <div className="mx-auto flex items-center justify-center gap-6 rounded-[2rem] border border-[var(--sports-header-chip)] bg-[var(--sports-header-chip)]/60 px-6 py-4 backdrop-blur-xl">
+              <div className="flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  aria-pressed={muted}
+                  aria-label={muted ? label("Unmute microphone", "إلغاء كتم الصوت") : label("Mute microphone", "كتم الصوت")}
+                  className={`grid h-15 w-15 place-items-center rounded-full shadow-lg transition-all duration-300 active:scale-95 ${muted ? "bg-destructive text-destructive-foreground shadow-destructive/30" : "bg-primary text-primary-foreground shadow-primary/30"}`}
+                >
+                  {muted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+                </button>
+                <span className="text-[0.7rem] font-semibold opacity-85">{muted ? label("Muted", "مكتوم") : label("Microphone on", "الميكروفون يعمل")}</span>
+              </div>
+              <div className="flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={audio.toggleSpeaker}
+                  aria-pressed={audio.speakerOn}
+                  aria-label={audio.speakerOn ? label("Turn speaker off", "إيقاف مكبر الصوت") : label("Turn speaker on", "تشغيل مكبر الصوت")}
+                  className={`grid h-15 w-15 place-items-center rounded-full shadow-lg transition-all duration-300 active:scale-95 ${audio.speakerOn ? "bg-primary text-primary-foreground shadow-primary/30" : "bg-foreground/15 text-[var(--sports-header-foreground)] ring-1 ring-primary/50"}`}
+                >
+                  {audio.speakerOn ? <Volume2 className="h-6 w-6" /> : <VolumeX className="h-6 w-6" />}
+                </button>
+                <span className="text-[0.7rem] font-semibold opacity-85">{audio.speakerOn ? label("Speaker on", "مكبر الصوت يعمل") : label("Speaker off", "مكبر الصوت متوقف")}</span>
+              </div>
+              <div className="flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={onEnd}
+                  aria-label={label("End call", "إنهاء المكالمة")}
+                  className="grid h-15 w-15 place-items-center rounded-full bg-destructive text-destructive-foreground shadow-lg shadow-destructive/30 transition-all duration-300 active:scale-95 disabled:opacity-60"
+                >
+                  {saving ? <Loader2 className="h-6 w-6 animate-spin" /> : <PhoneOff className="h-6 w-6" />}
+                </button>
+                <span className="text-[0.7rem] font-semibold opacity-85">{label("End", "إنهاء")}</span>
+              </div>
             </div>
+            {!audio.supported && <p className="text-[0.66rem] font-semibold opacity-60">{label("Speaker switching follows your phone's own audio settings", "تبديل مكبر الصوت يتبع إعدادات الصوت في جهازك")}</p>}
           </div>
         )}
       </footer>

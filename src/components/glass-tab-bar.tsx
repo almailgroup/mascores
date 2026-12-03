@@ -137,7 +137,7 @@ export function GlassTabBar({ items, activeIndex, label, onReselect }: {
     >
       {renderTabs(false)}
       <div ref={clipRef} aria-hidden className="pointer-events-none absolute inset-0 z-10 will-change-[clip-path]">
-        <div ref={innerRef} className="flex h-full items-center text-primary will-change-transform" style={{ padding: PAD }}>
+        <div ref={innerRef} className="flex h-full items-center text-primary-foreground will-change-transform" style={{ padding: PAD }}>
           {renderTabs(true)}
         </div>
       </div>

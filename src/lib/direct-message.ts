@@ -41,6 +41,32 @@ export function visibleDirectMessages(messages: DirectMessage[], userId: string,
   });
 }
 
+export type ConversationRow = { peer: string; message: DirectMessage; deleted: boolean };
+
+/** A conversation counts as deleted while its newest message predates the owner's deletion. */
+export function isConversationDeleted(latestMessage: DirectMessage, cutoff?: string) {
+  return !!cutoff && latestMessage.created_at <= cutoff;
+}
+
+/** Newest message per peer, keeping deleted chats listed so they can read "Deleted message". */
+export function conversationRows(messages: DirectMessage[], userId: string, deletions?: Record<string, string>): ConversationRow[] {
+  const latest = new Map<string, DirectMessage>();
+  for (const message of messages) {
+    const peer = conversationPeer(message, userId);
+    const current = latest.get(peer);
+    if (!current || message.created_at > current.created_at) latest.set(peer, message);
+  }
+  return [...latest.entries()]
+    .map(([peer, message]) => ({ peer, message, deleted: isConversationDeleted(message, deletions?.[peer]) }))
+    .sort((a, b) => b.message.created_at.localeCompare(a.message.created_at));
+}
+
+/** True when some of this peer's messages are hidden behind the deletion cutoff. */
+export function hasDeletedMessages(messages: DirectMessage[], userId: string, peer: string, cutoff?: string) {
+  if (!cutoff) return false;
+  return messages.some((message) => conversationPeer(message, userId) === peer && message.created_at <= cutoff);
+}
+
 export function latestConversations(messages: DirectMessage[], userId: string, deletions?: Record<string, string>) {
   const latest = new Map<string, DirectMessage>();
   for (const message of visibleDirectMessages(messages, userId, deletions)) {

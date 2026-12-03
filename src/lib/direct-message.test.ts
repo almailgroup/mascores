@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   canEditDirectMessage,
   canUnsendDirectMessage,
+  conversationRows,
   directMessageSchema,
   editDirectMessageSchema,
+  hasDeletedMessages,
   latestConversations,
   visibleDirectMessages,
   type DirectMessage,
@@ -50,5 +52,32 @@ describe("private messaging", () => {
 
     expect(visibleDirectMessages(rows, "me", deletions).map((r) => r.id)).toEqual(["3"]);
     expect(latestConversations(rows, "me", deletions).map((r) => r.id)).toEqual(["3"]);
+  });
+
+  it("keeps a deleted chat listed as deleted until a newer message arrives", () => {
+    const rows: DirectMessage[] = [
+      { id: "1", sender_id: "me", recipient_id: "peer-a", body: "old", created_at: "2026-12-03T08:00:00Z", read_at: null },
+      { id: "2", sender_id: "peer-b", recipient_id: "me", body: "before delete", created_at: "2026-12-03T08:05:00Z", read_at: null },
+      { id: "3", sender_id: "peer-b", recipient_id: "me", body: "after delete", created_at: "2026-12-03T09:10:00Z", read_at: null },
+    ];
+    const deletions = { "peer-a": "2026-12-03T08:30:00Z", "peer-b": "2026-12-03T08:30:00Z" };
+
+    const listed = conversationRows(rows, "me", deletions);
+    expect(listed.map((row) => row.peer)).toEqual(["peer-b", "peer-a"]);
+    expect(listed.find((row) => row.peer === "peer-a")?.deleted).toBe(true);
+    expect(listed.find((row) => row.peer === "peer-b")?.deleted).toBe(false);
+    expect(listed.find((row) => row.peer === "peer-b")?.message.id).toBe("3");
+  });
+
+  it("reports hidden messages only for the conversation whose history was deleted", () => {
+    const rows: DirectMessage[] = [
+      { id: "1", sender_id: "me", recipient_id: "peer-a", body: "old", created_at: "2026-12-03T08:00:00Z", read_at: null },
+      { id: "3", sender_id: "peer-b", recipient_id: "me", body: "after delete", created_at: "2026-12-03T09:10:00Z", read_at: null },
+    ];
+    const deletions = { "peer-a": "2026-12-03T08:30:00Z", "peer-b": "2026-12-03T08:30:00Z" };
+
+    expect(hasDeletedMessages(rows, "me", "peer-a", deletions["peer-a"])).toBe(true);
+    expect(hasDeletedMessages(rows, "me", "peer-b", deletions["peer-b"])).toBe(false);
+    expect(hasDeletedMessages(rows, "me", "peer-a", undefined)).toBe(false);
   });
 });

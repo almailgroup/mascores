@@ -754,15 +754,21 @@ a:has([aria-label*="match notifications"]):active { filter: none; transform: non
 }
 
 /* iOS liquid-glass lens for the native tab bar */
+/* Liquid glass lens: the sampled MaScores logo blue, held darker so the active tab reads like the mark itself. */
+:root {
+  --mas-glass-blue: #123d86;
+}
 .mas-glass-lens {
-  background: color-mix(in oklab, var(--foreground) 9%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--background) 40%, transparent);
+  background: color-mix(in oklab, var(--mas-glass-blue) 84%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--background) 26%, transparent),
+    0 6px 20px -8px color-mix(in oklab, var(--mas-glass-blue) 80%, transparent);
 }
 .mas-glass-lens.is-pressed {
-  background: color-mix(in oklab, var(--background) 6%, transparent);
+  background: color-mix(in oklab, var(--mas-glass-blue) 68%, transparent);
   backdrop-filter: saturate(180%) brightness(1.05);
   box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--foreground) 18%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--mas-glass-blue) 55%, transparent),
     inset 3px 0 6px -2px oklch(0.75 0.2 330 / 0.55),
     inset -3px 0 6px -2px oklch(0.8 0.17 200 / 0.55),
     inset 0 3px 6px -2px oklch(0.88 0.16 95 / 0.5),
