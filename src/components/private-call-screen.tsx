@@ -108,6 +108,7 @@ export function PrivateCallScreen({
     <div
       dir={lang === "ar" ? "rtl" : "ltr"}
       data-no-gesture
+      data-no-pull-refresh
       className="fixed inset-0 z-40 flex flex-col justify-between overflow-hidden bg-[var(--sports-header-surface)] px-5 pt-[max(1rem,var(--sa-top))] pb-[max(1.75rem,var(--sa-bottom))] text-[var(--sports-header-foreground)]"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 [background:radial-gradient(circle_at_50%_26%,color-mix(in_oklab,var(--primary)_28%,transparent),transparent_58%)]" />
@@ -253,7 +254,7 @@ export function PrivateCallScreen({
                 <span className="text-[0.7rem] font-semibold opacity-85">{label("End", "إنهاء")}</span>
               </div>
             </div>
-            {!audio.supported && <p className="text-[0.66rem] font-semibold opacity-60">{label("Speaker switching follows your phone's own audio settings", "تبديل مكبر الصوت يتبع إعدادات الصوت في جهازك")}</p>}
+            {!audio.supported && <p className="text-[0.66rem] font-semibold opacity-60">{label("Install the latest app update to switch speaker/earpiece directly", "حدّث التطبيق لتبديل مكبر الصوت وسماعة الأذن مباشرة")}</p>}
           </div>
         )}
       </footer>

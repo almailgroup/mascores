@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import AVFoundation
 import Photos
 import AuthenticationServices
 import ObjectiveC
@@ -166,6 +167,10 @@ public class NativeTabBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarController
             controller.view.semanticContentAttribute = direction
             controller.tabBar.semanticContentAttribute = direction
             host.overrideUserInterfaceStyle = dark ? .dark : .light
+            // Match the darker MaScores logo blue for the selected tab in iOS Liquid Glass and classic tab bars.
+            controller.tabBar.tintColor = dark
+                ? UIColor(red: 28.0 / 255.0, green: 84.0 / 255.0, blue: 196.0 / 255.0, alpha: 1.0)
+                : UIColor(red: 8.0 / 255.0, green: 30.0 / 255.0, blue: 74.0 / 255.0, alpha: 1.0)
             let sig = items.map { "\($0["title"] as? String ?? "")|\($0["icon"] as? String ?? "")" }.joined(separator: ",")
             if sig != self.signature {
                 self.signature = sig
@@ -199,11 +204,97 @@ public class NativeTabBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarController
     }
 }
 
+@objc(AudioRoute)
+public class AudioRoutePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AudioRoutePlugin"
+    public let jsName = "AudioRoute"
+    public let pluginMethods = [
+        CAPPluginMethod(name: "setSpeaker", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "reset", returnType: CAPPluginReturnPromise),
+    ]
+    private var routeObserver: NSObjectProtocol?
+
+    public override func load() {
+        super.load()
+        routeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.notifyListeners("routeChange", data: self.currentState())
+        }
+    }
+
+    deinit {
+        if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+    }
+
+    private func currentState() -> [String: Any] {
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        var speakerOn = false
+        var bluetoothName: String? = nil
+        var routeKind = "earpiece"
+        for out in outputs {
+            switch out.portType {
+            case .builtInSpeaker:
+                speakerOn = true
+                routeKind = "speaker"
+            case .bluetoothHFP, .bluetoothA2DP, .bluetoothLE:
+                bluetoothName = out.portName
+                routeKind = "bluetooth"
+            case .headphones, .headsetMic, .usbAudio:
+                routeKind = "wired"
+            case .builtInReceiver:
+                routeKind = "earpiece"
+            default:
+                break
+            }
+        }
+        var data: [String: Any] = ["speakerOn": speakerOn, "routeKind": routeKind]
+        if let bluetoothName { data["bluetoothName"] = bluetoothName }
+        return data
+    }
+
+    @objc func setSpeaker(_ call: CAPPluginCall) {
+        let enabled = call.getBool("enabled") ?? true
+        DispatchQueue.main.async {
+            let session = AVAudioSession.sharedInstance()
+            do {
+                var options: AVAudioSession.CategoryOptions = [.allowBluetooth, .allowBluetoothA2DP]
+                if enabled { options.insert(.defaultToSpeaker) }
+                try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
+                try session.setActive(true)
+                try session.overrideOutputAudioPort(enabled ? .speaker : .none)
+                call.resolve(self.currentState())
+            } catch {
+                call.reject("Could not switch audio output: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    @objc func getState(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(self.currentState())
+        }
+    }
+
+    @objc func reset(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let session = AVAudioSession.sharedInstance()
+            try? session.overrideOutputAudioPort(.none)
+            call.resolve()
+        }
+    }
+}
+
 class MASBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(PhotoLibraryPlugin())
         bridge?.registerPluginInstance(AuthSheetPlugin())
         bridge?.registerPluginInstance(NativeTabBarPlugin())
+        bridge?.registerPluginInstance(AudioRoutePlugin())
         // Remove the web-only keyboard form assistant bar (arrows + Done).
         FormAssistantBarHider.start(over: webView)
         webView?.scrollView.showsVerticalScrollIndicator = false

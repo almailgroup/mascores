@@ -32,6 +32,24 @@ export function canUnsendDirectMessage(message: DirectMessage, userId: string | 
   return !!userId && message.sender_id === userId;
 }
 
+/** Private 1-on-1 calls are only available when both people follow each other and neither blocked the other. */
+export function canStartPrivateCall(state: {
+  callerId?: string | null;
+  peerId?: string | null;
+  blocked: boolean;
+  iFollowPeer: boolean;
+  peerFollowsMe: boolean;
+}): boolean {
+  return Boolean(
+    state.callerId
+    && state.peerId
+    && state.callerId !== state.peerId
+    && !state.blocked
+    && state.iFollowPeer
+    && state.peerFollowsMe,
+  );
+}
+
 /** Hides messages from conversations deleted at or after each message's timestamp. */
 export function visibleDirectMessages(messages: DirectMessage[], userId: string, deletions?: Record<string, string>) {
   if (!deletions) return messages;

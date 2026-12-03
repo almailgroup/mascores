@@ -3779,6 +3779,10 @@ export type Database = {
       }
       admin_unlock_allowed: { Args: { _uid: string }; Returns: boolean }
       ar_skeleton: { Args: { _t: string }; Returns: string }
+      are_mutual_followers: {
+        Args: { _a: string; _b: string }
+        Returns: boolean
+      }
       block_user: { Args: { _target: string }; Returns: undefined }
       can_view_recording: { Args: { _id: string }; Returns: boolean }
       can_view_social_profile: { Args: { _host: string }; Returns: boolean }

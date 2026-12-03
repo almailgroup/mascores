@@ -1,9 +1,8 @@
-/** Match pages use a lighter pull; other pages keep their existing gesture. */
-export function pullRefreshSettings(pathname: string) {
-  const matchPage = /^\/matches\/[^/]+\/?$/.test(pathname);
+/** Consistent, light iOS-style pull-to-refresh settings across every page. */
+export function pullRefreshSettings(_pathname: string) {
   return {
-    threshold: matchPage ? 90 : 180,
-    resistance: matchPage ? 140 : 230,
-    topTolerance: matchPage ? 2 : 0,
+    threshold: 72,
+    resistance: 120,
+    topTolerance: 4,
   };
 }

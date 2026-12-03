@@ -1,17 +1,47 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 export type AudioOutputKind = "bluetooth" | "speaker" | "earpiece" | "other";
 
 export type AudioOutput = { deviceId: string; label: string; kind: AudioOutputKind };
 
+type NativeAudioRouteState = { speakerOn: boolean; routeKind: string; bluetoothName?: string };
+interface NativeAudioRoutePlugin {
+  setSpeaker(opts: { enabled: boolean }): Promise<NativeAudioRouteState>;
+  getState(): Promise<NativeAudioRouteState>;
+  reset(): Promise<void>;
+  addListener(event: "routeChange", cb: (state: NativeAudioRouteState) => void): Promise<PluginListenerHandle>;
+}
+
+const NativeAudioRoute = registerPlugin<NativeAudioRoutePlugin>("AudioRoute");
+
+/** True when running inside an iOS or Android app build that ships native speaker/Bluetooth routing. */
+export function hasNativeAudioRoute(): boolean {
+  try {
+    return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("AudioRoute");
+  } catch {
+    return false;
+  }
+}
+
 const BLUETOOTH_PATTERN = /bluetooth|headset|headphone|earbud|buds|airpods|beats|jbl|bose|sony|sennheiser|soundcore|plantronics|jabra|anker|huawei|xiaomi|galaxy buds|car|auto/i;
 
 /** Turns a browser device label into the kind of output the call screen should show. */
 export function classifyAudioOutput(label: string): AudioOutputKind {
-  if (/receiver|earpiece/i.test(label)) return "earpiece";
+  if (/receiver|earpiece|handset|communications/i.test(label)) return "earpiece";
   if (BLUETOOTH_PATTERN.test(label)) return "bluetooth";
   if (/speaker|default/i.test(label)) return "speaker";
   return "other";
+}
+
+/** Chooses the target browser audio sink id for speaker-on vs speaker-off. */
+export function pickAudioSinkId(outputs: AudioOutput[], speakerOn: boolean): string | null {
+  const bluetooth = outputs.find((o) => o.kind === "bluetooth");
+  const earpiece = outputs.find((o) => o.kind === "earpiece");
+  const explicitSpeaker = outputs.find((o) => o.kind === "speaker" && o.deviceId !== "default" && o.deviceId !== "communications");
+  const anySpeaker = outputs.find((o) => o.kind === "speaker");
+  if (speakerOn) return explicitSpeaker?.deviceId ?? anySpeaker?.deviceId ?? null;
+  return bluetooth?.deviceId ?? earpiece?.deviceId ?? outputs.find((o) => o.deviceId === "communications")?.deviceId ?? null;
 }
 
 export async function listAudioOutputs(): Promise<AudioOutput[]> {
@@ -55,34 +85,78 @@ export async function applyAudioSink(deviceId: string | null) {
 export function useAudioRouting() {
   const [outputs, setOutputs] = useState<AudioOutput[]>([]);
   const [speakerOn, setSpeakerOn] = useState(true);
+  const [nativeState, setNativeState] = useState<NativeAudioRouteState | null>(null);
+  const native = useMemo(() => hasNativeAudioRoute(), []);
   const supported = useMemo(() => canRouteAudio(), []);
 
   const refresh = useCallback(async () => {
+    if (native) {
+      try { setNativeState(await NativeAudioRoute.getState()); } catch { /* ignore */ }
+    }
     setOutputs(await listAudioOutputs());
-  }, []);
+  }, [native]);
 
   useEffect(() => {
     void refresh();
+    let nativeListener: PluginListenerHandle | undefined;
+    if (native) {
+      void NativeAudioRoute.addListener("routeChange", (state) => {
+        setNativeState(state);
+        setSpeakerOn(state.speakerOn);
+      }).then((handle) => { nativeListener = handle; }).catch(() => {});
+    }
     const media = typeof navigator !== "undefined" ? navigator.mediaDevices : undefined;
-    if (!media?.addEventListener) return;
     const onChange = () => { void refresh(); };
-    media.addEventListener("devicechange", onChange);
-    return () => media.removeEventListener("devicechange", onChange);
-  }, [refresh]);
+    media?.addEventListener?.("devicechange", onChange);
+    return () => {
+      media?.removeEventListener?.("devicechange", onChange);
+      void nativeListener?.remove();
+      if (native) void NativeAudioRoute.reset().catch(() => {});
+    };
+  }, [refresh, native]);
 
-  const bluetooth = useMemo(() => outputs.find((output) => output.kind === "bluetooth") ?? null, [outputs]);
+  const bluetooth = useMemo<AudioOutput | null>(() => {
+    if (nativeState?.bluetoothName) return { deviceId: "native-bluetooth", label: nativeState.bluetoothName, kind: "bluetooth" };
+    return outputs.find((output) => output.kind === "bluetooth") ?? null;
+  }, [nativeState?.bluetoothName, outputs]);
   const earpiece = useMemo(() => outputs.find((output) => output.kind === "earpiece") ?? null, [outputs]);
 
+  const applyCurrentRoute = useCallback(async (wantSpeaker: boolean) => {
+    if (native) {
+      try {
+        const state = await NativeAudioRoute.setSpeaker({ enabled: wantSpeaker });
+        setNativeState(state);
+        return;
+      } catch {
+        // Fall through to browser routing if the native session is temporarily busy.
+      }
+    }
+    await applyAudioSink(pickAudioSinkId(outputs, wantSpeaker));
+  }, [native, outputs]);
+
   useEffect(() => {
-    void applyAudioSink(speakerOn ? null : (bluetooth?.deviceId ?? earpiece?.deviceId ?? null));
-  }, [speakerOn, bluetooth?.deviceId, earpiece?.deviceId]);
+    void applyCurrentRoute(speakerOn);
+    if (typeof window === "undefined") return;
+    const onMounted = () => { void applyCurrentRoute(speakerOn); };
+    window.addEventListener("mas-audio-mounted", onMounted);
+    return () => window.removeEventListener("mas-audio-mounted", onMounted);
+  }, [speakerOn, applyCurrentRoute]);
+
+  const canSwitchSpeaker = native || (supported && outputs.length > 1);
 
   return {
     outputs,
     bluetooth,
     earpiece,
-    supported,
+    supported: canSwitchSpeaker,
+    native,
     speakerOn,
-    toggleSpeaker: () => setSpeakerOn((current) => !current),
+    toggleSpeaker: () => {
+      setSpeakerOn((current) => {
+        const next = !current;
+        void applyCurrentRoute(next);
+        return next;
+      });
+    },
   };
 }

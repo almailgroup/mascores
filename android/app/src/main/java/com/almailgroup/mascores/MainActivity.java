@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         // SystemBars plugin injects the real bar heights into the page.
         EdgeToEdge.enable(this);
         registerPlugin(PhotoLibraryPlugin.class);
+        registerPlugin(AudioRoutePlugin.class);
         super.onCreate(savedInstanceState);
         if (bridge != null && bridge.getWebView() != null) {
             bridge.getWebView().setVerticalScrollBarEnabled(false);

@@ -122,11 +122,16 @@ async function pushOne(host: string, jwt: string, topic: string, token: string, 
   return { ok: res.ok, status: res.status, reason };
 }
 
-async function sendTo(tokens: string[], title: string, body: string, path: string | undefined, threadId?: string, sound = "default"): Promise<SendResult[]> {
+async function sendTo(tokens: string[], title: string, body: string, path: string | undefined, threadId?: string, sound = "default", timeSensitive = false): Promise<SendResult[]> {
   const jwt = await apnsJwt();
   const host = (Deno.env.get("APNS_HOST") ?? "api.push.apple.com").trim();
   const topic = (Deno.env.get("APNS_BUNDLE_ID") ?? "").trim();
-  const payload = JSON.stringify({ aps: { alert: { title, body }, sound, "thread-id": threadId }, path });
+  const aps: Record<string, unknown> = { alert: { title, body }, sound, "thread-id": threadId };
+  if (timeSensitive) {
+    aps["interruption-level"] = "time-sensitive";
+    aps["relevance-score"] = 1.0;
+  }
+  const payload = JSON.stringify({ aps, path });
   return Promise.all(tokens.map(async (token) => {
     let r = await pushOne(host, jwt, topic, token, payload);
     // Builds run straight from Xcode use Apple's test servers; TestFlight/App Store use production.
@@ -139,15 +144,15 @@ async function sendTo(tokens: string[], title: string, body: string, path: strin
 }
 
 // deno-lint-ignore no-explicit-any
-async function deliver(admin: any, userIds: string[], msg: Msg, path: string | undefined, threadId: string | undefined, sound: string, soundAr = sound) {
+async function deliver(admin: any, userIds: string[], msg: Msg, path: string | undefined, threadId: string | undefined, sound: string, soundAr = sound, timeSensitive = false) {
   if (!userIds.length) return { sent: 0, failed: 0, recipients: 0, devices: 0, errors: [] as string[] };
   const { data: devices } = await admin.from("device_tokens").select("token,locale").in("user_id", userIds);
   const all = (devices ?? []) as { token: string; locale: string }[];
   const ar = all.filter((d) => d.locale === "ar").map((d) => d.token);
   const en = all.filter((d) => d.locale !== "ar").map((d) => d.token);
   const results = [
-    ...(en.length ? await sendTo(en, msg.title_en, msg.body_en, path, threadId, sound) : []),
-    ...(ar.length ? await sendTo(ar, msg.title_ar, msg.body_ar, path, threadId, soundAr) : []),
+    ...(en.length ? await sendTo(en, msg.title_en, msg.body_en, path, threadId, sound, timeSensitive) : []),
+    ...(ar.length ? await sendTo(ar, msg.title_ar, msg.body_ar, path, threadId, soundAr, timeSensitive) : []),
   ];
   // Only tokens Apple reports as dead (410, or invalid on both servers) are removed.
   const stale = results.filter((r) => r.status === 410 || (r.status === 400 && (r.reason ?? "").includes("BadDeviceToken"))).map((r) => r.token);
@@ -266,7 +271,8 @@ async function dispatchBroadcast(admin: any, id: string) {
     userIds = [...new Set((data ?? []).map((d: { user_id: string }) => d.user_id))] as string[];
   }
   const sound = `${KIND_SOUNDS[b.kind] ?? "custom"}.caf`;
-  const result = await deliver(admin, userIds, b, b.path ?? undefined, b.kind, sound);
+  const isIncomingCall = b.kind === "voice" && b.audience_type === "user" && typeof b.path === "string" && b.path.startsWith("/voice/");
+  const result = await deliver(admin, userIds, b, b.path ?? undefined, b.kind, sound, sound, isIncomingCall);
   await admin.from("push_broadcasts").update({ result }).eq("id", id);
   return Response.json(result);
 }

@@ -471,22 +471,21 @@ function CompetitionMatches({ data }: { data: MatchWithTeams[] }) {
   });
   // Open on the round being played now: first round with an unfinished match, else the last one.
   const currentKey = currentCompetitionRound(list)?.key;
-  const currentIndex = currentKey ? Math.max(0, list.findIndex((b) => b.key === currentKey)) : 0;
-  const [showEarlier, setShowEarlier] = useState(false);
-  const visibleList = showEarlier || currentIndex <= 0 ? list : list.slice(currentIndex);
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (scrolled.current || !currentKey) return;
+    scrolled.current = true;
+    const el = document.querySelector(`[data-round-key="${CSS.escape(currentKey)}"]`);
+    if (el) requestAnimationFrame(() => {
+      const header = document.querySelector<HTMLElement>("[data-refresh-header]");
+      if (!header) return;
+      header.dataset.preserveCollapse = "true";
+      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 12, behavior: "instant" });
+    });
+  }, [currentKey]);
   return (
     <div className="space-y-3">
-      {currentIndex > 0 && (
-        <button
-          type="button"
-          onClick={() => setShowEarlier((prev) => !prev)}
-          className="flex w-full items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 text-xs font-bold text-primary transition-colors hover:bg-muted/60"
-        >
-          <span>{showEarlier ? tx("Hide earlier rounds") : `${tx("Show earlier rounds")} (${num(currentIndex)})`}</span>
-          <ChevronRight className={`h-4 w-4 transition-transform ${showEarlier ? "-rotate-90" : "rotate-90"}`} />
-        </button>
-      )}
-      {visibleList.map((bucket) => (
+      {list.map((bucket) => (
         <div key={bucket.key || "all"} data-round-key={bucket.key} style={{ scrollMarginTop: "6rem" }} className="overflow-hidden rounded-2xl border border-border bg-card">
           <div className="border-b border-border px-4 py-3 text-sm font-bold">
             {[bucket.round.startsWith("#") ? `${tx("Round")} ${num(Number(bucket.round.slice(1)))}` : (tx(bucket.round) || tx("Matches")), bucket.group ? tx(bucket.group) : null].filter(Boolean).join(" · ")}

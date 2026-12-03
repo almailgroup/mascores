@@ -136,13 +136,13 @@ export function GlassTabBar({ items, activeIndex, label, onReselect }: {
       onContextMenu={(e) => e.preventDefault()}
     >
       {renderTabs(false)}
-      <div ref={clipRef} aria-hidden className="pointer-events-none absolute inset-0 z-10 will-change-[clip-path]">
+      <div ref={lensRef} aria-hidden className="mas-glass-lens pointer-events-none absolute left-0 z-10 rounded-full will-change-transform"
+        style={{ top: PAD, bottom: PAD, transformOrigin: "50% 50%" }} />
+      <div ref={clipRef} aria-hidden className="pointer-events-none absolute inset-0 z-20 will-change-[clip-path]">
         <div ref={innerRef} className="flex h-full items-center text-primary-foreground will-change-transform" style={{ padding: PAD }}>
           {renderTabs(true)}
         </div>
       </div>
-      <div ref={lensRef} aria-hidden className="mas-glass-lens pointer-events-none absolute left-0 z-20 rounded-full will-change-transform"
-        style={{ top: PAD, bottom: PAD, transformOrigin: "50% 50%" }} />
     </div>
   );
 }

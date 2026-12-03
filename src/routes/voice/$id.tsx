@@ -735,6 +735,7 @@ function RemoteAudio({ stream }: { stream: MediaStream }) {
     if (node.srcObject !== stream) node.srcObject = stream;
     node.muted = false;
     node.volume = 1;
+    window.dispatchEvent(new Event("mas-audio-mounted"));
     const play = () => { void node.play().catch(() => undefined); };
     play();
     // Mobile browsers block autoplay until the listener interacts with the page.

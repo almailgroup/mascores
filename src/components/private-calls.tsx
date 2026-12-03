@@ -12,6 +12,14 @@ import { notifyIncomingCallNative, startCallRingtone } from "@/lib/call-ringtone
 /** Creates or reuses the single invitation-only audio room for two people. */
 export async function startPrivateCall(callerId: string, peerId: string) {
   if (callerId === peerId) throw new Error("Choose another person");
+  const { data: followRows, error: followError } = await supabase
+    .from("profile_follows")
+    .select("follower_id,following_id")
+    .or(`and(follower_id.eq.${callerId},following_id.eq.${peerId}),and(follower_id.eq.${peerId},following_id.eq.${callerId})`);
+  if (followError) throw followError;
+  const iFollow = (followRows ?? []).some((r) => r.follower_id === callerId && r.following_id === peerId);
+  const followsMe = (followRows ?? []).some((r) => r.follower_id === peerId && r.following_id === callerId);
+  if (!iFollow || !followsMe) throw new Error("MUTUAL_FOLLOW_REQUIRED");
   const pair = `and(host_id.eq.${callerId},direct_peer_id.eq.${peerId}),and(host_id.eq.${peerId},direct_peer_id.eq.${callerId})`;
   const { data: existing, error: lookupError } = await supabase
     .from("voice_rooms")

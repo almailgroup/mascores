@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   canEditDirectMessage,
+  canStartPrivateCall,
   canUnsendDirectMessage,
-  conversationRows,
   directMessageSchema,
   editDirectMessageSchema,
-  hasDeletedMessages,
   latestConversations,
   visibleDirectMessages,
   type DirectMessage,
@@ -42,7 +41,7 @@ describe("private messaging", () => {
     expect(editDirectMessageSchema.parse({ body: " updated " }).body).toBe("updated");
   });
 
-  it("hides deleted chats until a newer message arrives", () => {
+  it("removes deleted chats completely from the list until a newer message arrives", () => {
     const rows: DirectMessage[] = [
       { id: "1", sender_id: "me", recipient_id: "peer-a", body: "old", created_at: "2026-12-03T08:00:00Z", read_at: null },
       { id: "2", sender_id: "peer-b", recipient_id: "me", body: "before delete", created_at: "2026-12-03T08:05:00Z", read_at: null },
@@ -52,32 +51,15 @@ describe("private messaging", () => {
 
     expect(visibleDirectMessages(rows, "me", deletions).map((r) => r.id)).toEqual(["3"]);
     expect(latestConversations(rows, "me", deletions).map((r) => r.id)).toEqual(["3"]);
+    expect(latestConversations(rows, "me", { "peer-a": "2026-12-03T08:30:00Z", "peer-b": "2026-12-03T09:15:00Z" })).toEqual([]);
   });
 
-  it("keeps a deleted chat listed as deleted until a newer message arrives", () => {
-    const rows: DirectMessage[] = [
-      { id: "1", sender_id: "me", recipient_id: "peer-a", body: "old", created_at: "2026-12-03T08:00:00Z", read_at: null },
-      { id: "2", sender_id: "peer-b", recipient_id: "me", body: "before delete", created_at: "2026-12-03T08:05:00Z", read_at: null },
-      { id: "3", sender_id: "peer-b", recipient_id: "me", body: "after delete", created_at: "2026-12-03T09:10:00Z", read_at: null },
-    ];
-    const deletions = { "peer-a": "2026-12-03T08:30:00Z", "peer-b": "2026-12-03T08:30:00Z" };
-
-    const listed = conversationRows(rows, "me", deletions);
-    expect(listed.map((row) => row.peer)).toEqual(["peer-b", "peer-a"]);
-    expect(listed.find((row) => row.peer === "peer-a")?.deleted).toBe(true);
-    expect(listed.find((row) => row.peer === "peer-b")?.deleted).toBe(false);
-    expect(listed.find((row) => row.peer === "peer-b")?.message.id).toBe("3");
-  });
-
-  it("reports hidden messages only for the conversation whose history was deleted", () => {
-    const rows: DirectMessage[] = [
-      { id: "1", sender_id: "me", recipient_id: "peer-a", body: "old", created_at: "2026-12-03T08:00:00Z", read_at: null },
-      { id: "3", sender_id: "peer-b", recipient_id: "me", body: "after delete", created_at: "2026-12-03T09:10:00Z", read_at: null },
-    ];
-    const deletions = { "peer-a": "2026-12-03T08:30:00Z", "peer-b": "2026-12-03T08:30:00Z" };
-
-    expect(hasDeletedMessages(rows, "me", "peer-a", deletions["peer-a"])).toBe(true);
-    expect(hasDeletedMessages(rows, "me", "peer-b", deletions["peer-b"])).toBe(false);
-    expect(hasDeletedMessages(rows, "me", "peer-a", undefined)).toBe(false);
+  it("allows private calls only when both people follow each other and neither is blocked", () => {
+    expect(canStartPrivateCall({ callerId: "me", peerId: "you", blocked: false, iFollowPeer: true, peerFollowsMe: true })).toBe(true);
+    expect(canStartPrivateCall({ callerId: "me", peerId: "you", blocked: false, iFollowPeer: true, peerFollowsMe: false })).toBe(false);
+    expect(canStartPrivateCall({ callerId: "me", peerId: "you", blocked: false, iFollowPeer: false, peerFollowsMe: true })).toBe(false);
+    expect(canStartPrivateCall({ callerId: "me", peerId: "you", blocked: false, iFollowPeer: false, peerFollowsMe: false })).toBe(false);
+    expect(canStartPrivateCall({ callerId: "me", peerId: "you", blocked: true, iFollowPeer: true, peerFollowsMe: true })).toBe(false);
+    expect(canStartPrivateCall({ callerId: "me", peerId: "me", blocked: false, iFollowPeer: true, peerFollowsMe: true })).toBe(false);
   });
 });

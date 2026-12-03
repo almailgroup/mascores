@@ -98,17 +98,25 @@ export function BrowseGestures() {
       start = null; axis = null; distance = 0;
       if (busy.current || timer) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (event.touches.length !== 1 || target?.closest('button,input,textarea,select,[role="button"],[role="dialog"],[data-no-gesture]')) return;
+      if (event.touches.length !== 1 || target?.closest('input,textarea,select,[role="dialog"],nav')) return;
+      let scrolledInnerY = false;
+      let scrollableInnerX = false;
       for (let node = target; node && node !== document.body; node = node.parentElement) {
         const css = getComputedStyle(node);
-        if ((/auto|scroll/.test(css.overflowY) && node.scrollHeight > node.clientHeight) || (/auto|scroll/.test(css.overflowX) && node.scrollWidth > node.clientWidth)) return;
+        if (/auto|scroll/.test(css.overflowY) && node.scrollHeight > node.clientHeight + 2 && node.scrollTop > 2) scrolledInnerY = true;
+        if (/auto|scroll/.test(css.overflowX) && node.scrollWidth > node.clientWidth + 2) scrollableInnerX = true;
       }
       const touch = event.touches[0];
       if (!touch) return;
       refreshContent = content.querySelector<HTMLElement>("[data-refresh-body]") ?? content;
       refreshHeader = content.querySelector<HTMLElement>("[data-refresh-header]");
-      const allowRefresh = !target?.closest("[data-no-pull-refresh]");
-      start = { x: touch.clientX, y: touch.clientY, edge: !androidNative && touch.clientX <= 28 && router.history.canGoBack() && !["/","/favorites","/news","/transfers","/tickets"].includes(window.location.pathname.replace(/(.)\/$/, "$1")), top: window.scrollY <= refreshSettings.topTolerance, allowRefresh };
+      const blocksBack = Boolean(scrollableInnerX || target?.closest('button,[role="button"],[data-no-gesture]'));
+      const allowRefresh = !scrolledInnerY && !target?.closest("[data-no-pull-refresh]");
+      const scrollTop = Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop);
+      const edge = !blocksBack && !androidNative && touch.clientX <= 28 && router.history.canGoBack() && !["/","/favorites","/news","/transfers","/tickets"].includes(window.location.pathname.replace(/(.)\/$/, "$1"));
+      const top = scrollTop <= refreshSettings.topTolerance;
+      if (!edge && !(allowRefresh && top)) return;
+      start = { x: touch.clientX, y: touch.clientY, edge, top, allowRefresh };
       setIndicatorTop(refreshHeader?.getBoundingClientRect().bottom ?? 0);
       const wholePageSportsHeader = refreshContent === content && Boolean(content.querySelector(".sports-header"));
       setOverHeader(wholePageSportsHeader);
@@ -120,8 +128,8 @@ export function BrowseGestures() {
       const dx = touch.clientX - start.x; const dy = touch.clientY - start.y;
       if (!axis) {
         if (start.edge && dx > 8 && dx > Math.abs(dy) * 1.5) axis = "back";
-        else if (start.allowRefresh && start.top && dy > 8 && dy > Math.abs(dx) * 1.5) axis = "refresh";
-        else if (Math.abs(dy) > 12 || Math.abs(dx) > 12) { start = null; return; }
+        else if (start.allowRefresh && start.top && dy > 10 && dy > Math.abs(dx) * 1.35) axis = "refresh";
+        else if (dy < -10 || Math.abs(dx) > 16) { start = null; return; }
       }
       if (!axis) return;
       if (event.cancelable) event.preventDefault();
@@ -168,8 +176,8 @@ export function BrowseGestures() {
         if (!pullOn) { pullOn = true; setPull(1); }
         const ind = document.querySelector<HTMLElement>("[data-pull-indicator]");
         if (ind) {
-          const progress = refreshSettings.threshold === 90 ? distance / refreshSettings.threshold : offset / 88;
-          ind.style.opacity = String(Math.min(1, refreshSettings.threshold === 90 ? progress : offset / 70));
+          const progress = Math.min(1, distance / refreshSettings.threshold);
+          ind.style.opacity = String(progress);
           ind.style.setProperty("--spokes", String(Math.min(8, Math.ceil(progress * 8))));
         }
       }

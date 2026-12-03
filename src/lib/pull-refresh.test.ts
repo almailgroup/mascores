@@ -1,20 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { pullRefreshSettings } from "./pull-refresh";
 
-describe("match pull refresh", () => {
-  it("triggers after a shorter pull on a match page", () => {
-    expect(pullRefreshSettings("/matches/example").threshold).toBe(90);
-    expect(100 >= pullRefreshSettings("/matches/example").threshold).toBe(true);
-    expect(80 >= pullRefreshSettings("/matches/example").threshold).toBe(false);
+describe("pull refresh settings", () => {
+  it("uses an easy, consistent pull threshold across home, match, club and competition pages", () => {
+    for (const path of ["/", "/matches/example", "/matches/example/", "/clubs/example", "/competitions/example", "/voice/messages"]) {
+      const settings = pullRefreshSettings(path);
+      expect(settings).toEqual({ threshold: 72, resistance: 120, topTolerance: 4 });
+      expect(80 >= settings.threshold).toBe(true);
+      expect(60 >= settings.threshold).toBe(false);
+    }
   });
-  it("moves more readily and tolerates fractional top scroll on matches", () => {
-    const settings = pullRefreshSettings("/matches/example/");
-    expect(settings.resistance).toBe(140);
-    expect(settings.topTolerance).toBe(2);
-  });
-  it.each(["/", "/clubs/example", "/competitions/example", "/matches/example/chat"])(
-    "preserves the existing refresh settings on %s", (path) => {
-      expect(pullRefreshSettings(path)).toEqual({ threshold: 180, resistance: 230, topTolerance: 0 });
-    },
-  );
 });

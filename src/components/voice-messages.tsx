@@ -11,12 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   canEditDirectMessage,
+  canStartPrivateCall,
   canUnsendDirectMessage,
   conversationPeer,
-  conversationRows,
   directMessageSchema,
   editDirectMessageSchema,
-  hasDeletedMessages,
+  latestConversations,
   visibleDirectMessages,
   type DirectMessage,
 } from "@/lib/direct-message";
@@ -118,6 +118,23 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
     if (error) throw error;
     return data ?? [];
   } });
+  const mutualFollow = useQuery({
+    queryKey: ["mutual-follow", user?.id, peer],
+    enabled: !!user && !!peer,
+    queryFn: async () => {
+      if (!user || !peer) return { iFollowPeer: false, peerFollowsMe: false };
+      const { data, error } = await supabase
+        .from("profile_follows")
+        .select("follower_id,following_id")
+        .or(`and(follower_id.eq.${user.id},following_id.eq.${peer}),and(follower_id.eq.${peer},following_id.eq.${user.id})`);
+      if (error) throw error;
+      const rows = data ?? [];
+      return {
+        iFollowPeer: rows.some((r) => r.follower_id === user.id && r.following_id === peer),
+        peerFollowsMe: rows.some((r) => r.follower_id === peer && r.following_id === user.id),
+      };
+    },
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -178,7 +195,13 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
 
   const person = identities.data?.find((row) => row.id === peer) ?? people.data?.find((row) => row.id === peer);
   const blocked = isBlocked(peer ?? undefined);
-  const deletedNotice = !!peer && hasDeletedMessages(messages.data ?? [], user.id, peer, deletions.data?.[peer]);
+  const callAllowed = canStartPrivateCall({
+    callerId: user.id,
+    peerId: peer,
+    blocked,
+    iFollowPeer: mutualFollow.data?.iFollowPeer ?? false,
+    peerFollowsMe: mutualFollow.data?.peerFollowsMe ?? false,
+  });
   const avatar = (url: string | null | undefined, size = "h-12 w-12") => <span className={`relative grid ${size} shrink-0 place-items-center overflow-hidden rounded-full bg-muted`}><UserRound className="h-6 w-6 text-muted-foreground" />{url && <img src={url} alt="" onError={(event) => { event.currentTarget.hidden = true; }} className="absolute inset-0 h-full w-full object-cover" />}</span>;
 
   const sendMedia = async (file: File, kind: "image" | "audio", duration?: number) => {
@@ -231,10 +254,15 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
   };
 
   const call = async () => {
-    if (!peer || blocked || calling) return;
+    if (!peer || !callAllowed || calling) return;
     setCalling(true);
     try { const roomId = await startPrivateCall(user.id, peer); await navigate({ to: "/voice/$id", params: { id: roomId } }); }
-    catch { toast.error(label("Could not start the private call", "تعذر بدء المكالمة الخاصة")); }
+    catch (err) {
+      const msg = err instanceof Error && err.message === "MUTUAL_FOLLOW_REQUIRED"
+        ? label("You both need to follow each other to start a call", "يجب أن يتابع كل منكما الآخر لبدء مكالمة")
+        : label("Could not start the private call", "تعذر بدء المكالمة الخاصة");
+      toast.error(msg);
+    }
     finally { setCalling(false); }
   };
 
@@ -291,21 +319,20 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
     }
   };
 
-  const conversations = conversationRows(messages.data ?? [], user.id, deletions.data);
+  const conversations = latestConversations(messages.data ?? [], user.id, deletions.data);
 
-  return <section className="min-w-0" data-no-gesture>
+  return <section className="min-w-0">
     {peer && typeof document !== "undefined" && createPortal(
-      <div dir={lang === "ar" ? "rtl" : "ltr"} data-no-gesture className="fixed inset-0 z-[100] flex flex-col bg-background">
+      <div dir={lang === "ar" ? "rtl" : "ltr"} data-no-gesture data-no-pull-refresh className="fixed inset-0 z-[100] flex flex-col bg-background">
         <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
           <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background/95 px-2 py-2.5 backdrop-blur-md" style={{ paddingTop: "max(0.625rem, var(--sa-top))" }}>
             <Button variant="ghost" size="icon" aria-label={label("Back to messages", "العودة للمحادثات")} onClick={() => { setPeer(null); cancelEdit(); }}><ArrowLeft className="h-5 w-5 rtl:rotate-180" /></Button>
             {avatar(person?.avatar_url)}
             <div className="min-w-0 flex-1"><p className="truncate font-bold">{person?.display_name ?? person?.username ?? label("Conversation", "محادثة")}</p>{person?.username && <Link to="/u/$username" params={{ username: person.username }} className="text-xs text-muted-foreground">@{person.username}</Link>}</div>
-            <Button variant="outline" size="icon" disabled={blocked || calling} onClick={() => void call()} aria-label={label("Start private audio call", "بدء مكالمة صوتية خاصة")} className="h-10 w-10 shrink-0 rounded-full border-primary/30 text-primary">{calling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />}</Button>
+            {callAllowed && <Button variant="outline" size="icon" disabled={calling} onClick={() => void call()} aria-label={label("Start private audio call", "بدء مكالمة صوتية خاصة")} className="h-10 w-10 shrink-0 rounded-full border-primary/30 text-primary">{calling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />}</Button>}
           </header>
           <div ref={listRef} onScroll={trackBottom} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4">
         {messages.isLoading && <Loader2 className="mx-auto animate-spin" />}
-        {deletedNotice && <p className="mx-auto w-fit rounded-full bg-muted/60 px-3 py-1 text-[11px] font-semibold text-muted-foreground">{label("Deleted message", "رسالة محذوفة")}</p>}
         {!blocked && [...visibleMessages].reverse().map((row) => {
           const mine = row.sender_id === user.id;
           return <div key={row.id} className={`group flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"}`}>
@@ -392,19 +419,18 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
     )}
     {!peer && <>
       <div className="my-4 flex items-center gap-3 rounded-2xl border border-border/80 bg-card px-4 py-1 shadow-xs"><Search className="h-5 w-5 text-muted-foreground" /><input aria-label={label("Find someone to message", "ابحث عن شخص لمراسلته")} placeholder={label("Search people", "ابحث عن الأشخاص")} value={search} onChange={(event) => setSearch(event.target.value)} autoCorrect="off" autoCapitalize="none" spellCheck={false} className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none" />{search && <button type="button" onClick={() => setSearch("")} aria-label={label("Clear search", "مسح البحث")}><X className="h-4 w-4 text-muted-foreground" /></button>}</div>
-      {!term && <div className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-xs"><div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3"><span className="text-xs font-black uppercase tracking-widest text-muted-foreground">{label("Recent conversations", "المحادثات الأخيرة")}</span>{conversations.length > 0 && <span className="shrink-0 text-[10px] font-semibold text-muted-foreground/75">{label("Swipe to delete", "اسحب للحذف")}</span>}</div><div className="divide-y divide-border/70">{conversations.map((row) => {
-        const id = row.peer; const who = identities.data?.find((p) => p.id === id);
+      {!term && <div className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-xs"><div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3"><span className="text-xs font-black uppercase tracking-widest text-muted-foreground">{label("Recent conversations", "المحادثات الأخيرة")}</span>{conversations.length > 0 && <span className="shrink-0 text-[10px] font-semibold text-muted-foreground/75">{label("Swipe to delete", "اسحب للحذف")}</span>}</div><div className="divide-y divide-border/70">{conversations.map((message) => {
+        const id = conversationPeer(message, user.id); const who = identities.data?.find((p) => p.id === id);
         const displayName = who?.display_name ?? who?.username ?? label("Conversation", "محادثة");
-        const message = row.message;
-        const preview = row.deleted ? label("Deleted message", "رسالة محذوفة") : message.body || (message.attachment_kind === "image" ? label("Photo", "صورة") : message.attachment_kind === "audio" ? label("Voice message", "رسالة صوتية") : "");
+        const preview = message.body || (message.attachment_kind === "image" ? label("Photo", "صورة") : message.attachment_kind === "audio" ? label("Voice message", "رسالة صوتية") : "");
         return <SwipeDeleteRow key={id} rtl={lang === "ar"} open={swipedId === id} onOpenChange={(next) => setSwipedId(next ? id : null)} onDelete={() => { setSwipedId(null); setDeleteChatTarget({ id, name: displayName }); }} deleteLabel={label("Delete", "حذف")}>
           <button type="button" onClick={() => setPeer(id)} className="flex w-full min-w-0 items-center gap-3 px-4 py-4 text-start transition-colors duration-200 hover:bg-muted/40">
             {avatar(who?.avatar_url)}
             <span className="min-w-0 flex-1">
-              <span className={`block truncate font-bold transition-colors duration-200 ${row.deleted ? "text-muted-foreground" : ""}`}>{displayName}</span>
-              <span className={`mt-0.5 block truncate text-xs transition-colors duration-200 ${row.deleted ? "font-semibold text-destructive" : "text-muted-foreground"}`}>{preview}</span>
+              <span className="block truncate font-bold">{displayName}</span>
+              <span className="mt-0.5 block truncate text-xs text-muted-foreground">{preview}</span>
             </span>
-            {!row.deleted && message.recipient_id === user.id && !message.read_at && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary ring-4 ring-primary/10" />}
+            {message.recipient_id === user.id && !message.read_at && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary ring-4 ring-primary/10" />}
           </button>
         </SwipeDeleteRow>;
       })}</div>{conversations.length === 0 && !messages.isLoading && <div className="px-5 py-12 text-center"><MessageCircle className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p className="text-sm font-semibold">{label("No conversations yet", "لا توجد محادثات بعد")}</p><p className="mt-1 text-xs text-muted-foreground">{label("Search for a person above to send your first message.", "ابحث عن شخص أعلاه لإرسال أول رسالة.")}</p></div>}</div>}
