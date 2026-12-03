@@ -18,7 +18,7 @@ import { useI18n } from "@/lib/i18n";
 import { useCompact, useTx } from "@/lib/auto-translate";
 import { extractInviteCode, isValidInviteCode, voiceProfiles, liveFor, roomCover, type VoiceHost, type VoiceRoom } from "@/lib/voice";
 import { suspensionMessage, useMySuspension } from "@/lib/suspension";
-import { isNativeApp } from "@/lib/native-notify";
+import { isNativeApp, shouldUseIOSGlass } from "@/lib/native-notify";
 
 type RoomWithCount = VoiceRoom & { listeners: number };
 export type VoiceSection = "live" | "recordings" | "search" | "messages" | "profile";
@@ -40,7 +40,7 @@ export function VoiceNavigation({ section }: { section: VoiceSection }) {
   const label = (en: string, ar: string) => lang === "ar" ? ar : en;
   useEffect(() => {
     setMounted(true);
-    setIosGlass(isNativeApp() && Capacitor.getPlatform() === "ios");
+    setIosGlass(shouldUseIOSGlass(isNativeApp(), Capacitor.getPlatform(), navigator.userAgent));
   }, []);
   const unreadDm = useQuery({ queryKey: ["voice-dm-unread", user?.id], enabled: !!user, refetchInterval: 30000, queryFn: async () => {
     if (!user) return 0;

@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { BrowseGestures } from "@/components/browse-gestures";
 import { suspensionMessage, useMySuspension } from "@/lib/suspension";
 import { SocialActivityButton } from "@/components/social-activity";
-import { isNativeApp } from "@/lib/native-notify";
+import { isNativeApp, shouldUseIOSGlass } from "@/lib/native-notify";
 import { GlassTabBar } from "@/components/glass-tab-bar";
 import { useNativeTabBar } from "@/lib/native-tab-bar";
 import { Capacitor } from "@capacitor/core";
@@ -123,7 +123,7 @@ export function AppShell({ children, bare = false, fullScreen = false }: { child
   useEffect(() => { initTimeFormat(); }, []);
   const [nativeApp, setNativeApp] = useState(false);
   const [iosApp, setIosApp] = useState(false);
-  useEffect(() => { setNativeApp(isNativeApp()); setIosApp(isNativeApp() && Capacitor.getPlatform() !== "android" && !/android/i.test(navigator.userAgent)); }, []);
+  useEffect(() => { setNativeApp(isNativeApp()); setIosApp(shouldUseIOSGlass(isNativeApp(), Capacitor.getPlatform(), navigator.userAgent)); }, []);
   const translationReady = useTranslationReady();
   const { hydrated: langHydrated, switching: languageSwitching } = useI18n();
   const [mounted, setMounted] = useState(false);

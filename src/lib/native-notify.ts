@@ -9,6 +9,11 @@ export function isNativeApp(): boolean {
   return cap?.isNativePlatform?.() === true;
 }
 
+/** Older iOS wrappers can report web; require native detection and exclude Android. */
+export function shouldUseIOSGlass(nativeApp: boolean, platform: string, userAgent: string): boolean {
+  return nativeApp && platform !== "android" && !/android/i.test(userAgent);
+}
+
 let ready: Promise<boolean> | null = null;
 
 async function plugin() {
