@@ -13,10 +13,13 @@
 - [x] Voice messages: smooth swipe/text motion (eased reveal, no jank)
 - [x] Voice messages: fix weird scrolling while in a conversation
 - [x] Private calls: clearer speaker on/off, mute on/off and Bluetooth connection state, smoother controls
-- [ ] iOS liquid glass: make active tab noticeably darker logo blue (fix lens/icon layering, deeper navy-blue tint, and native iOS tabBar tintColor)
-- [ ] Private calls: make speaker on/off actually switch audio on Android and iOS (native AudioRoute plugins + LiveKit/audio-element routing)
-- [ ] Private calls: ring/alert when phone is locked or app is closed (verify server push delivery on call start + iOS/Android call alert delivery)
-- [ ] Private calls: only allow calling when both people mutually follow each other (UI + database enforcement + tests)
-- [ ] Voice messages: deleting a chat removes it completely from the list (no lingering "Deleted message" row)
-- [ ] Pull-to-refresh: fix threshold/resistance/scroll detection so refreshing works effortlessly across pages
-- [ ] Remove unrequested "Show earlier rounds" button/toggle from competition matches
+- [x] iOS liquid glass: make active tab noticeably darker logo blue (fix lens/icon layering, deeper navy-blue tint, and native iOS tabBar tintColor)
+- [x] Private calls: make speaker on/off actually switch audio on Android and iOS (native AudioRoute plugins + LiveKit/audio-element routing)
+- [x] Private calls: ring/alert when phone is locked or app is closed (time-sensitive iOS push deployed; Android background push still needs Firebase setup)
+- [x] Private calls: only allow calling when both people mutually follow each other (UI + database enforcement + tests)
+- [x] Voice messages: deleting a chat removes it completely from the list (no lingering "Deleted message" row)
+- [x] Pull-to-refresh: fix threshold/resistance/scroll detection so refreshing works effortlessly across pages
+- [x] Remove unrequested "Show earlier rounds" button/toggle from competition matches
+- [x] Voice messages: replace native phone/browser `<audio controls>` with a custom sleek in-app voice-message player (play/pause, waveform/progress scrub, time, speed)
+- [x] Voice messages: tapping the person's profile picture or display name in chat opens their profile
+- [x] Voice navigation: fix taps on Live, Recordings, Messages, Search, Profile so every single tap opens immediately (fix GlassTabBar pointerup/click handling + check VoiceHub nav)

@@ -21,12 +21,13 @@ import {
   type DirectMessage,
 } from "@/lib/direct-message";
 import { SwipeDeleteRow } from "@/components/swipe-delete-row";
+import { VoiceMessagePlayer } from "@/components/voice-message-player";
 import { startPrivateCall } from "@/components/private-calls";
 import { useBlockedUsers } from "@/lib/blocks";
 
 const MEDIA_BUCKET = "voice-message-media";
 
-function PrivateMedia({ message }: { message: DirectMessage }) {
+function PrivateMedia({ message, mine }: { message: DirectMessage; mine: boolean }) {
   const { lang } = useI18n();
   const media = useQuery({
     queryKey: ["private-message-media", message.attachment_path],
@@ -42,7 +43,7 @@ function PrivateMedia({ message }: { message: DirectMessage }) {
   if (media.isLoading) return <div className="grid h-24 w-full min-w-48 place-items-center rounded-2xl bg-background/15"><Loader2 className="h-5 w-5 animate-spin" /></div>;
   if (!media.data) return <p className="text-xs opacity-80">{lang === "ar" ? "المرفق غير متاح" : "Attachment unavailable"}</p>;
   if (message.attachment_kind === "image") return <img src={media.data} alt={lang === "ar" ? "صورة خاصة" : "Private photo"} className="max-h-80 w-full rounded-2xl object-cover" />;
-  return <div className="min-w-56"><audio src={media.data} controls preload="metadata" className="h-11 w-full max-w-72" />{message.attachment_duration_seconds && <p className="mt-1 text-[10px] opacity-70">{Math.floor(message.attachment_duration_seconds / 60)}:{String(message.attachment_duration_seconds % 60).padStart(2, "0")}</p>}</div>;
+  return <VoiceMessagePlayer id={message.id} src={media.data} durationHint={message.attachment_duration_seconds} mine={mine} />;
 }
 
 export function VoiceMessages({ initialPeer, onConversationChange }: { initialPeer?: string; onConversationChange?: (open: boolean) => void }) {
@@ -327,8 +328,20 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
         <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
           <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background/95 px-2 py-2.5 backdrop-blur-md" style={{ paddingTop: "max(0.625rem, var(--sa-top))" }}>
             <Button variant="ghost" size="icon" aria-label={label("Back to messages", "العودة للمحادثات")} onClick={() => { setPeer(null); cancelEdit(); }}><ArrowLeft className="h-5 w-5 rtl:rotate-180" /></Button>
-            {avatar(person?.avatar_url)}
-            <div className="min-w-0 flex-1"><p className="truncate font-bold">{person?.display_name ?? person?.username ?? label("Conversation", "محادثة")}</p>{person?.username && <Link to="/u/$username" params={{ username: person.username }} className="text-xs text-muted-foreground">@{person.username}</Link>}</div>
+            {person?.username ? (
+              <Link to="/u/$username" params={{ username: person.username }} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-0.5 transition hover:opacity-80">
+                {avatar(person?.avatar_url)}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold">{person?.display_name ?? person.username}</p>
+                  <p className="truncate text-xs text-muted-foreground">@{person.username}</p>
+                </div>
+              </Link>
+            ) : (
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                {avatar(person?.avatar_url)}
+                <div className="min-w-0 flex-1"><p className="truncate font-bold">{person?.display_name ?? label("Conversation", "محادثة")}</p></div>
+              </div>
+            )}
             {callAllowed && <Button variant="outline" size="icon" disabled={calling} onClick={() => void call()} aria-label={label("Start private audio call", "بدء مكالمة صوتية خاصة")} className="h-10 w-10 shrink-0 rounded-full border-primary/30 text-primary">{calling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />}</Button>}
           </header>
           <div ref={listRef} onScroll={trackBottom} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4">
@@ -350,7 +363,7 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
               onClick={mine ? () => setActionTarget(row) : undefined}
               className={`max-w-[82%] break-words rounded-3xl px-3.5 py-2.5 shadow-xs ${mine ? "cursor-pointer rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border border-border/70 bg-card text-foreground"} ${editing?.id === row.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
             >
-              <PrivateMedia message={row} />
+              <PrivateMedia message={row} mine={mine} />
               {row.body && <p className={`whitespace-pre-wrap px-1 text-sm ${row.attachment_path ? "mt-2" : ""}`}>{row.body}</p>}
               <p className="mt-1 px-1 text-end text-[10px] opacity-75">
                 {row.edited_at ? `${label("Edited", "معدّلة")} · ` : ""}
