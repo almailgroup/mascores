@@ -1,7 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Settings, Check, X, UserRound, Heart, MessageCircle, Repeat2, UserPlus, BadgeCheck, Inbox } from 'lucide-react';
+import { Bell, Settings, UserRound, Inbox } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -33,7 +33,6 @@ export function SocialActivityButton() {
   return <Button asChild size="icon" variant="ghost" className="relative" aria-label={lang==='ar'?'الإشعارات':'Notifications'}><Link to="/notifications"><Bell/>{unread>0 && <span className="absolute right-0 top-0 min-w-4 rounded-full bg-destructive px-1 text-center text-[10px] font-bold text-destructive-foreground">{unread>99?'99+':unread}</span>}</Link></Button>;
 }
 
-const KIND_ICONS = { follow: UserPlus, request: UserPlus, like: Heart, comment: MessageCircle, repost: Repeat2, verification: BadgeCheck } as const;
 type ActivityFilter = 'all' | 'people' | 'recordings' | 'system';
 type ActivityRow = NonNullable<ReturnType<typeof useSocialActivity>['data']>['notifications'][number];
 
@@ -178,11 +177,9 @@ export function SocialActivity() {
         <h2 className="px-1 pb-1 text-[0.7rem] font-black uppercase tracking-wider text-muted-foreground">{group.label}</h2>
         <div className="divide-y divide-border/60">{group.items.map((n) => {
           const p = person(n.actor_id);
-          const Icon = KIND_ICONS[n.kind as keyof typeof KIND_ICONS] ?? Bell;
           return <button type="button" key={n.id} onClick={() => openNotification(n)} className="flex w-full items-center gap-3 py-3 text-start transition active:bg-muted/60">
-            <span className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-border/70 bg-muted">
+            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-border/70 bg-muted">
               {p?.avatar_url && n.kind !== 'verification' ? <img src={p.avatar_url} alt="" className="h-full w-full object-cover" /> : <UserRound className="h-5 w-5 text-muted-foreground" />}
-              <span className="absolute -bottom-0.5 -end-0.5 grid h-[18px] w-[18px] place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground"><Icon className="h-2.5 w-2.5" /></span>
             </span>
             <span className="min-w-0 flex-1 text-sm leading-snug">
               <span className="block truncate">{rowText(n)}</span>
