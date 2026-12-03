@@ -856,38 +856,39 @@ export async function drawTeamLineupListCard(input: {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Name
+    // Name + position stacked on the left so the right columns stay aligned
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
-    ctx.font = `700 29px ${FONT}`;
-    ctx.fillText(player.name, 240, midY + 10, 460);
-
-    // Right side metadata: events + rating + position
-    let rightX = W - 88;
-
+    ctx.font = `700 28px ${FONT}`;
+    ctx.fillText(player.name, 240, midY - 2, 470);
     if (player.position) {
-      const posText = player.position.slice(0, 12);
-      ctx.font = `700 20px ${FONT}`;
-      const posW = Math.max(76, Math.min(148, ctx.measureText(posText).width + 26));
-      ctx.fillStyle = "rgba(255,255,255,0.08)";
-      roundRect(ctx, rightX - posW, midY - 18, posW, 36, 10);
-      ctx.fill();
-      ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(255,255,255,0.78)";
-      ctx.fillText(posText, rightX - posW / 2, midY + 7, posW - 14);
-      rightX -= posW + 14;
+      ctx.fillStyle = "rgba(255,255,255,0.6)";
+      ctx.font = `700 19px ${FONT}`;
+      ctx.fillText(player.position.slice(0, 22), 240, midY + 26, 470);
     }
+
+    // Fixed right columns: marks band, then the rating column at a constant x
+    const RATING_W = 74;
+    const ratingX = W - 88 - RATING_W;
+    let rightX = ratingX - 16;
 
     if (player.rating != null && Number.isFinite(player.rating)) {
       const rc = ratingBadgeColors(player.rating);
       ctx.fillStyle = rc.bg;
-      roundRect(ctx, rightX - 74, midY - 20, 74, 40, 11);
+      roundRect(ctx, ratingX, midY - 20, RATING_W, 40, 11);
       ctx.fill();
       ctx.textAlign = "center";
       ctx.fillStyle = rc.fg;
       ctx.font = `900 23px ${FONT}`;
-      ctx.fillText(player.rating.toFixed(1), rightX - 37, midY + 8);
-      rightX -= 88;
+      ctx.fillText(player.rating.toFixed(1), ratingX + RATING_W / 2, midY + 8);
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      roundRect(ctx, ratingX, midY - 20, RATING_W, 40, 11);
+      ctx.fill();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      ctx.font = `900 21px ${FONT}`;
+      ctx.fillText("—", ratingX + RATING_W / 2, midY + 8);
     }
 
     const marks = player.marks ?? [];
@@ -1097,5 +1098,130 @@ export async function drawPlayerCard(input: { name: string; photo?: string | nul
     text(fact.label, factX, y + 33, 21, 500, muted, 290);
     text(fact.value, factX, y + 77, 33, 800, ink, 290);
   });
+  return toBlob(canvas);
+}
+
+/** Team of the Round: eleven players with their ratings, positions and clubs. */
+export async function drawRoundTeamCard(input: {
+  competition: string;
+  roundLabel: string;
+  formation?: string | null;
+  players: { name: string; photo?: string | null; rating: number; position: string; teamName: string; teamLogo?: string | null }[];
+}): Promise<Blob | null> {
+  const players = input.players.slice(0, 11);
+  if (players.length === 0) return null;
+  const rowH = 96;
+  const headerH = 250;
+  const W = 1080;
+  const H = headerH + players.length * rowH + 40;
+  const made = surface(W, H, "#1d4ed8");
+  if (!made) return null;
+  const { canvas, ctx } = made;
+
+  const topGrad = ctx.createLinearGradient(0, 0, W, headerH);
+  topGrad.addColorStop(0, "rgba(37, 99, 235, 0.34)");
+  topGrad.addColorStop(0.55, "rgba(15, 23, 42, 0.65)");
+  topGrad.addColorStop(1, "rgba(11, 16, 32, 0.95)");
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, W, headerH);
+
+  const [photos, logos] = await Promise.all([
+    Promise.all(players.map(async (p) => {
+      const src = portraitSource(p.photo);
+      return (await loadImage(src)) ?? (src !== p.photo ? await loadImage(p.photo) : null);
+    })),
+    Promise.all(players.map((p) => loadImage(p.teamLogo))),
+  ]);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#60a5fa";
+  ctx.font = `800 24px ${FONT}`;
+  ctx.fillText("TEAM OF THE ROUND", 64, 92);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `900 46px ${FONT}`;
+  ctx.fillText(input.roundLabel, 64, 148, 620);
+  ctx.font = `600 25px ${FONT}`;
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.fillText(input.competition.slice(0, 40), 64, 190, 640);
+
+  const avg = players.reduce((a, p) => a + p.rating, 0) / players.length;
+  const rc = ratingBadgeColors(avg);
+  ctx.fillStyle = rc.bg;
+  roundRect(ctx, W - 236, 96, 172, 60, 18);
+  ctx.fill();
+  ctx.textAlign = "center";
+  ctx.fillStyle = rc.fg;
+  ctx.font = `900 30px ${FONT}`;
+  ctx.fillText(`AVG ${avg.toFixed(2)}`, W - 150, 136);
+  if (input.formation) {
+    ctx.fillStyle = "rgba(37,99,235,0.28)";
+    ctx.strokeStyle = "rgba(96,165,250,0.6)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, W - 236, 168, 172, 52, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `900 28px ${FONT}`;
+    ctx.fillText(input.formation, W - 150, 202);
+  }
+
+  const RATING_W = 84;
+  const ratingX = W - 88 - RATING_W;
+
+  players.forEach((p, i) => {
+    const rowTop = headerH + i * rowH;
+    const midY = rowTop + rowH / 2;
+    if (i % 2 === 1) {
+      ctx.fillStyle = "rgba(255,255,255,0.03)";
+      ctx.fillRect(56, rowTop, W - 112, rowH);
+    }
+    if (i > 0) {
+      ctx.fillStyle = "rgba(255,255,255,0.07)";
+      ctx.fillRect(88, rowTop, W - 176, 1);
+    }
+
+    const cx = 118;
+    const r = 32;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, midY, r, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,255,255,0.1)";
+    ctx.fill();
+    ctx.clip();
+    const photo = photos[i];
+    if (photo) {
+      const sc = Math.max((r * 2) / photo.width, (r * 2) / photo.height);
+      ctx.drawImage(photo, cx - (photo.width * sc) / 2, midY - (photo.height * sc) / 2, photo.width * sc, photo.height * sc);
+    } else {
+      drawPersonSilhouette(ctx, cx, midY, r);
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(cx, midY, r + 1, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 30px ${FONT}`;
+    ctx.fillText(p.name, 176, midY - 2, 430);
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.font = `600 21px ${FONT}`;
+    ctx.fillText(`${p.position}  ·  ${p.teamName}`.slice(0, 46), 176, midY + 30, 430);
+
+    crest(ctx, logos[i], p.teamName, ratingX - 44, midY, 52);
+
+    const pr = ratingBadgeColors(p.rating);
+    ctx.fillStyle = pr.bg;
+    roundRect(ctx, ratingX, midY - 24, RATING_W, 48, 14);
+    ctx.fill();
+    ctx.textAlign = "center";
+    ctx.fillStyle = pr.fg;
+    ctx.font = `900 27px ${FONT}`;
+    ctx.fillText(p.rating.toFixed(1), ratingX + RATING_W / 2, midY + 10);
+  });
+
   return toBlob(canvas);
 }

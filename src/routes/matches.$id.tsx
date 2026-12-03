@@ -761,14 +761,12 @@ function MatchPage() {
                   <>
                     <span className="w-6 shrink-0 text-center text-xs font-bold tabular-nums text-muted-foreground">{num(lu.shirt_number ?? lu.player?.shirt_number ?? "")}</span>
                     <PlayerAvatar src={lu.player?.photo_url} name={lu.player?.name} temporary={isTemp} className="h-9 w-9" />
-                    <span className="min-w-0 flex-1 truncate text-start text-sm font-semibold">{tx(displayShortName(lu.player?.short_name, lu.player?.name))}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-start text-sm font-semibold">{tx(displayShortName(lu.player?.short_name, lu.player?.name))}</span>
+                      <span className="block truncate text-start text-[0.65rem] text-muted-foreground">{tx(lu.player?.position && lu.player.position !== "Unknown" ? lu.player.position : (lu.position_code === "GK" ? "Goalkeeper" : (lu.is_starting ? "XI" : "")))}</span>
+                    </span>
                     {marks.length > 0 && <span className="flex shrink-0 items-center gap-1">{marks.filter((t) => hasEventArt(t)).slice(0, 4).map((t, k) => <EventArt key={k} type={t} className="h-4 w-4" />)}</span>}
-                    {rating != null && <span className={`shrink-0 rounded px-2 py-1 text-xs font-black ${ratingClass(Number(rating))}`}>{num(formatRating(rating))}</span>}
-                    {lu.is_starting && (
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {tx(lu.player?.position && lu.player.position !== "Unknown" ? lu.player.position : (lu.position_code === "GK" ? "Goalkeeper" : "XI"))}
-                      </span>
-                    )}
+                    <span className="grid w-9 shrink-0 place-items-center">{rating != null ? <span className={`grid h-6 w-8 place-items-center rounded-md text-[0.7rem] font-black tabular-nums ${ratingClass(Number(rating))}`}>{num(formatRating(rating))}</span> : <span className="text-[0.7rem] leading-none text-muted-foreground">—</span>}</span>
                   </>
                 );
                 return isTemp ? (
@@ -835,7 +833,7 @@ function MatchPage() {
                     </div>
                   )}
                   {restBench.length > 0 && (
-                    <div className="mt-3">
+                    <div className="mt-3 px-3">
                       <h4 className="mb-1 text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">{tx("Bench")}</h4>
                       {restBench.map(row)}
                     </div>

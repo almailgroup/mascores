@@ -39,3 +39,10 @@
 - [x] Remove back-arrow hover/click box (keep only arrow darker)
 - [x] Audit all back buttons & fix remaining top pull-to-refresh gap (per IMG_6716.png)
 - [x] Simplify Match Tickets page wording to easy everyday terms
+
+- [x] Voice: redesign the public room section and remove the public/private choice from inside room creation (outside already offers both)
+- [x] Lineup list: ratings aligned without cutting player/position text
+- [x] Share image (lineup list): same alignment/clipping fix
+- [x] Team of the Round: share card that includes player ratings
+- [x] Voice: keep the outside Live design exactly as before; only the inside dialog changed
+- [x] Voice: redesign the INSIDE of the room creation screen (outside stays as before)

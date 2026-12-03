@@ -329,7 +329,7 @@ function PlayerPage() {
                       {tx(item.opponent?.name) ?? "—"}
                     </span>
                     {item.rating != null ? (
-                      <span className={`!grid !h-9 !w-12 !min-w-12 !place-items-center !rounded-xl !p-0 text-xs font-black tabular-nums shadow-sm ring-2 ring-background ${ratingClass(item.rating)}`}>
+                      <span className={`!grid !h-7 !w-9 !min-w-9 !place-items-center !rounded-lg !p-0 text-[0.7rem] font-black tabular-nums shadow-sm ring-2 ring-background ${ratingClass(item.rating)}`}>
                         {num(item.rating.toFixed(1))}
                       </span>
                     ) : (
@@ -529,7 +529,7 @@ function PlayerMatches({ data, playerId, playerTeamId }: { data: PlayerMatchData
                     <div className={isHome ? "text-muted-foreground" : ""}>{m.away_score != null ? num(String(m.away_score)) : ""}</div>
                   </div>
                   <div className="flex w-12 shrink-0 justify-end text-[0.7rem] font-bold">
-                    {rating != null ? <span className={`${ratingClass(rating)} !grid !h-9 !w-12 !min-w-12 !place-items-center !rounded-xl !p-0 text-center text-xs shadow-sm ring-2 ring-background`}>{num(rating.toFixed(1))}</span>
+                    {rating != null ? <span className={`${ratingClass(rating)} !grid !h-7 !w-9 !min-w-9 !place-items-center !rounded-lg !p-0 text-center text-[0.7rem] shadow-sm ring-2 ring-background`}>{num(rating.toFixed(1))}</span>
                       : data.benches[m.id] ? <BenchIcon className="h-4 w-6 text-muted-foreground" />
                       : <span className="font-semibold text-muted-foreground">{tx("N/A")}</span>}
                   </div>

@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { supabase, formatRating, ratingClass } from "@/lib/db";
 import { useNum, useTx } from "@/lib/auto-translate";
+import { useI18n } from "@/lib/i18n";
+import { drawRoundTeamCard } from "@/lib/share-cards";
+import { ShareCardButton } from "@/components/share-image";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamCrest } from "@/components/team-crest";
 import { SeasonMenu } from "@/components/season-menu";
@@ -13,9 +16,11 @@ import { TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/te
 type RoundPlayer = { id: string; name: string; photo_url: string | null; rating: number; position: string; team_id: string; team_name: string; team_logo: string | null };
 type RoundTeam = { key: string; round_number: number | null; round_label: string | null; available_at: string | null; ready: boolean; formation: string | null; players: RoundPlayer[] };
 
-export function CompetitionRoundTeam({ competitionId, season }: { competitionId: string; season: string | null }) {
+export function CompetitionRoundTeam({ competitionId, season, competition }: { competitionId: string; season: string | null; competition?: { name: string; name_ar: string | null } | null }) {
   const tx = useTx();
   const num = useNum();
+  const { lang } = useI18n();
+  const compName = competition ? (lang === "ar" && competition.name_ar ? competition.name_ar : competition.name) : "";
   const [selected, setSelected] = useState("");
   const [tempPlayer, setTempPlayer] = useState<TemporaryPlayerInfo | null>(null);
   const rounds = useQuery({
@@ -60,10 +65,22 @@ export function CompetitionRoundTeam({ competitionId, season }: { competitionId:
   return <><TemporaryPlayerDialog player={tempPlayer} onClose={() => setTempPlayer(null)} /><section aria-label={tx("Team of the Round")} className="overflow-hidden rounded-lg border border-border bg-card">
     <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-3">
       <h2 className="text-sm font-bold">{tx("Team of the Round")}</h2>
-      {available.length > 0 && <SeasonMenu label="Round" seasons={available.map(r => r.key)} value={round?.key} onChange={setSelected} formatValue={key => {
-        const option = available.find(r => r.key === key);
-        return option?.round_number != null ? `${tx("Round")} ${num(option.round_number)}` : tx(option?.round_label) ?? tx("Round");
-      }} />}
+      <div className="flex items-center gap-2">
+        {round?.ready && round.players.length === 11 && <ShareCardButton
+          label={tx("Share")}
+          title={`${tx("Team of the Round")} · ${round.round_number != null ? `${tx("Round")} ${num(round.round_number)}` : tx(round.round_label ?? "Round")}`}
+          render={() => drawRoundTeamCard({
+            competition: compName,
+            roundLabel: round.round_number != null ? `${tx("Round")} ${num(round.round_number)}` : tx(round.round_label ?? "Round"),
+            formation: round.formation,
+            players: round.players.map(p => ({ name: p.name, photo: p.photo_url, rating: p.rating, position: p.position, teamName: p.team_name, teamLogo: p.team_logo })),
+          })}
+        />}
+        {available.length > 0 && <SeasonMenu label="Round" seasons={available.map(r => r.key)} value={round?.key} onChange={setSelected} formatValue={key => {
+          const option = available.find(r => r.key === key);
+          return option?.round_number != null ? `${tx("Round")} ${num(option.round_number)}` : tx(option?.round_label) ?? tx("Round");
+        }} />}
+      </div>
     </div>
     {rounds.isError ? <p className="p-4 text-xs text-destructive">{tx("Unable to load round ratings")}</p> : round?.ready && round.players.length === 11 ? <div className="round-team-pitch px-2 pb-4 pt-3">
       {["Forward","Midfielder","Defender","Goalkeeper"].map(position => <div key={position} className="relative z-10 flex min-h-24 items-start justify-around gap-1">

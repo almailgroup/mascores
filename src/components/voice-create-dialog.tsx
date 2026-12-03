@@ -63,7 +63,7 @@ export function VoiceCreateDialog({
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "private">(initialVisibility);
+  const visibility = initialVisibility;
   const [photo, setPhoto] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -248,26 +248,47 @@ export function VoiceCreateDialog({
     <div
       data-no-gesture
       dir={ar ? "rtl" : "ltr"}
-      className="fixed inset-0 z-[130] flex justify-center bg-background"
+      className="fixed inset-0 z-[130] flex justify-center bg-foreground/55 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={tx("Start a voice room")}
-        className="flex h-dvh max-h-none w-full max-w-2xl flex-col overflow-hidden border-x border-border/70 bg-background shadow-2xl"
+        className="flex h-dvh max-h-none w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] border border-border/70 bg-background shadow-2xl sm:my-auto sm:h-auto sm:max-h-[92dvh] sm:rounded-[2rem]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Live Studio Cover Preview Header */}
-        <div className="relative h-36 w-full shrink-0 overflow-hidden bg-[var(--sports-header-surface)] sm:h-40">
-          <img src={preview} alt="" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--sports-header-surface)] via-[var(--sports-header-surface)]/55 to-[var(--sports-header-surface)]/25" />
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[0.68rem] font-extrabold uppercase tracking-widest text-primary-foreground shadow-sm">
-              <Radio className="h-3 w-3" /> {ar ? "غرفة صوتية جديدة" : "New Voice Room"}
+        {/* Studio top bar */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary text-primary-foreground"><Radio className="h-4 w-4" /></span>
+            <div className="leading-tight">
+              <div className="text-sm font-black">{ar ? "استوديو الصوت" : "Voice studio"}</div>
+              <div className="text-[0.62rem] font-semibold uppercase tracking-widest text-muted-foreground">{ar ? "غرفة جديدة" : "New room"}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-[0.65rem] font-bold text-muted-foreground">
+              {visibility === "private" ? <Lock className="h-3 w-3" /> : <Globe2 className="h-3 w-3" />}
+              {visibility === "private" ? (ar ? "خاصة" : "Private") : (ar ? "عامة" : "Public")}
             </span>
-            <div className="flex items-center gap-2">
-              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--sports-header-surface)]/80 px-3 text-xs font-bold text-[var(--sports-header-foreground)] backdrop-blur-md transition hover:bg-[var(--sports-header-surface)]">
+            <button type="button" onClick={onClose} aria-label={tx("Cancel")} className="grid h-8 w-8 place-items-center rounded-full border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* On-air cover preview */}
+        <div className="shrink-0 px-4 pt-4">
+          <div className="relative aspect-video w-full overflow-hidden rounded-3xl border border-border/70 bg-muted">
+            <img src={preview} alt="" className="h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+            <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-2.5 py-1 text-[0.6rem] font-black uppercase tracking-widest text-destructive-foreground shadow-sm">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" />
+                {ar ? "على الهواء" : "On air"}
+              </span>
+              <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border/70 bg-background/85 px-3 text-[0.68rem] font-bold backdrop-blur-sm transition hover:bg-background">
                 <ImagePlus className="h-3.5 w-3.5 text-primary" />
                 {photo ? (ar ? "تغيير الغلاف" : "Change cover") : (ar ? "غلاف" : "Cover")}
                 <input
@@ -281,47 +302,44 @@ export function VoiceCreateDialog({
                   }}
                 />
               </label>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label={tx("Cancel")}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--sports-header-surface)]/80 text-[var(--sports-header-foreground)] backdrop-blur-md transition hover:bg-[var(--sports-header-surface)]"
-              >
-                <X className="h-4 w-4" />
-              </button>
             </div>
-          </div>
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-[var(--sports-header-foreground)]">
-            <div className="min-w-0">
-              <div className="truncate text-lg font-black tracking-tight sm:text-xl">
+            <div className="absolute inset-x-3 bottom-3">
+              <div className="truncate text-lg font-black tracking-tight">
                 {title.trim() || (ar ? "عنوان غرفتك هنا..." : "Your room title here…")}
               </div>
-              <div className="mt-0.5 flex items-center gap-1.5 text-[0.7rem] font-semibold opacity-80">
+              <div className="mt-0.5 flex items-center gap-1.5 text-[0.68rem] font-semibold text-muted-foreground">
                 {visibility === "private" ? <Lock className="h-3 w-3" /> : <Globe2 className="h-3 w-3" />}
-                <span>{visibility === "private" ? (ar ? "خاصة · رمز دعوة" : "Private · Invite code") : (ar ? "عامة · للجميع" : "Public · Open to all")}</span>
+                <span>{visibility === "private" ? (ar ? "الدعوة برمز فقط" : "Join with an invite code") : (ar ? "متاحة للجميع" : "Open to every fan")}</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Scrollable Body */}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
-          {/* Room Title & Topic */}
-          <div className="space-y-2.5">
+        {/* Scrollable body */}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-5 pt-4">
+          {/* Room title & topic */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1 text-[0.62rem] font-black uppercase tracking-widest text-muted-foreground">
+              <span>{ar ? "عنوان الغرفة" : "Room title"}</span>
+              <span className="tabular-nums">{num(title.length)}/90</span>
+            </div>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={90}
               placeholder={tx("Room title")}
-              className="h-12 w-full rounded-2xl border border-border bg-background px-4 text-base font-semibold outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-12 w-full rounded-2xl border border-border bg-card px-4 text-base font-semibold outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
+            <div className="px-1 pt-1 text-[0.62rem] font-black uppercase tracking-widest text-muted-foreground">
+              <span>{ar ? "عن ماذا تتحدث؟" : "What is it about?"}</span>
+            </div>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
               maxLength={240}
               placeholder={tx("What is this room about? (optional)")}
-              className="w-full resize-none rounded-2xl border border-border bg-background px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
+              className="w-full resize-none rounded-2xl border border-border bg-card px-4 py-3 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
             />
           </div>
 
@@ -336,7 +354,7 @@ export function VoiceCreateDialog({
                 <button
                   type="button"
                   onClick={() => setPickerOpen((v) => !v)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary/12 px-3 text-xs font-bold text-primary transition hover:bg-primary/20"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary/12 px-3 text-xs font-bold text-primary transition hover:bg-primary/20"
                 >
                   <Search className="h-3.5 w-3.5" />
                   {pickerOpen ? (ar ? "إخفاء" : "Hide") : (ar ? "اختيار مباراة" : "Find match")}
@@ -523,40 +541,12 @@ export function VoiceCreateDialog({
             )}
           </div>
 
-          {/* Visibility Selection */}
-          <div className="grid grid-cols-2 gap-2.5">
-            {([
-              ["public", Globe2, ar ? "غرفة عامة" : "Public room", ar ? "يمكن لأي مشجع الدخول والاستماع" : "Anyone on MaScores can join"],
-              ["private", Lock, ar ? "غرفة خاصة" : "Private room", ar ? "الدخول عبر رمز الدعوة فقط" : "Join by 6-character invite code"],
-            ] as const).map(([value, Icon, heading, sub]) => {
-              const active = visibility === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setVisibility(value)}
-                  className={`flex flex-col items-start gap-1 rounded-2xl border p-3.5 text-start transition ${
-                    active
-                      ? "border-primary bg-primary/10 text-foreground shadow-xs ring-1 ring-primary/30"
-                      : "border-border bg-muted/25 text-muted-foreground hover:bg-muted/50"
-                  }`}
-                >
-                  <span className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${active ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground"}`}>
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="mt-1 text-xs font-extrabold text-foreground">{heading}</span>
-                  <span className="text-[0.68rem] leading-snug text-muted-foreground">{sub}</span>
-                </button>
-              );
-            })}
-          </div>
-
           {error && <p role="alert" className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">{error}</p>}
         </div>
 
-        {/* Sticky Bottom Action Bar */}
+        {/* Sticky bottom action bar */}
         <div
-          className="flex shrink-0 items-center gap-2.5 border-t border-border/80 bg-card/95 px-5 pt-3.5 backdrop-blur-md"
+          className="flex shrink-0 items-center gap-2.5 border-t border-border/80 bg-card/95 px-4 pt-3.5 backdrop-blur-md"
           style={{ paddingBottom: "calc(1rem + var(--sa-bottom))" }}
         >
           <button
