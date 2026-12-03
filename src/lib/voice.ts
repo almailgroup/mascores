@@ -14,6 +14,8 @@ export type VoiceRoom = {
   started_at: string;
   ended_at: string | null;
   match_id?: string | null;
+  room_kind?: "room" | "private_call";
+  direct_peer_id?: string | null;
 };
 
 export type VoiceHost = { id: string; display_name: string | null; avatar_url: string | null; followers: number };

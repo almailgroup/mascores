@@ -8,6 +8,9 @@ export const directMessageSchema = z.object({
 export type DirectMessage = {
   id: string; sender_id: string; recipient_id: string; body: string;
   created_at: string; read_at: string | null;
+  attachment_path?: string | null;
+  attachment_kind?: "image" | "audio" | null;
+  attachment_duration_seconds?: number | null;
 };
 
 export function conversationPeer(message: DirectMessage, userId: string) {

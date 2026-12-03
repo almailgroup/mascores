@@ -10,6 +10,7 @@ import { generatedCover } from "@/lib/voice";
 import { TeamCrest } from "@/components/team-crest";
 import { ImageCropper } from "@/components/image-cropper";
 import { uploadMedia } from "@/components/admin/upload";
+import { isVoiceFinishedStatus, isVoiceLiveStatus } from "@/lib/voice-match";
 
 type PickerMatch = {
   id: string;
@@ -46,10 +47,12 @@ export function VoiceCreateDialog({
   onClose,
   onCreated,
   matchId = null,
+  initialVisibility = "public",
 }: {
   onClose: () => void;
   onCreated: (id: string) => void;
   matchId?: string | null;
+  initialVisibility?: "public" | "private";
 }) {
   const { user } = useAuth();
   const { lang } = useI18n();
@@ -60,7 +63,7 @@ export function VoiceCreateDialog({
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [visibility, setVisibility] = useState<"public" | "private">(initialVisibility);
   const [photo, setPhoto] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -106,7 +109,7 @@ export function VoiceCreateDialog({
       const future = new Date(now.getTime() + 30 * 86400000).toISOString();
       const selectCols = "id, status, kickoff_at, kickoff_date, home_score, away_score, round_number, home:home_team_id(id,name,name_ar,logo_url), away:away_team_id(id,name,name_ar,logo_url), competition:competition_id(name,name_ar,logo_url)";
       const [liveRes, windowRes, recentRes] = await Promise.all([
-        supabase.from("matches").select(selectCols).in("status", ["live", "ht", "et", "pen"]).limit(30),
+        supabase.from("matches").select(selectCols).in("status", ["live", "ht", "et"]).limit(30),
         supabase.from("matches").select(selectCols).gte("kickoff_at", past).lte("kickoff_at", future).order("kickoff_at", { ascending: true }).limit(120),
         supabase.from("matches").select(selectCols).order("kickoff_at", { ascending: false, nullsFirst: false }).limit(60),
       ]);
@@ -152,8 +155,8 @@ export function VoiceCreateDialog({
     return [...map.values()];
   }, [matchPool.data, remoteSearch.data]);
 
-  const isLiveStatus = (s: string) => s === "live" || s === "ht" || s === "et" || s === "pen";
-  const isFinishedStatus = (s: string) => s === "finished" || s === "ft" || s === "aet" || s === "pen_ft";
+  const isLiveStatus = isVoiceLiveStatus;
+  const isFinishedStatus = isVoiceFinishedStatus;
 
   const liveCount = useMemo(() => allMatches.filter((m) => isLiveStatus(m.status)).length, [allMatches]);
 
@@ -245,14 +248,14 @@ export function VoiceCreateDialog({
     <div
       data-no-gesture
       dir={ar ? "rtl" : "ltr"}
-      className="fixed inset-0 z-[130] flex items-end justify-center bg-foreground/65 backdrop-blur-md sm:items-center sm:p-5"
+      className="fixed inset-0 z-[130] flex justify-center bg-background"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={tx("Start a voice room")}
-        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[2rem] border border-border/80 bg-card shadow-2xl sm:max-h-[88dvh] sm:rounded-[2rem]"
+        className="flex h-dvh max-h-none w-full max-w-2xl flex-col overflow-hidden border-x border-border/70 bg-background shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Live Studio Cover Preview Header */}

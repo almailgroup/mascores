@@ -34,6 +34,7 @@ import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { Button } from "@/components/ui/button";
 import { CompetitionRoundTeam } from "@/components/competition-round-team";
 import { CompetitionTitleHistory } from "@/components/competition-title-history";
+import { CompetitionTeams } from "@/components/competition-teams";
 
 type PositionLabel = Database["public"]["Tables"]["standings_position_labels"]["Row"];
 type Row = StandingRow & { team: Team | null };
@@ -235,17 +236,7 @@ function CompetitionPage() {
       {activeTab === "knockout" && <><SectionHeader title={tx("Knockout")} />
         <KnockoutBracket ties={knockout.data ?? []} /></>}
 
-      {activeTab === "teams" && !friendly && <><SectionHeader title={tx("Teams")} />
-      {teams.data && teams.data.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {teams.data.map((t) => (
-            <Link key={t.id} to="/teams/$id" params={{ id: t.id }} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:border-primary/50">
-              <TeamCrest name={t.name} logo={t.logo_url} className="h-8 w-8 shrink-0" />
-              <div className="min-w-0"><div className="truncate font-medium">{tx(t.name)}</div><div className="truncate text-xs text-muted-foreground">{tx(t.country)}</div></div>
-            </Link>
-          ))}
-        </div>
-      ) : <EmptyState title={tx("No teams yet")} />}</>}
+      {activeTab === "teams" && !friendly && <CompetitionTeams teams={teams.data ?? []} standings={standings.data ?? []} titles={compTitles.data ?? []} />}
       {activeTab === "awards" && !friendly && <AwardsBoard awards={seasonAwards} />}
       {activeTab === "media" && <>{media.data && media.data.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{media.data.map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="rounded-lg border border-border bg-card p-4 hover:border-primary"><div className="text-xs font-bold uppercase text-primary">{item.source}</div><div className="mt-1 font-semibold">{tx(item.title) || tx("Open media")}</div><div className="mt-1 truncate text-xs text-muted-foreground">{item.url}</div></a>)}</div> : <EmptyState title={tx("No competition media yet")} />}</>}
       {activeTab === "news" && <LinkedNews kind="competition" id={c.id} />}

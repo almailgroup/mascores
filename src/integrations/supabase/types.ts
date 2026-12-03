@@ -3371,6 +3371,9 @@ export type Database = {
       }
       voice_direct_messages: {
         Row: {
+          attachment_duration_seconds: number | null
+          attachment_kind: string | null
+          attachment_path: string | null
           body: string
           created_at: string
           id: string
@@ -3380,6 +3383,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment_duration_seconds?: number | null
+          attachment_kind?: string | null
+          attachment_path?: string | null
           body: string
           created_at?: string
           id?: string
@@ -3388,6 +3394,9 @@ export type Database = {
           sender_id: string
         }
         Update: {
+          attachment_duration_seconds?: number | null
+          attachment_kind?: string | null
+          attachment_path?: string | null
           body?: string
           created_at?: string
           id?: string
@@ -3603,6 +3612,7 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          direct_peer_id: string | null
           ended_at: string | null
           host_active_at: string
           host_id: string
@@ -3610,6 +3620,7 @@ export type Database = {
           invite_code: string
           match_id: string | null
           photo_url: string | null
+          room_kind: string
           started_at: string
           status: string
           title: string
@@ -3620,6 +3631,7 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          direct_peer_id?: string | null
           ended_at?: string | null
           host_active_at?: string
           host_id: string
@@ -3627,6 +3639,7 @@ export type Database = {
           invite_code?: string
           match_id?: string | null
           photo_url?: string | null
+          room_kind?: string
           started_at?: string
           status?: string
           title: string
@@ -3636,6 +3649,7 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          direct_peer_id?: string | null
           ended_at?: string | null
           host_active_at?: string
           host_id?: string
@@ -3643,6 +3657,7 @@ export type Database = {
           invite_code?: string
           match_id?: string | null
           photo_url?: string | null
+          room_kind?: string
           started_at?: string
           status?: string
           title?: string
@@ -3650,6 +3665,13 @@ export type Database = {
           visibility?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "voice_rooms_direct_peer_id_fkey"
+            columns: ["direct_peer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "voice_rooms_match_id_fkey"
             columns: ["match_id"]
@@ -3918,6 +3940,7 @@ export type Database = {
         Returns: string[]
       }
       voice_delete_room: { Args: { _room_id: string }; Returns: undefined }
+      voice_end_private_call: { Args: { _room_id: string }; Returns: undefined }
       voice_end_room: { Args: { _room_id: string }; Returns: undefined }
       voice_host_activity: { Args: { _room_id: string }; Returns: undefined }
       voice_host_profiles: {

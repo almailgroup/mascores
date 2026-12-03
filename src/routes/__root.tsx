@@ -29,6 +29,10 @@ import { BrandLoading } from "../components/brand-loading";
 import { FirstRunSetup } from "../components/first-run-setup";
 import { Toaster } from "../components/ui/sonner";
 import { isChunkLoadError, reloadForFreshFiles } from "../lib/chunk-recovery";
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
+import type { PluginListenerHandle } from "@capacitor/core";
+import { shouldMinimizeForAndroidBack } from "../lib/android-back";
 
 function NotFoundComponent() {
   return (
@@ -169,7 +173,17 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
   const detectTimezone = useServerFn(connectionTimezone);
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
+    let handle: PluginListenerHandle | undefined;
+    void App.addListener("backButton", () => {
+      if (shouldMinimizeForAndroidBack(window.location.pathname, router.history.canGoBack())) void App.minimizeApp();
+      else router.history.back();
+    }).then((listener) => { handle = listener; });
+    return () => { void handle?.remove(); };
+  }, [router]);
   useEffect(() => {
     initTimeFormat();
     let request = 0;

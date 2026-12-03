@@ -68,7 +68,7 @@ function VoiceRoomPage() {
       if (isVoiceRoomDismissed(id)) return null;
       const { data } = await supabase
         .from("voice_rooms")
-        .select("id, host_id, title, description, photo_url, visibility, invite_code, status, started_at, ended_at, match_id")
+        .select("id, host_id, title, description, photo_url, visibility, invite_code, status, started_at, ended_at, match_id, room_kind, direct_peer_id")
         .eq("id", id)
         .maybeSingle();
       if (data) return data as unknown as VoiceRoom;
@@ -145,6 +145,7 @@ function VoiceRoomPage() {
   });
 
   const live = room.data?.status === "live";
+  const isPrivateCall = room.data?.room_kind === "private_call";
   const me = user && joined
     ? {
         userId: user.id,
@@ -177,7 +178,7 @@ function VoiceRoomPage() {
     setAnon(anonymous);
     const existingRole = membership.data?.role;
     const { error } = await supabase.from("voice_room_participants")
-      .upsert({ room_id: id, user_id: user.id, role: isHost ? "host" : (anonymous ? "listener" : (existingRole ?? "listener")), is_muted: true, left_at: null, anonymous: anonymous }, { onConflict: "room_id,user_id" });
+      .upsert({ room_id: id, user_id: user.id, role: isHost ? "host" : (anonymous ? "listener" : (existingRole ?? (isPrivateCall ? "speaker" : "listener"))), is_muted: true, left_at: null, anonymous: anonymous }, { onConflict: "room_id,user_id" });
     if (error) {
       setActionError(tx("Could not join this room. Please try again."));
       setJoining(false);
@@ -191,8 +192,9 @@ function VoiceRoomPage() {
 
   const leave = async () => {
     setJoined(false);
-    if (user) await supabase.from("voice_room_participants").delete().eq("room_id", id).eq("user_id", user.id);
-    void navigate({ to: "/voice", replace: true });
+    if (user && isPrivateCall) await supabase.rpc("voice_end_private_call", { _room_id: id });
+    else if (user) await supabase.from("voice_room_participants").delete().eq("room_id", id).eq("user_id", user.id);
+    void navigate({ to: isPrivateCall ? "/voice/messages" : "/voice", replace: true });
   };
 
   const exitDeletedRoom = async () => {
@@ -208,7 +210,17 @@ function VoiceRoomPage() {
     void navigate({ to: "/voice", replace: true });
   };
 
-  const endRoom = () => setEnding(true);
+  const endRoom = () => {
+    if (!isPrivateCall) { setEnding(true); return; }
+    void (async () => {
+      setSaving(true);
+      const { error } = await supabase.rpc("voice_end_private_call", { _room_id: id });
+      setSaving(false);
+      if (error) { setActionError(error.message); return; }
+      await qc.invalidateQueries({ queryKey: ["private-call-incoming"] });
+      void navigate({ to: "/voice/messages", replace: true });
+    })();
+  };
 
   const finishRoom = async (keep: boolean) => {
     if (saving || !user) return;
@@ -292,10 +304,10 @@ function VoiceRoomPage() {
   // Hosts record automatically; the end dialog decides whether the replay is kept.
   const autoRecordStarted = useRef(false);
   useEffect(() => {
-    if (!isHost || !joined || !live || recording || autoRecordStarted.current) return;
+    if (!isHost || isPrivateCall || !joined || !live || recording || autoRecordStarted.current) return;
     autoRecordStarted.current = true;
     void startRecording();
-  }, [isHost, joined, live, recording, startRecording]);
+  }, [isHost, isPrivateCall, joined, live, recording, startRecording]);
 
   const toggleFollow = async () => {
     if (!user || !room.data) { void navigate({ to: "/auth" }); return; }
@@ -423,12 +435,12 @@ function VoiceRoomPage() {
       </Dialog>
       {isHost && live ? (
         <div className="mb-3 flex items-center justify-between gap-2">
-          <button onClick={endRoom} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-destructive px-4 text-xs font-bold text-destructive-foreground shadow-xs transition hover:brightness-110">
-            <PhoneOff className="h-3.5 w-3.5" /> {tx("End room")}
+          <button disabled={saving} onClick={endRoom} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-destructive px-4 text-xs font-bold text-destructive-foreground shadow-xs transition hover:brightness-110 disabled:opacity-60">
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PhoneOff className="h-3.5 w-3.5" />} {isPrivateCall ? tx("End call") : tx("End room")}
           </button>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[0.68rem] font-semibold text-muted-foreground">
+          {!isPrivateCall && <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[0.68rem] font-semibold text-muted-foreground">
             <span className="h-2 w-2 animate-pulse rounded-full bg-destructive" /> {lang === "ar" ? "جاري التسجيل" : "Recording"}
-          </span>
+          </span>}
         </div>
       ) : <BackButton />}
       {remote.map((entry) => <RemoteAudio key={entry.userId} stream={entry.stream} />)}
@@ -471,7 +483,7 @@ function VoiceRoomPage() {
               </button>
             )}
           </div>
-          {isHost && (live || room.data.invite_code) && (
+          {isHost && !isPrivateCall && (live || room.data.invite_code) && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {!live && (
                 <button onClick={deleteRoom} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-destructive px-3 text-xs font-bold text-destructive-foreground">
@@ -509,14 +521,14 @@ function VoiceRoomPage() {
           {live && !joined && (
             <div className="rounded-2xl border border-border/80 bg-muted/30 p-5 text-center">
               <Headphones className="mx-auto mb-2 h-7 w-7 text-primary" />
-              <p className="text-sm font-semibold">{lang === "ar" ? "انضم للاستماع إلى البث المباشر" : "Tune in to the live conversation"}</p>
+              <p className="text-sm font-semibold">{isPrivateCall ? (lang === "ar" ? "مكالمة صوتية خاصة بينكما فقط" : "A private audio call between just the two of you") : (lang === "ar" ? "انضم للاستماع إلى البث المباشر" : "Tune in to the live conversation")}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                 <button disabled={joining} onClick={() => join(false)} className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60">
-                  {joining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />} {tx("Join to listen")}
+                  {joining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />} {isPrivateCall ? tx("Answer call") : tx("Join to listen")}
                 </button>
-                <button disabled={joining} onClick={() => join(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-bold transition hover:bg-muted disabled:opacity-60">
+                {!isPrivateCall && <button disabled={joining} onClick={() => join(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-bold transition hover:bg-muted disabled:opacity-60">
                   <EyeOff className="h-4 w-4" /> {tx("Listen anonymously")}
-                </button>
+                </button>}
               </div>
             </div>
           )}
@@ -578,10 +590,10 @@ function VoiceRoomPage() {
       </div>
 
       {/* Written messages sit under the speakers so listeners can join in silently. */}
-      <div className="mt-4 pb-40 md:pb-6">
+      {!isPrivateCall && <div className="mt-4 pb-40 md:pb-6">
         {live && joined && <VoiceReactions onReact={(emoji) => void react(emoji)} />}
         <VoiceRoomChat roomId={id} />
-      </div>
+      </div>}
 
       {live && joined && (
         <div className="fixed inset-x-0 bottom-[calc(5rem+var(--sa-bottom))] z-40 mx-auto flex max-w-md items-center justify-center gap-2 px-4 md:bottom-6">
@@ -599,7 +611,7 @@ function VoiceRoomPage() {
 
             {!isHost && (
               <button onClick={leave} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border bg-background px-4 text-sm font-bold text-destructive transition hover:bg-destructive/10">
-                <LogOut className="h-4 w-4" /> {tx("Leave")}
+                <LogOut className="h-4 w-4" /> {isPrivateCall ? tx("End call") : tx("Leave")}
               </button>
             )}
           </div>

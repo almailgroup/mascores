@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { pullRefreshSettings } from "@/lib/pull-refresh";
+import { Capacitor } from "@capacitor/core";
 
 
 // Module-level so snapshots survive this component remounting on navigation.
@@ -49,6 +50,9 @@ export function BrowseGestures() {
     const content = document.querySelector<HTMLElement>("[data-browse-page]");
     if (!surface || !content) return;
     const refreshSettings = pullRefreshSettings(location.pathname);
+    // Nothing OS and other Android launchers own the screen-edge back gesture.
+    // Reserving it here prevents the WebView from consuming the system gesture.
+    const androidNative = Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
     // Identity headers remain stationary on these pages; only their body opens below.
     let refreshContent = content.querySelector<HTMLElement>("[data-refresh-body]") ?? content;
     let refreshHeader = content.querySelector<HTMLElement>("[data-refresh-header]");
@@ -104,7 +108,7 @@ export function BrowseGestures() {
       refreshContent = content.querySelector<HTMLElement>("[data-refresh-body]") ?? content;
       refreshHeader = content.querySelector<HTMLElement>("[data-refresh-header]");
       const allowRefresh = !target?.closest("[data-no-pull-refresh]");
-      start = { x: touch.clientX, y: touch.clientY, edge: touch.clientX <= 28 && router.history.canGoBack() && !["/","/favorites","/news","/transfers","/tickets"].includes(window.location.pathname.replace(/(.)\/$/, "$1")), top: window.scrollY <= refreshSettings.topTolerance, allowRefresh };
+      start = { x: touch.clientX, y: touch.clientY, edge: !androidNative && touch.clientX <= 28 && router.history.canGoBack() && !["/","/favorites","/news","/transfers","/tickets"].includes(window.location.pathname.replace(/(.)\/$/, "$1")), top: window.scrollY <= refreshSettings.topTolerance, allowRefresh };
       setIndicatorTop(refreshHeader?.getBoundingClientRect().bottom ?? 0);
       const wholePageSportsHeader = refreshContent === content && Boolean(content.querySelector(".sports-header"));
       setOverHeader(wholePageSportsHeader);

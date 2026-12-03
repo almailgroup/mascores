@@ -21,7 +21,8 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { SocialLinksSection } from "@/components/social-links";
 import { LinkedNews } from "@/components/linked-news";
 import { formatMoney, useCurrency } from "@/lib/currency";
-import { ArrowRight, CalendarClock } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarDays, CircleDollarSign, Hash, Ruler, Shirt, UserRound } from "lucide-react";
+import { COUNTRIES } from "@/lib/countries";
 import { useTx } from "@/lib/auto-translate";
 import { useDates, useNum } from "@/lib/auto-translate";
 import { fetchPlayerNationalTeams, findNationalTeamByCountry } from "@/lib/national";
@@ -175,6 +176,11 @@ function PlayerPage() {
   const nat = p.nationality_code ?? p.nationality;
   const followerCount = followers.data ?? 0;
   const isGk = isGoalkeeperPosition(p.position);
+  const notAvailable = lang === "ar" ? "غير متاح" : "Not available";
+  const country = COUNTRIES.find((item) => item.code === p.nationality_code?.toUpperCase());
+  const nationalityName = (lang === "ar" ? country?.nameAr : country?.name) ?? tx(p.nationality) ?? notAvailable;
+  const heightValue = p.height_cm ? formatHeight(p.height_cm, heightUnit) : notAvailable;
+  const marketValue = p.market_value ? formatMoney(p.market_value, currency) : notAvailable;
 
   return (
     <AppShell>
@@ -183,13 +189,13 @@ function PlayerPage() {
       <div className="relative flex h-10 items-center justify-between">
         <BackButton iconOnly className="text-match-foreground" />
         <div data-no-gesture className="relative z-10 flex items-center gap-1 [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-current">
-          <ShareCardButton iconOnly title={tx(p.name)} label={lang === "ar" ? "مشاركة اللاعب" : "Share player"} render={() => drawPlayerCard({ name: tx(p.name), photo: callUp?.photo_url ?? p.photo_url, club: p.team ? tx(p.team.name) : tr("player.freeAgent"), clubLogo: p.team?.logo_url, shirt: num(callUp?.shirt_number ?? p.shirt_number ?? "—"), position: tx(p.position) ?? "—", rtl: lang === "ar", facts: [
-            { label: tx("Nationality"), value: tx(p.nationality) ?? "—" },
-            { label: tx("Position"), value: tx(p.position) ?? "—" },
-            { label: tx("Age"), value: p.dob ? num(age(p.dob) ?? "—") : "—" },
-            { label: tx("Height"), value: formatHeight(p.height_cm, heightUnit) },
-            { label: tx("Shirt number"), value: num(callUp?.shirt_number ?? p.shirt_number ?? "—") },
-            { label: tx("Market value"), value: formatMoney(p.market_value, currency) },
+          <ShareCardButton iconOnly title={tx(p.name)} label={lang === "ar" ? "مشاركة اللاعب" : "Share player"} render={() => drawPlayerCard({ name: tx(p.name), photo: callUp?.photo_url ?? p.photo_url, club: p.team ? tx(p.team.name) : tr("player.freeAgent"), clubLogo: p.team?.logo_url, shirt: (callUp?.shirt_number ?? p.shirt_number) != null ? num(String(callUp?.shirt_number ?? p.shirt_number)) : notAvailable, position: tx(p.position) ?? notAvailable, rtl: lang === "ar", facts: [
+            { label: tx("Nationality"), value: nationalityName },
+            { label: tx("Position"), value: tx(p.position) ?? notAvailable },
+            { label: tx("Age"), value: p.dob && age(p.dob) != null ? num(age(p.dob)!) : notAvailable },
+            { label: tx("Height"), value: heightValue },
+            { label: tx("Shirt number"), value: (callUp?.shirt_number ?? p.shirt_number) != null ? num(String(callUp?.shirt_number ?? p.shirt_number)) : notAvailable },
+            { label: tx("Market value"), value: marketValue },
           ] })} />
           <PlayerNotificationButton playerId={p.id} />
           <FavoriteButton kind="player" id={p.id} size="md" onFavoriteChange={(active) => {
@@ -241,20 +247,19 @@ function PlayerPage() {
       <div data-tab-panels>
       {tab === "details" && (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
-             {countryTeam.data ? (
-               <Link to="/teams/$id" params={{ id: countryTeam.data.id }} className="block bg-card transition-colors hover:bg-accent">
-                 <Stat label={tx("Nationality")} value={(p.nationality_code ?? tx(p.nationality) ?? "—").toUpperCase()} icon={<FlagIcon value={nat} size="sm" className="!h-4 !w-4 rounded-full object-cover" />} />
-               </Link>
-             ) : (
-               <Stat label={tx("Nationality")} value={(p.nationality_code ?? tx(p.nationality) ?? "—").toUpperCase()} icon={<FlagIcon value={nat} size="sm" className="!h-4 !w-4 rounded-full object-cover" />} />
-             )}
-             <Stat label={p.dob ? num(dates.dob(p.dob)).toUpperCase() : tx("Age") ?? "Age"} value={p.dob && age(p.dob) != null ? num(`${age(p.dob)} ${tx("yrs") ?? "yrs"}`).toUpperCase() : "—"} />
-             <Stat label={tx("Height")} value={tx(num(formatHeight(p.height_cm, heightUnit))) ?? "—"} />
-             <Stat label={tx("Market value")} value={tx(num(formatMoney(p.market_value, currency))) ?? "—"} />
-             <Stat label={tx("Position")} value={tx(p.position) ?? "—"} />
-             <Stat label={tx("Shirt number")} value={p.shirt_number != null ? num(String(p.shirt_number)) : "—"} />
-          </div>
+          <section className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-xs">
+            <div className="flex items-center gap-2 border-b border-border/70 px-4 py-3"><UserRound className="h-4 w-4 text-primary" /><h2 className="text-xs font-black uppercase tracking-[0.16em]">{tx("Player profile")}</h2></div>
+            <div className="p-3 sm:p-4">
+              {countryTeam.data ? <Link to="/teams/$id" params={{ id: countryTeam.data.id }} className="group flex items-center gap-4 rounded-2xl border border-primary/20 bg-primary/7 p-4 transition hover:border-primary/45 hover:bg-primary/10"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-card shadow-xs"><FlagIcon value={nat} size="sm" className="!h-7 !w-7 rounded-full object-cover" /></span><span className="min-w-0 flex-1"><span className="block text-[0.62rem] font-black uppercase tracking-[0.16em] text-muted-foreground">{tx("Nationality")}</span><span className="mt-1 block break-words text-lg font-black tracking-tight">{nationalityName}</span></span><ArrowRight className="h-4 w-4 text-primary transition group-hover:translate-x-0.5 rtl:rotate-180" /></Link> : <div className="flex items-center gap-4 rounded-2xl border border-border/70 bg-muted/30 p-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-card shadow-xs"><FlagIcon value={nat} size="sm" className="!h-7 !w-7 rounded-full object-cover" /></span><span><span className="block text-[0.62rem] font-black uppercase tracking-[0.16em] text-muted-foreground">{tx("Nationality")}</span><span className="mt-1 block text-lg font-black">{nationalityName}</span></span></div>}
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <Stat label={tx("Age")} value={p.dob && age(p.dob) != null ? `${num(age(p.dob)!)} ${tx("yrs") ?? "yrs"}` : notAvailable} hint={p.dob ? num(dates.dob(p.dob)) : undefined} icon={<CalendarDays className="h-4 w-4" />} />
+                <Stat label={tx("Height")} value={heightValue} icon={<Ruler className="h-4 w-4" />} />
+                <Stat label={tx("Market value")} value={marketValue} icon={<CircleDollarSign className="h-4 w-4" />} />
+                <Stat label={tx("Position")} value={tx(p.position) ?? notAvailable} icon={<Shirt className="h-4 w-4" />} />
+                <Stat label={tx("Shirt number")} value={p.shirt_number != null ? `#${num(String(p.shirt_number))}` : notAvailable} icon={<Hash className="h-4 w-4" />} />
+              </div>
+            </div>
+          </section>
 
           {seasonStats.appearances > 0 && (
             <section className="overflow-hidden rounded-2xl border border-border bg-card p-4">
@@ -319,7 +324,7 @@ function PlayerPage() {
                       {tx(item.opponent?.name) ?? "—"}
                     </span>
                     {item.rating != null ? (
-                      <span className={`min-w-[2.4rem] rounded-md px-1.5 py-0.5 text-xs font-black tabular-nums ${ratingClass(item.rating)}`}>
+                      <span className={`!grid !h-10 !w-10 !min-w-10 !place-items-center !rounded-full !p-0 text-xs font-black tabular-nums shadow-sm ring-2 ring-background ${ratingClass(item.rating)}`}>
                         {num(item.rating.toFixed(1))}
                       </span>
                     ) : (
@@ -422,13 +427,11 @@ function PlayerPage() {
   );
 }
 
-function Stat({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
-  return (
-     <div className="flex h-full min-w-0 flex-col justify-center bg-card px-4 py-4 sm:px-5">
-       <div className="break-words text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
-       <div className="mt-2 flex min-w-0 items-center gap-2 text-base font-bold leading-snug text-foreground"><span className="contents">{icon}</span><span className="min-w-0 break-words">{value}</span></div>
-    </div>
-  );
+function Stat({ label, value, icon, hint }: { label: string; value: string; icon?: React.ReactNode; hint?: string }) {
+  return <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-border/70 bg-muted/25 p-3.5 transition hover:border-primary/25 hover:bg-muted/45">
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-xs">{icon}</span>
+    <div className="min-w-0"><div className="text-[0.6rem] font-black uppercase tracking-[0.14em] text-muted-foreground">{label}</div><div className="mt-0.5 break-words text-sm font-bold leading-snug text-foreground">{value}</div>{hint && <div className="mt-0.5 text-[0.65rem] text-muted-foreground">{hint}</div>}</div>
+  </div>;
 }
 
 function MetricCard({ label, value, sub, accent = false }: { label: string; value: string; sub?: string; accent?: boolean }) {
@@ -521,7 +524,7 @@ function PlayerMatches({ data, playerId, playerTeamId }: { data: PlayerMatchData
                     <div className={isHome ? "text-muted-foreground" : ""}>{m.away_score != null ? num(String(m.away_score)) : ""}</div>
                   </div>
                   <div className="flex w-10 shrink-0 justify-end text-[0.7rem] font-bold">
-                    {rating != null ? <span className={`${ratingClass(rating)} min-w-[2.25rem] text-center`}>{num(rating.toFixed(1))}</span>
+                    {rating != null ? <span className={`${ratingClass(rating)} !grid !h-10 !w-10 !min-w-10 !place-items-center !rounded-full !p-0 text-center text-xs shadow-sm ring-2 ring-background`}>{num(rating.toFixed(1))}</span>
                       : data.benches[m.id] ? <BenchIcon className="h-4 w-6 text-muted-foreground" />
                       : <span className="font-semibold text-muted-foreground">{tx("N/A")}</span>}
                   </div>
