@@ -168,10 +168,13 @@ public class NativeTabBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarController
             controller.tabBar.semanticContentAttribute = direction
             host.overrideUserInterfaceStyle = dark ? .dark : .light
             // Match the darker MaScores logo blue for the selected tab in iOS Liquid Glass and classic tab bars.
-            controller.tabBar.tintColor = dark
+            let selectedTint = dark
                 ? UIColor(red: 28.0 / 255.0, green: 84.0 / 255.0, blue: 196.0 / 255.0, alpha: 1.0)
                 : UIColor(red: 8.0 / 255.0, green: 30.0 / 255.0, blue: 74.0 / 255.0, alpha: 1.0)
-            let sig = items.map { "\($0["title"] as? String ?? "")|\($0["icon"] as? String ?? "")" }.joined(separator: ",")
+            wrap.tintColor = selectedTint
+            controller.view.tintColor = selectedTint
+            controller.tabBar.tintColor = selectedTint
+            let sig = "\(dark ? "1" : "0")|" + items.map { "\($0["title"] as? String ?? "")|\($0["icon"] as? String ?? "")" }.joined(separator: ",")
             if sig != self.signature {
                 self.signature = sig
                 controller.viewControllers = items.map { item in
@@ -179,7 +182,11 @@ public class NativeTabBarPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarController
                     vc.view.backgroundColor = .clear
                     vc.view.isUserInteractionEnabled = false
                     let icon = item["icon"] as? String ?? "circle"
-                    vc.tabBarItem = UITabBarItem(title: item["title"] as? String, image: UIImage(systemName: icon), selectedImage: UIImage(systemName: icon))
+                    let baseImage = UIImage(systemName: icon)
+                    let selectedImage = baseImage?.withTintColor(selectedTint, renderingMode: .alwaysOriginal)
+                    let tabItem = UITabBarItem(title: item["title"] as? String, image: baseImage, selectedImage: selectedImage)
+                    tabItem.setTitleTextAttributes([.foregroundColor: selectedTint], for: .selected)
+                    vc.tabBarItem = tabItem
                     return vc
                 }
             }

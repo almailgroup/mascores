@@ -25,3 +25,8 @@ export function isRoomAlreadyGoneError(message?: string | null) {
 export function shouldShowVoiceNav({ live, joined }: { live: boolean; joined: boolean }) {
   return !(live && joined);
 }
+
+/** Hide the Voice bottom bar while creating a room or inside a direct-message conversation. */
+export function shouldHideVoiceHubNav({ creating, section, inConversation }: { creating: boolean; section: string; inConversation: boolean }) {
+  return creating || (section === "messages" && inConversation);
+}

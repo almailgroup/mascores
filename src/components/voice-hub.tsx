@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { useCompact, useTx } from "@/lib/auto-translate";
 import { extractInviteCode, isValidInviteCode, voiceProfiles, liveFor, roomCover, type VoiceHost, type VoiceRoom } from "@/lib/voice";
+import { shouldHideVoiceHubNav } from "@/lib/voice-room-state";
 import { suspensionMessage, useMySuspension } from "@/lib/suspension";
 import { isNativeApp, shouldUseIOSGlass } from "@/lib/native-notify";
 import { useNativeTabBar } from "@/lib/native-tab-bar";
@@ -153,7 +154,7 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
     setCreateVisibility(visibility); setCreating(true);
   };
 
-  const hideVoiceNav = section === "messages" && inConversation;
+  const hideVoiceNav = shouldHideVoiceHubNav({ creating, section, inConversation });
 
   return <AppShell suppressNativeTabBar>
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-background" />

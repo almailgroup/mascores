@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearVoiceRoomDismissed, isRoomAlreadyGoneError, isVoiceRoomDismissed, markVoiceRoomDismissed, shouldShowVoiceNav } from "./voice-room-state";
+import { clearVoiceRoomDismissed, isRoomAlreadyGoneError, isVoiceRoomDismissed, markVoiceRoomDismissed, shouldHideVoiceHubNav, shouldShowVoiceNav } from "./voice-room-state";
 
 describe("voice room dismissal state", () => {
   it("remembers deleted rooms across back navigation in the same session", () => {
@@ -26,5 +26,15 @@ describe("voice tab bar visibility", () => {
     expect(shouldShowVoiceNav({ live: true, joined: false })).toBe(true);
     expect(shouldShowVoiceNav({ live: false, joined: true })).toBe(true);
     expect(shouldShowVoiceNav({ live: false, joined: false })).toBe(true);
+  });
+
+  it("hides the Voice hub bottom bar while creating a new room", () => {
+    expect(shouldHideVoiceHubNav({ creating: true, section: "live", inConversation: false })).toBe(true);
+    expect(shouldHideVoiceHubNav({ creating: false, section: "live", inConversation: false })).toBe(false);
+  });
+
+  it("hides the Voice hub bottom bar inside a direct-message conversation", () => {
+    expect(shouldHideVoiceHubNav({ creating: false, section: "messages", inConversation: true })).toBe(true);
+    expect(shouldHideVoiceHubNav({ creating: false, section: "messages", inConversation: false })).toBe(false);
   });
 });
