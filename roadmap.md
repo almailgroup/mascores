@@ -1,5 +1,9 @@
 # Tasks
 
+- [x] Voice room: side navigation buttons must work, remove lag, and hide the bottom bar during a call
+- [x] Voice pages: one back-arrow click must go straight to the main app, not step through pages
+- [x] Match page: club favorite star must display fully (no clip at the page edge)
+- [x] Notifications: remove the large box added at the top and make the list under it Instagram-style
 - [x] Player profile: rectangular rounded ratings and one organized details box
 - [x] Voice room: complete visual cleanup without duplicate public/private controls
 - [x] Voice desktop: persistent access to Live, Recordings, Messages, Search and Profile
@@ -19,6 +23,7 @@
 
 ## Device release checks
 - Nothing OS system gesture and iPhone native glass/microphone behavior require a new app release and physical-device confirmation.
+- Glass tab bar taps inside the installed iPhone app (Voice sections and main tabs) need physical-device confirmation.
 
 ## Completed earlier
 - [x] Redesign Voice with reference-inspired navigation, live portraits, recordings, search and profile access

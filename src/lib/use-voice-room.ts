@@ -374,6 +374,8 @@ export function useVoiceRoom({ roomId, me, enabled, storedPeers = [], onModerati
     let raf = 0;
     let lastMeterKey = "";
     const tick = () => {
+      // A hidden tab does not need a live meter; keep the loop cheap there.
+      if (document.hidden) { raf = requestAnimationFrame(tick); return; }
       const next: Record<string, boolean> = {};
       nodes.forEach(({ id, analyser }) => {
         analyser.getByteFrequencyData(buffer);

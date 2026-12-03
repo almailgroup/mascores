@@ -137,7 +137,7 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-background" />
     <div className="relative mx-auto max-w-3xl pb-24" dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="flex h-14 items-center justify-between border-b border-border pb-3">
-        <BackButton iconOnly />
+        <BackButton iconOnly to="/" />
         <div className="text-center"><h1 className="text-xl font-black tracking-tight">MaScores <span className="font-normal">{label("Voice", "صوت")}</span></h1><p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{label("Football, together", "كرة القدم تجمعنا")}</p></div>
         {user ? <SocialActivityButton /> : <Button asChild variant="ghost" size="icon"><Link to="/auth" aria-label={label("Sign in", "تسجيل الدخول")}><Heart className="h-6 w-6" /></Link></Button>}
       </header>

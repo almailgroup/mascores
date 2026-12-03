@@ -80,10 +80,20 @@ export function liveFor(startedAt: string, lang: "en" | "ar") {
 }
 
 /** Public profile names only: never expose email prefixes or opaque IDs. */
+type VoiceProfile = { id: string; display_name: string | null; avatar_url: string | null };
+const profileCache = new Map<string, { at: number; value: VoiceProfile }>();
+const PROFILE_TTL = 60000;
+
 export async function voiceProfiles(ids: string[]) {
-  return Promise.all([...new Set(ids)].map(async (id) => {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const now = Date.now();
+  await Promise.all(unique.filter((id) => {
+    const hit = profileCache.get(id);
+    return !hit || now - hit.at > PROFILE_TTL;
+  }).map(async (id) => {
     const { data } = await supabase.rpc("public_profile", { _id: id });
     const profile = data?.[0];
-    return { id, display_name: profile?.display_name?.trim() || (profile?.username ? `@${profile.username}` : null), avatar_url: profile?.avatar_url ?? null };
+    profileCache.set(id, { at: Date.now(), value: { id, display_name: profile?.display_name?.trim() || (profile?.username ? `@${profile.username}` : null), avatar_url: profile?.avatar_url ?? null } });
   }));
+  return unique.map((id) => profileCache.get(id)?.value).filter((profile): profile is VoiceProfile => !!profile);
 }

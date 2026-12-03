@@ -280,7 +280,7 @@ export function SectionHeader({ title, action }: { title: string; action?: React
 }
 
 /** Back control for detail pages — steps through history, falling back to the home page. */
-export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" }: { className?: string; iconOnly?: boolean; fallbackTo?: string }) {
+export function BackButton({ className = "", iconOnly = false, fallbackTo = "/", to }: { className?: string; iconOnly?: boolean; fallbackTo?: string; to?: string }) {
   const router = useRouter();
   const { lang } = useI18n();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -307,6 +307,7 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/" 
       held.current = false;
       return;
     }
+    if (to) { void router.navigate({ to: to as never }); return; }
     if (router.history.canGoBack()) router.history.back();
     else void router.navigate({ to: fallbackTo as never });
   };

@@ -20,3 +20,8 @@ export function isRoomAlreadyGoneError(message?: string | null) {
   const m = message.toLowerCase();
   return m.includes("only the room host can delete this room") || m.includes("only the room host can end this room") || m.includes("not found");
 }
+
+/** The Voice tab bar steps aside while a call is running so the room's own controls own the bottom. */
+export function shouldShowVoiceNav({ live, joined }: { live: boolean; joined: boolean }) {
+  return !(live && joined);
+}

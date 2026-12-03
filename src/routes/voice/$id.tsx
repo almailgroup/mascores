@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { useTx } from "@/lib/auto-translate";
 import { extractInviteCode, inviteLink, voiceProfiles, liveFor, roomCover, type VoiceHost, type VoiceRoom } from "@/lib/voice";
-import { isRoomAlreadyGoneError, isVoiceRoomDismissed, markVoiceRoomDismissed } from "@/lib/voice-room-state";
+import { isRoomAlreadyGoneError, isVoiceRoomDismissed, markVoiceRoomDismissed, shouldShowVoiceNav } from "@/lib/voice-room-state";
 import { useVoiceRoom, type VoiceRole } from "@/lib/use-voice-room";
 import { suspensionMessage, useMySuspension } from "@/lib/suspension";
 import { uploadMedia } from "@/components/admin/upload";
@@ -95,7 +95,7 @@ function VoiceRoomPage() {
   const membership = useQuery({
     enabled: !!user && !!room.data,
     queryKey: ["voice-membership", id, user?.id],
-    refetchInterval: 5000,
+    refetchInterval: 15000,
     queryFn: async () => {
       const { data } = await supabase.from("voice_room_participants").select("id, role, is_muted, hand_raised, anonymous").eq("room_id", id).eq("user_id", user!.id).maybeSingle();
       return data as { id: string; role: VoiceRole; is_muted: boolean; hand_raised: boolean; anonymous: boolean } | null;
@@ -105,7 +105,7 @@ function VoiceRoomPage() {
   const participants = useQuery({
     enabled: !!room.data && joined,
     queryKey: ["voice-participants", id],
-    refetchInterval: 3000,
+    refetchInterval: 8000,
     queryFn: async () => {
       const { data } = await supabase.from("voice_room_participants").select("user_id,role,is_muted,hand_raised,anonymous").eq("room_id", id).is("left_at", null);
       const ids = (data ?? []).filter((row) => !row.anonymous).map((row) => row.user_id);
@@ -360,7 +360,8 @@ function VoiceRoomPage() {
 
   return (
     <AppShell>
-      <VoiceNavigation section="live" />
+      {/* The Voice tabs step aside while a call is running; the room keeps its own controls. */}
+      {shouldShowVoiceNav({ live, joined }) && <VoiceNavigation section="live" />}
       <Dialog open={ending} onOpenChange={(open) => { if (!saving) { setEnding(open); setConfirmChoice(null); } }}>
         <DialogContent
           overlayClassName="z-[149] bg-foreground/55 backdrop-blur-sm"
@@ -436,7 +437,7 @@ function VoiceRoomPage() {
         </DialogContent>
       </Dialog>
       <div className="mx-auto mb-4 flex min-h-10 max-w-5xl items-center justify-between gap-3">
-        <BackButton iconOnly />
+        <BackButton iconOnly to="/" />
         <span className="inline-flex items-center gap-2 text-[0.68rem] font-black uppercase tracking-[0.18em] text-muted-foreground"><Radio className="h-4 w-4 text-primary" />{isPrivateCall ? tx("Private call") : tx("Voice room")}</span>
         {isHost && live ? (
           <button disabled={saving} onClick={endRoom} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-destructive px-4 text-xs font-bold text-destructive-foreground shadow-xs transition hover:brightness-110 disabled:opacity-60">
@@ -603,8 +604,8 @@ function VoiceRoomPage() {
       </div>}
 
       {live && joined && (
-        <div className="fixed inset-x-0 bottom-[calc(5rem+var(--sa-bottom))] z-40 mx-auto flex max-w-md items-center justify-center gap-2 px-4 md:bottom-6">
-          <div className="flex w-full flex-wrap items-center justify-center gap-2 rounded-3xl border border-border/80 bg-card/95 p-2 shadow-xl backdrop-blur-md">
+        <div className="fixed inset-x-0 bottom-[calc(1rem+var(--sa-bottom))] z-40 mx-auto flex max-w-md items-center justify-center gap-2 px-4 md:bottom-6">
+          <div className="flex w-full flex-wrap items-center justify-center gap-2 rounded-3xl border border-border/80 bg-card p-2 shadow-xl">
 
             {role === "listener" ? (
               <button onClick={() => setHand(!hand)} className={`inline-flex h-11 min-w-[9rem] flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold transition ${hand ? "bg-primary text-primary-foreground shadow-sm" : "bg-muted text-foreground hover:bg-muted/80"}`}>

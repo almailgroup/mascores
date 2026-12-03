@@ -24,6 +24,7 @@ export function GlassTabBar({ items, activeIndex, label, onReselect }: {
   const clipRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const st = useRef({ width: 0, height: 1, left: 0, dragging: false, moved: false, startX: 0, x: 0, raf: 0 });
+  const suppressClick = useRef(false);
   const count = items.length;
 
   const slot = () => (st.current.width - PAD * 2) / count;
@@ -115,9 +116,21 @@ export function GlassTabBar({ items, activeIndex, label, onReselect }: {
         if (!s.dragging) return;
         cancelAnimationFrame(s.raf);
         const i = indexAt(e.clientX - s.left);
+        const dragged = s.moved;
         s.dragging = false; s.moved = false;
         if (i === activeIndex) paint(true);
-        go(i);
+        // A drag switches straight away; a plain tap is left to the click event below.
+        if (dragged) {
+          suppressClick.current = true;
+          window.setTimeout(() => { suppressClick.current = false; }, 250);
+          go(i);
+        }
+      }}
+      onClick={(e) => {
+        if (suppressClick.current) return;
+        const rect = barRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        go(indexAt(e.clientX - rect.left));
       }}
       onPointerCancel={() => { const s = st.current; s.dragging = false; s.moved = false; paint(true); }}
       onContextMenu={(e) => e.preventDefault()}
