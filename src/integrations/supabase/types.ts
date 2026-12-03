@@ -3376,6 +3376,7 @@ export type Database = {
           attachment_path: string | null
           body: string
           created_at: string
+          edited_at: string | null
           id: string
           read_at: string | null
           recipient_id: string
@@ -3388,6 +3389,7 @@ export type Database = {
           attachment_path?: string | null
           body: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           read_at?: string | null
           recipient_id: string
@@ -3399,6 +3401,7 @@ export type Database = {
           attachment_path?: string | null
           body?: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           read_at?: string | null
           recipient_id?: string
@@ -3415,6 +3418,40 @@ export type Database = {
           {
             foreignKeyName: "voice_direct_messages_sender_id_fkey"
             columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_dm_deletions: {
+        Row: {
+          deleted_at: string
+          peer_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string
+          peer_id: string
+          user_id: string
+        }
+        Update: {
+          deleted_at?: string
+          peer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_dm_deletions_peer_id_fkey"
+            columns: ["peer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_dm_deletions_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

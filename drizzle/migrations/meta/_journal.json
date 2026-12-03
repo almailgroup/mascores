@@ -589,6 +589,13 @@
       "when": 1796284474256,
       "tag": "0083_voice_message_media_and_private_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796290314596,
+      "tag": "0084_voice_dm_edit_unsend_delete_and_call_push",
+      "breakpoints": true
     }
   ]
 }

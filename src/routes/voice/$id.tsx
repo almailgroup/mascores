@@ -17,10 +17,12 @@ import { VoiceUserBadge } from "@/components/voice-people";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { VoiceReactions, useVoiceReactions } from "@/components/voice-reactions";
 import { VoiceNavigation } from "@/components/voice-hub";
+import { PrivateCallScreen } from "@/components/private-call-screen";
 
 export const Route = createFileRoute("/voice/$id")({
-  validateSearch: (search: Record<string, unknown>): { code?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { code?: string; answer?: string } => ({
     ...(typeof search["code"] === "string" ? { code: search["code"] } : {}),
+    ...(typeof search["answer"] === "string" ? { answer: search["answer"] } : {}),
   }),
   head: () => ({
     meta: [
@@ -37,7 +39,7 @@ export const Route = createFileRoute("/voice/$id")({
 
 function VoiceRoomPage() {
   const { id } = Route.useParams();
-  const { code: searchCode } = Route.useSearch();
+  const { code: searchCode, answer: searchAnswer } = Route.useSearch();
   const normalizedCode = extractInviteCode(searchCode ?? "");
   const { user } = useAuth();
   const { lang } = useI18n();
@@ -335,6 +337,26 @@ function VoiceRoomPage() {
 
   useEffect(() => { if (isHost && live && !joined && !dismissed) setJoined(true); }, [isHost, live, joined, dismissed]);
 
+  // Auto-answer when tapping Answer from the incoming private call overlay.
+  const autoAnswered = useRef(false);
+  useEffect(() => {
+    if (!isPrivateCall || !live || joined || joining || isHost || searchAnswer !== "1" || autoAnswered.current) return;
+    autoAnswered.current = true;
+    void join(false);
+  }, [isPrivateCall, live, joined, joining, isHost, searchAnswer]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Instant sync when the other person ends or declines a private call.
+  useEffect(() => {
+    if (!isPrivateCall) return;
+    const ch = supabase
+      .channel(`private-call-status-${id}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "voice_rooms", filter: `id=eq.${id}` }, () => {
+        void qc.invalidateQueries({ queryKey: ["voice-room", id] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [isPrivateCall, id, qc]);
+
   if (!dismissed && room.isLoading) {
     return <AppShell><div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div></AppShell>;
   }
@@ -350,6 +372,31 @@ function VoiceRoomPage() {
           <p className="mt-1.5 text-sm text-muted-foreground">{tx("It may be private or already finished.")}</p>
           <Link to="/voice" replace className="mt-5 inline-flex h-10 items-center rounded-full bg-primary px-5 text-xs font-bold text-primary-foreground shadow-xs">{tx("Browse rooms")}</Link>
         </div>
+      </AppShell>
+    );
+  }
+
+  if (isPrivateCall) {
+    const otherUserId = user?.id === room.data.host_id ? (room.data.direct_peer_id ?? null) : room.data.host_id;
+    return (
+      <AppShell bare fullScreen>
+        {remote.map((entry) => <RemoteAudio key={entry.userId} stream={entry.stream} />)}
+        <PrivateCallScreen
+          otherUserId={otherUserId}
+          live={live}
+          joined={joined}
+          joining={joining}
+          connected={connected}
+          muted={muted}
+          roster={roster}
+          micError={micError ? tx(micError) : null}
+          actionError={actionError}
+          saving={saving}
+          onAnswer={() => void join(false)}
+          onToggleMute={toggleMute}
+          onRetryMic={retryMic}
+          onEnd={endRoom}
+        />
       </AppShell>
     );
   }

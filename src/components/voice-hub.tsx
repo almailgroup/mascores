@@ -19,36 +19,54 @@ import { useCompact, useTx } from "@/lib/auto-translate";
 import { extractInviteCode, isValidInviteCode, voiceProfiles, liveFor, roomCover, type VoiceHost, type VoiceRoom } from "@/lib/voice";
 import { suspensionMessage, useMySuspension } from "@/lib/suspension";
 import { isNativeApp, shouldUseIOSGlass } from "@/lib/native-notify";
+import { useNativeTabBar } from "@/lib/native-tab-bar";
 
 type RoomWithCount = VoiceRoom & { listeners: number };
 export type VoiceSection = "live" | "recordings" | "search" | "messages" | "profile";
 
 const VOICE_NAV = [
-  { to: "/voice", key: "live", icon: Radio, en: "Live", ar: "مباشر" },
-  { to: "/voice/recordings", key: "recordings", icon: PlaySquare, en: "Recordings", ar: "التسجيلات" },
-  { to: "/voice/messages", key: "messages", icon: Send, en: "Messages", ar: "الرسائل" },
-  { to: "/voice/search", key: "search", icon: Search, en: "Search", ar: "بحث" },
-  { to: "/voice/profile", key: "profile", icon: UserRound, en: "Profile", ar: "حسابي" },
+  { to: "/voice", key: "live", icon: Radio, sf: "dot.radiowaves.left.and.right", en: "Live", ar: "مباشر" },
+  { to: "/voice/recordings", key: "recordings", icon: PlaySquare, sf: "play.rectangle.fill", en: "Recordings", ar: "التسجيلات" },
+  { to: "/voice/messages", key: "messages", icon: Send, sf: "paperplane.fill", en: "Messages", ar: "الرسائل" },
+  { to: "/voice/search", key: "search", icon: Search, sf: "magnifyingglass", en: "Search", ar: "بحث" },
+  { to: "/voice/profile", key: "profile", icon: UserRound, sf: "person.fill", en: "Profile", ar: "حسابي" },
 ] as const;
 
 /** One persistent Voice navigator: bottom tabs on phones and a desktop side dock. */
-export function VoiceNavigation({ section }: { section: VoiceSection }) {
+export function VoiceNavigation({ section, hidden = false }: { section: VoiceSection; hidden?: boolean }) {
   const { user } = useAuth();
   const { lang } = useI18n();
+  const navigate = useNavigate();
   const [mounted, setMounted] = useState(false);
+  const [nativeApp, setNativeApp] = useState(false);
   const [iosGlass, setIosGlass] = useState(false);
   const label = (en: string, ar: string) => lang === "ar" ? ar : en;
   useEffect(() => {
     setMounted(true);
-    setIosGlass(shouldUseIOSGlass(isNativeApp(), Capacitor.getPlatform(), navigator.userAgent));
+    const native = isNativeApp();
+    setNativeApp(native);
+    setIosGlass(shouldUseIOSGlass(native, Capacitor.getPlatform(), navigator.userAgent));
   }, []);
+  const activeIndex = Math.max(0, VOICE_NAV.findIndex((item) => item.key === section));
+  const systemBar = useNativeTabBar({
+    enabled: mounted && nativeApp,
+    visible: mounted && !hidden,
+    items: VOICE_NAV.map((item) => ({ title: label(item.en, item.ar), icon: item.sf })),
+    selected: activeIndex,
+    rtl: lang === "ar",
+    onSelect: (index, reselect) => {
+      const item = VOICE_NAV[index];
+      if (!item) return;
+      if (reselect) window.scrollTo({ top: 0, behavior: "smooth" });
+      else { window.scrollTo(0, 0); void navigate({ to: item.to }); }
+    },
+  });
   const unreadDm = useQuery({ queryKey: ["voice-dm-unread", user?.id], enabled: !!user, refetchInterval: 30000, queryFn: async () => {
     if (!user) return 0;
     const { count } = await supabase.from("voice_direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null);
     return count ?? 0;
   } });
-  if (!mounted) return null;
-  const activeIndex = Math.max(0, VOICE_NAV.findIndex((item) => item.key === section));
+  if (!mounted || hidden || systemBar) return null;
   const navigation = <nav aria-label={label("Voice navigation", "تنقل الصوت")} data-no-gesture className={iosGlass ? "pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(0.75rem,var(--sa-bottom))]" : "fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/95 pb-[var(--sa-bottom)] backdrop-blur-xl md:inset-x-auto md:bottom-auto md:start-5 md:top-1/2 md:w-24 md:-translate-y-1/2 md:rounded-[2rem] md:border md:bg-card/90 md:p-2 md:shadow-xl"}>
     {iosGlass ? <GlassTabBar items={VOICE_NAV.map((item) => ({ to: item.to, labelKey: item.key, icon: item.icon }))} activeIndex={activeIndex} label={(key) => { const item = VOICE_NAV.find((entry) => entry.key === key); return item ? label(item.en, item.ar) : key; }} onReselect={() => window.scrollTo({ top: 0, behavior: "smooth" })} /> : <div dir={lang === "ar" ? "rtl" : "ltr"} className="mx-auto flex h-16 max-w-lg items-center justify-around px-2 md:h-auto md:max-w-none md:flex-col md:gap-1 md:p-0">{VOICE_NAV.map((item) => {
       const active = section === item.key;
@@ -69,8 +87,10 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
   const [joinCode, setJoinCode] = useState(code ?? "");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<"recordings" | "reposts">("recordings");
+  const [inConversation, setInConversation] = useState(Boolean(section === "messages" && messageTo && messageTo !== user?.id));
   const suspension = useMySuspension(user?.id);
   const label = (en: string, ar: string) => lang === "ar" ? ar : en;
+  useEffect(() => { if (section !== "messages") setInConversation(false); }, [section]);
 
   const profile = useQuery({ queryKey: ["voice-my-profile", user?.id], enabled: !!user, queryFn: async () => {
     if (!user) return null;
@@ -133,9 +153,11 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
     setCreateVisibility(visibility); setCreating(true);
   };
 
-  return <AppShell>
+  const hideVoiceNav = section === "messages" && inConversation;
+
+  return <AppShell suppressNativeTabBar>
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-background" />
-    <div className="relative mx-auto max-w-3xl pb-24" dir={lang === "ar" ? "rtl" : "ltr"}>
+    <div className={`relative mx-auto max-w-3xl ${hideVoiceNav ? "pb-2" : "pb-24"}`} dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="flex h-14 items-center justify-between border-b border-border pb-3">
         <BackButton iconOnly to="/" />
         <div className="text-center"><h1 className="text-xl font-black tracking-tight">MaScores <span className="font-normal">{label("Voice", "صوت")}</span></h1><p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{label("Football, together", "كرة القدم تجمعنا")}</p></div>
@@ -151,7 +173,7 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
       </>}
       {codeError && <p role="alert" className="mt-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{codeError}</p>}
       {section === "search" && <section className="pt-6"><h2 className="mb-4 text-xl font-bold">{label("Search", "بحث")}</h2><VoicePeople alwaysOpen /></section>}
-      {section === "messages" && <><h2 className="mt-6 text-xl font-bold">{label("Messages", "الرسائل")}</h2><VoiceMessages initialPeer={messageTo} /></>}
+      {section === "messages" && <>{!inConversation && <h2 className="mt-6 text-xl font-bold">{label("Messages", "الرسائل")}</h2>}<VoiceMessages initialPeer={messageTo} onConversationChange={setInConversation} /></>}
       {section === "profile" && <section className="pt-6">
         {user ? <>
           <div className="overflow-hidden rounded-3xl border border-border/80 bg-card p-5 shadow-xs">
@@ -171,7 +193,7 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
       </section>}
       {section === "recordings" && <section className="mt-5"><div className="mb-5"><p className="text-xs font-black uppercase tracking-[0.2em] text-primary">{label("MaScores Audio", "صوتيات MaScores")}</p><h2 className="mt-1 text-2xl font-black tracking-tight">{label("Recordings", "التسجيلات")}</h2><p className="mt-1 text-sm text-muted-foreground">{label("Listen again, follow the conversation and catch every voice.", "استمع مجددًا وتابع المحادثات وكل الأصوات.")}</p></div><VoiceReplays publicOnly feed limit={60} focusId={recording} /></section>}
     </div>
-    <VoiceNavigation section={section} />
+    <VoiceNavigation section={section} hidden={hideVoiceNav} />
     {creating && <VoiceCreateDialog initialVisibility={createVisibility} matchId={match ?? null} onClose={() => setCreating(false)} onCreated={(id) => navigate({ to: "/voice/$id", params: { id }, replace: !!match })} />}
   </AppShell>;
 }

@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { initTimeFormat } from "@/lib/time-format";
 import { BrandLogo } from "@/components/brand-logo";
 import { LiveVoiceAlert } from "@/components/live-voice-alert";
+import { PrivateCallAlerts } from "@/components/private-calls";
 import { useReminderAlerts } from "@/components/match-reminders";
 import { useAskForAlerts, useLiveEventAlerts } from "@/lib/live-alerts";
 import { Button } from "@/components/ui/button";
@@ -113,7 +114,7 @@ function scrollToNavTop(item: NavItem, currentPath: string, event: { preventDefa
   }
 }
 
-export function AppShell({ children, bare = false, fullScreen = false }: { children: ReactNode; bare?: boolean; fullScreen?: boolean }) {
+export function AppShell({ children, bare = false, fullScreen = false, suppressNativeTabBar = false }: { children: ReactNode; bare?: boolean; fullScreen?: boolean; suppressNativeTabBar?: boolean }) {
   const { user, loading } = useAuth();
   const { t, lang } = useI18n();
   const location = useLocation();
@@ -144,7 +145,7 @@ export function AppShell({ children, bare = false, fullScreen = false }: { child
     suspended: Boolean(suspension.data),
   });
   const systemBar = useNativeTabBar({
-    enabled: nativeApp,
+    enabled: nativeApp && !suppressNativeTabBar,
     visible: showBottomBar,
     items: PRIMARY_NAV.map((item) => ({ title: t(item.labelKey as never), icon: SF_ICONS[item.to] ?? "circle" })),
     selected: activeTab,
@@ -213,6 +214,7 @@ export function AppShell({ children, bare = false, fullScreen = false }: { child
       </header>}
 
       {!bare && <LiveVoiceAlert />}
+      <PrivateCallAlerts />
 
       {/* Extra bottom room so the iPhone home bar never covers page actions. */}
       <main
