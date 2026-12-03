@@ -255,11 +255,11 @@ export function VoiceCreateDialog({
         role="dialog"
         aria-modal="true"
         aria-label={tx("Start a voice room")}
-        className="flex h-dvh max-h-none w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] border border-border/70 bg-background shadow-2xl sm:my-auto sm:h-auto sm:max-h-[92dvh] sm:rounded-[2rem]"
+        className="flex h-full w-full max-w-lg flex-col overflow-hidden bg-background shadow-2xl sm:my-auto sm:h-auto sm:max-h-[92dvh] sm:rounded-[2rem] sm:border sm:border-border/70"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Studio top bar */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/70 bg-background px-4 pb-3 pt-[calc(0.75rem+var(--sa-top))] sm:py-3">
           <div className="flex items-center gap-2">
             <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary text-primary-foreground"><Radio className="h-4 w-4" /></span>
             <div className="leading-tight">
@@ -278,8 +278,9 @@ export function VoiceCreateDialog({
           </div>
         </div>
 
-        {/* On-air cover preview */}
-        <div className="shrink-0 px-4 pt-4">
+        {/* Scrollable body */}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-5 pt-4">
+          {/* On-air cover preview */}
           <div className="relative aspect-video w-full overflow-hidden rounded-3xl border border-border/70 bg-muted">
             <img src={preview} alt="" className="h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
@@ -313,10 +314,6 @@ export function VoiceCreateDialog({
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Scrollable body */}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-5 pt-4">
           {/* Room title & topic */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1 text-[0.62rem] font-black uppercase tracking-widest text-muted-foreground">
