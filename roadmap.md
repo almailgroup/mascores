@@ -2,7 +2,7 @@
 
 - [x] Redesign Voice with reference-inspired navigation, live portraits, recordings, search and profile access
 - [x] Add private user messaging with block and suspension protection
-- [ ] Verify Voice on phone sizes and signed-in messaging
+- [x] Verify Voice on phone sizes and signed-in messaging
 - [x] Clarify whether removing Home means Voice navigation only or the app Home page
 
 - [x] Fix Match Tickets not loading (anon permission error on `ticket_offers` RLS policy)
