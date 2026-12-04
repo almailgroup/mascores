@@ -37,6 +37,7 @@ type PanelMotionFrame =
       toIndex: number;
       t: number;
       width: number;
+      fromScrollY: number;
     };
 
 type ProgressListener = (pos: number) => void;
@@ -88,6 +89,15 @@ function measureIncomingTop(el: HTMLElement): number {
     }
   });
   return Math.max(0, Math.round(stickyBottom - el.getBoundingClientRect().top));
+}
+
+/** Measures how far down a panel's preferred focus card (e.g. current competition round) sits inside its slot. */
+function measurePanelFocusOffset(slot: HTMLElement): number {
+  const target = slot.querySelector<HTMLElement>("[data-tab-focus]");
+  if (!target) return 0;
+  const slotTop = slot.getBoundingClientRect().top;
+  const targetTop = target.getBoundingClientRect().top;
+  return Math.max(0, Math.round(targetTop - slotTop - 12));
 }
 
 export function SwipeTabGroup<T extends string>({
@@ -226,13 +236,14 @@ export function SwipeTabGroup<T extends string>({
     motionActiveRef.current = true;
 
     const width = Math.max(1, panelWidthGetterRef.current?.() ?? window.innerWidth);
+    const fromScrollY = window.scrollY;
     const startTime = performance.now();
     const duration = 240;
     let raf = 0;
     let stopped = false;
 
     // Start visually on the previous panel so frame 0 never jumps.
-    emitPanel({ mode: "tap", fromIndex, toIndex: targetPos, t: 0, width });
+    emitPanel({ mode: "tap", fromIndex, toIndex: targetPos, t: 0, width, fromScrollY });
     emitIndicator(startPos);
 
     const step = (now: number) => {
@@ -241,7 +252,7 @@ export function SwipeTabGroup<T extends string>({
       const e = easeOutCubic(rawT);
       const curPos = startPos + (targetPos - startPos) * e;
       emitIndicator(curPos);
-      emitPanel({ mode: "tap", fromIndex, toIndex: targetPos, t: e, width });
+      emitPanel({ mode: "tap", fromIndex, toIndex: targetPos, t: e, width, fromScrollY });
       if (rawT < 1) {
         raf = requestAnimationFrame(step);
       } else {
@@ -526,15 +537,19 @@ export function SwipeTabPanels<T extends string>({
       node.style.pointerEvents = isActive ? "" : "none";
       node.style.transform = "";
       node.style.willChange = "";
+      node.style.clipPath = "";
       (node as HTMLElement & { inert: boolean }).inert = !isActive;
     });
   }, []);
+
+  const focusOffsetsRef = useRef<number[]>([]);
 
   const applyMotionFrame = useCallback(
     (frame: PanelMotionFrame | null) => {
       const state = controller?.getState();
       if (!state) return;
       if (!frame) {
+        focusOffsetsRef.current = [];
         applyIdleStyles(state.activeIndex);
         return;
       }
@@ -553,13 +568,15 @@ export function SwipeTabPanels<T extends string>({
           node.style.width = "100%";
           if (isVisible) {
             const offsetPx = (idx - frame.pos) * dirSign * frame.width;
-            node.style.top = isAnchor ? "" : `${frame.incomingTop}px`;
+            const focusOffset = isAnchor ? 0 : (focusOffsetsRef.current[idx] ?? 0);
+            node.style.top = isAnchor ? "" : `${frame.incomingTop - focusOffset}px`;
             node.style.height = "";
             node.style.overflow = "";
             node.style.visibility = "visible";
             node.style.pointerEvents = "none";
             node.style.transform = `translate3d(${offsetPx}px, 0, 0)`;
             node.style.willChange = "transform";
+            node.style.clipPath = focusOffset > 0 ? `inset(${focusOffset}px 0px 0px 0px)` : "";
           } else {
             node.style.top = isAnchor ? "" : "0px";
             node.style.height = isAnchor ? "" : "0px";
@@ -568,6 +585,7 @@ export function SwipeTabPanels<T extends string>({
             node.style.pointerEvents = "none";
             node.style.transform = "";
             node.style.willChange = "";
+            node.style.clipPath = "";
           }
           (node as HTMLElement & { inert: boolean }).inert = true;
         });
@@ -576,6 +594,7 @@ export function SwipeTabPanels<T extends string>({
 
       // Direct tap glide: animate only the leaving tab and destination tab (never intermediate tabs).
       const sign = frame.toIndex >= frame.fromIndex ? 1 : -1;
+      const outgoingTop = Math.round(window.scrollY - frame.fromScrollY);
       slotRefs.current.forEach((node, idx) => {
         if (!node) return;
         const isTo = idx === frame.toIndex;
@@ -587,13 +606,14 @@ export function SwipeTabPanels<T extends string>({
           const offsetPx = isTo
             ? sign * dirSign * frame.width * (1 - frame.t)
             : -sign * dirSign * frame.width * frame.t;
-          node.style.top = isTo ? "" : "0px";
+          node.style.top = isTo ? "" : `${outgoingTop}px`;
           node.style.height = "";
           node.style.overflow = "";
           node.style.visibility = "visible";
           node.style.pointerEvents = "none";
           node.style.transform = `translate3d(${offsetPx}px, 0, 0)`;
           node.style.willChange = "transform";
+          node.style.clipPath = isFrom && outgoingTop < 0 ? `inset(${-outgoingTop}px 0px 0px 0px)` : "";
         } else {
           node.style.top = "0px";
           node.style.height = "0px";
@@ -602,6 +622,7 @@ export function SwipeTabPanels<T extends string>({
           node.style.pointerEvents = "none";
           node.style.transform = "";
           node.style.willChange = "";
+          node.style.clipPath = "";
         }
         (node as HTMLElement & { inert: boolean }).inert = true;
       });
@@ -727,6 +748,9 @@ export function SwipeTabPanels<T extends string>({
         start.startPos = livePos;
         start.anchorIndex = state.activeIndex;
         start.incomingTop = measureIncomingTop(el);
+        focusOffsetsRef.current = slotRefs.current.map((slot, idx) =>
+          slot && idx !== state.activeIndex ? measurePanelFocusOffset(slot) : 0,
+        );
       }
       if (event.cancelable) event.preventDefault();
       const state = controller.getState();

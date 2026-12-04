@@ -12,6 +12,22 @@ describe("competition round placement", () => {
     const rounds = [{ round: 6, matches: [{ kickoff_at: null, status: "scheduled" }] }, { round: 8, matches: [{ kickoff_at: null, status: "live" }] }];
     expect(currentCompetitionRound(rounds)?.round).toBe(8);
   });
+  it("picks the upcoming round over an earlier round with stale past scheduled fixtures", () => {
+    const now = Date.parse("2026-12-04T12:35:00Z");
+    const rounds = [
+      { round: 9, matches: [{ kickoff_at: "2026-11-29T14:20:00Z", status: "ft" }, { kickoff_at: "2026-12-01T14:20:00Z", status: "scheduled" }] },
+      { round: 10, matches: [{ kickoff_at: "2026-12-04T14:20:00Z", status: "scheduled" }] },
+    ];
+    expect(currentCompetitionRound(rounds, now)?.round).toBe(10);
+  });
+  it("keeps a partially played round whose remaining scheduled match is still upcoming", () => {
+    const now = Date.parse("2026-12-01T10:00:00Z");
+    const rounds = [
+      { round: 9, matches: [{ kickoff_at: "2026-11-29T14:20:00Z", status: "ft" }, { kickoff_at: "2026-12-01T14:20:00Z", status: "scheduled" }] },
+      { round: 10, matches: [{ kickoff_at: "2026-12-04T14:20:00Z", status: "scheduled" }] },
+    ];
+    expect(currentCompetitionRound(rounds, now)?.round).toBe(9);
+  });
   it("orders the admin Round labels numerically with postponed fixtures last within their own round", () => {
     const rounds = [
       { round: "Round 5", matches: [{ kickoff_at: null }], order: 0 },

@@ -3,10 +3,27 @@ type Fixture = { kickoff_at: string | null; kickoff_date?: string | null };
 type TeamFixture = Fixture & { competition_id?: string | null; season?: string | null; round_number?: number | null };
 type RoundBucket = { round: string; matches: Fixture[]; order: number };
 
-/** Postponed old rounds remain listed but cannot become the initial round. */
-export function currentCompetitionRound<T extends { matches: (Fixture & { status: string })[] }>(rounds: T[]): T | undefined {
-  return rounds.find(round => round.matches.some(match => ["live", "ht", "etwait", "interrupted"].includes(match.status)))
-    ?? rounds.find(round => round.matches.some(match => match.status === "scheduled"))
+const LIVE_STATUSES = ["live", "ht", "etwait", "interrupted"];
+
+/**
+ * Picks the round currently being played (any live match), otherwise the
+ * upcoming round (earliest round with a scheduled match at or after `now`,
+ * with a 4-hour grace window for fixtures just getting underway), falling back
+ * to the earliest scheduled round or the final round.
+ */
+export function currentCompetitionRound<T extends { matches: (Fixture & { status: string })[] }>(
+  rounds: T[],
+  now = Date.now(),
+): T | undefined {
+  const recentCutoff = now - 4 * 3_600_000;
+  const isUpcoming = (match: Fixture & { status: string }) => {
+    if (match.status !== "scheduled") return false;
+    const time = fixtureTime(match);
+    return !Number.isFinite(time) || time >= recentCutoff;
+  };
+  return rounds.find((round) => round.matches.some((match) => LIVE_STATUSES.includes(match.status)))
+    ?? rounds.find((round) => round.matches.some(isUpcoming))
+    ?? rounds.find((round) => round.matches.some((match) => match.status === "scheduled"))
     ?? rounds.at(-1);
 }
 

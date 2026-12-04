@@ -9,7 +9,7 @@ import { allowBellOn } from "@/lib/notification-permission";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppShell, BackButton, EmptyState, LoadingSkeleton, SectionHeader, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { supabase, formatKickoff, type Competition, type Team, type Match, type StandingRow } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
@@ -29,7 +29,7 @@ import { useCompetitionLogo } from "@/lib/comp-logo";
 import { useLogoAccent } from "@/lib/logo-accent";
 import { compareGroupLabels } from "@/lib/group-order";
 import { currentCompetitionRound, compareCompetitionRounds, fixtureTime } from "@/lib/competition-match-order";
-import { preserveHeaderOnTabSwitch, useCollapsingHeader } from "@/hooks/use-collapsing-header";
+import { preserveHeaderOnTabSwitch, scrollPreservingHeader, useCollapsingHeader } from "@/hooks/use-collapsing-header";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { Button } from "@/components/ui/button";
 import { CompetitionRoundTeam } from "@/components/competition-round-team";
@@ -481,24 +481,31 @@ function CompetitionMatches({ data, active = true }: { data: MatchWithTeams[]; a
     if (byGroup) return byGroup;
     return a.order - b.order;
   });
-  // Open on the round being played now: first round with an unfinished match, else the last one.
+  // Open on the round currently being played or the upcoming round, keeping the header size untouched.
   const currentKey = currentCompetitionRound(list)?.key;
-  const scrolled = useRef(false);
-  useEffect(() => {
-    if (!active || scrolled.current || !currentKey) return;
-    scrolled.current = true;
-    const el = document.querySelector(`[data-round-key="${CSS.escape(currentKey)}"]`);
-    if (el) requestAnimationFrame(() => {
+  const listRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!active || !currentKey) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const el = listRef.current?.querySelector<HTMLElement>(`[data-round-key="${CSS.escape(currentKey)}"]`);
       const header = document.querySelector<HTMLElement>("[data-refresh-header]");
-      if (!header) return;
-      header.dataset.preserveCollapse = "true";
-      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 12, behavior: "instant" });
+      if (!el || !header) return;
+      scrollPreservingHeader(window.scrollY + el.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 12);
     });
+    return () => { cancelled = true; };
   }, [active, currentKey]);
   return (
-    <div className="space-y-3">
+    <div ref={listRef} className="space-y-3">
       {list.map((bucket) => (
-        <div key={bucket.key || "all"} data-round-key={bucket.key} style={{ scrollMarginTop: "6rem" }} className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div
+          key={bucket.key || "all"}
+          data-round-key={bucket.key}
+          data-tab-focus={bucket.key === currentKey ? "" : undefined}
+          style={{ scrollMarginTop: "6rem" }}
+          className="overflow-hidden rounded-2xl border border-border bg-card"
+        >
           <div className="border-b border-border px-4 py-3 text-sm font-bold">
             {[bucket.round.startsWith("#") ? `${tx("Round")} ${num(Number(bucket.round.slice(1)))}` : (tx(bucket.round) || tx("Matches")), bucket.group ? tx(bucket.group) : null].filter(Boolean).join(" · ")}
           </div>

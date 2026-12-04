@@ -1,18 +1,44 @@
 import { useEffect, useRef } from "react";
 
+const HEADER_SELECTOR = "[data-refresh-header], .match-hero, .club-profile-header, .collapsing-comp-header";
+
+/** Pure step rule for delta-based header collapsing: locked while preserved, responsive to user scroll deltas otherwise. */
+export function nextHeaderCollapse({
+  collapse,
+  deltaY,
+  scrollY,
+  distance,
+  preserved,
+}: {
+  collapse: number;
+  deltaY: number;
+  scrollY: number;
+  distance: number;
+  preserved: boolean;
+}): number {
+  if (preserved) return collapse;
+  if (scrollY <= 1) return 0;
+  if (distance <= 0 || Math.abs(deltaY) < 0.5) return collapse;
+  return Math.min(1, Math.max(0, collapse + deltaY / distance));
+}
+
+/** Scrolls the window programmatically without resizing the sticky header until the user scrolls vertically. */
+export function scrollPreservingHeader(top: number) {
+  const header = document.querySelector<HTMLElement>(HEADER_SELECTOR);
+  const current = header?.style.getPropertyValue("--collapse") || "0";
+  if (header) header.setAttribute("data-preserve-collapse", "true");
+  window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+  if (header) {
+    header.style.setProperty("--collapse", current);
+    header.dispatchEvent(new CustomEvent("mas:header-anchor"));
+  }
+}
+
 /** Keeps the sticky collapsing header completely still across a tab switch. */
 export function preserveHeaderOnTabSwitch() {
-  const header = document.querySelector<HTMLElement>("[data-refresh-header], .match-hero, .club-profile-header, .collapsing-comp-header");
-  if (!header) return;
-  const current = header.style.getPropertyValue("--collapse") || "0";
-  header.setAttribute("data-preserve-collapse", "true");
   const shellHeader = document.querySelector<HTMLElement>("[data-shell-header]");
   const shellH = shellHeader && getComputedStyle(shellHeader).display !== "none" ? Math.round(shellHeader.getBoundingClientRect().height) : 0;
-  if (window.scrollY > shellH) {
-    window.scrollTo({ top: shellH, behavior: "instant" });
-  }
-  header.style.setProperty("--collapse", current);
-  header.dispatchEvent(new CustomEvent("mas:header-anchor"));
+  scrollPreservingHeader(window.scrollY > shellH ? shellH : window.scrollY);
 }
 
 /** One scroll signal for the identity header and its persistent navigation. */
@@ -22,7 +48,13 @@ export function useCollapsingHeader(key: string, distance = 160) {
     const header = ref.current;
     if (!header) return;
     let frame = 0;
-    let collapse = Math.min(1, Math.max(0, window.scrollY / distance));
+    const readScrollBounds = () => {
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const clamped = Math.min(maxScroll, Math.max(0, window.scrollY));
+      return { clamped, maxScroll };
+    };
+    let { clamped: lastScrollY, maxScroll: lastMaxScroll } = readScrollBounds();
+    let collapse = Math.min(1, Math.max(0, lastScrollY / distance));
     let touchStart: { x: number; y: number } | null = null;
     const apply = (value: number) => {
       collapse = Math.min(1, Math.max(0, value));
@@ -30,18 +62,42 @@ export function useCollapsingHeader(key: string, distance = 160) {
     };
     const update = () => {
       frame = 0;
-      if (header.getAttribute("data-preserve-collapse") === "true") return;
-      apply(window.scrollY / distance);
+      const { clamped, maxScroll } = readScrollBounds();
+      const preserved = header.getAttribute("data-preserve-collapse") === "true";
+      if (preserved) {
+        lastScrollY = clamped;
+        lastMaxScroll = maxScroll;
+        return;
+      }
+      let deltaY = clamped - lastScrollY;
+      // Ignore artificial scrollY drops caused by the sticky header itself shrinking at the bottom of the page.
+      if (maxScroll < lastMaxScroll && lastScrollY >= lastMaxScroll - 2 && clamped >= maxScroll - 2) {
+        deltaY = 0;
+      }
+      lastScrollY = clamped;
+      lastMaxScroll = maxScroll;
+      if (maxScroll <= 4 && clamped <= 1) {
+        apply(0);
+        return;
+      }
+      apply(nextHeaderCollapse({ collapse, deltaY, scrollY: clamped, distance, preserved: false }));
     };
     const scroll = () => {
-      if (header.getAttribute("data-preserve-collapse") === "true") return;
+      if (header.getAttribute("data-preserve-collapse") === "true") {
+        const { clamped, maxScroll } = readScrollBounds();
+        lastScrollY = clamped;
+        lastMaxScroll = maxScroll;
+        return;
+      }
       if (!frame) frame = requestAnimationFrame(update);
     };
     const releaseAndSync = (expandAtTop = false) => {
       if (header.getAttribute("data-preserve-collapse") !== "true") return;
       header.removeAttribute("data-preserve-collapse");
-      if (expandAtTop && window.scrollY <= 1) apply(0);
-      else if (!frame) frame = requestAnimationFrame(update);
+      const { clamped, maxScroll } = readScrollBounds();
+      lastScrollY = clamped;
+      lastMaxScroll = maxScroll;
+      if (expandAtTop && clamped <= 1) apply(0);
     };
     const onWheel = (event: WheelEvent) => {
       if (Math.abs(event.deltaY) < 1) return;
@@ -69,8 +125,11 @@ export function useCollapsingHeader(key: string, distance = 160) {
     const onAnchor = () => {
       const raw = Number(header.style.getPropertyValue("--collapse"));
       if (Number.isFinite(raw)) collapse = raw;
+      const { clamped, maxScroll } = readScrollBounds();
+      lastScrollY = clamped;
+      lastMaxScroll = maxScroll;
     };
-    apply(window.scrollY / distance);
+    apply(lastScrollY / distance);
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
