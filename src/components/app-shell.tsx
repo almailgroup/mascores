@@ -361,7 +361,7 @@ export function BackButton({ className = "", iconOnly = false, fallbackTo = "/",
     onMouseLeave={clear}
     style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", touchAction: "none" }}
     className={`group relative inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap bg-transparent text-sm font-medium outline-none hover:!bg-transparent active:!bg-transparent focus:outline-none focus:ring-0 focus-visible:ring-0 [&_svg]:pointer-events-none [&_svg]:shrink-0 ${iconOnly ? "h-11 w-11" : "mb-4 h-9 px-2"} ${className}`}>
-    <ChevronLeft strokeWidth={3.25} className={`size-7 text-primary rtl:rotate-180 transition-[transform,filter,opacity] duration-150 group-active:scale-90 group-active:brightness-50 group-active:opacity-55 ${pressed ? "scale-90 brightness-50 opacity-55" : ""}`} />{!iconOnly && <span className={`text-base font-bold text-primary transition-[filter,opacity] duration-150 group-active:brightness-50 group-active:opacity-55 ${pressed ? "brightness-50 opacity-55" : ""}`}>{lang === "ar" ? "رجوع" : "Back"}</span>}
+    <ChevronLeft strokeWidth={3.25} className={`size-7 ${className.includes("text-") ? "" : "text-primary"} rtl:rotate-180 transition-[transform,filter,opacity] duration-150 group-active:scale-90 group-active:brightness-50 group-active:opacity-55 ${pressed ? "scale-90 brightness-50 opacity-55" : ""}`} />{!iconOnly && <span className={`text-base font-bold ${className.includes("text-") ? "" : "text-primary"} transition-[filter,opacity] duration-150 group-active:brightness-50 group-active:opacity-55 ${pressed ? "brightness-50 opacity-55" : ""}`}>{lang === "ar" ? "رجوع" : "Back"}</span>}
   </button>;
 }
 
