@@ -111,3 +111,65 @@ export function easeOutCubic(t: number): number {
   const x = clamp(t, 0, 1);
   return 1 - Math.pow(1 - x, 3);
 }
+
+/**
+ * Converts horizontal finger delta (px) from any floating-point `startPos`
+ * (including mid-settle positions during fast consecutive swipes) into the
+ * new continuous pager position, with soft edge rubber-banding.
+ */
+export function continuousDragPos(
+  startPos: number,
+  dx: number,
+  width: number,
+  count: number,
+  rtl: boolean,
+): number {
+  if (count <= 1 || width <= 0) return 0;
+  const dirSign = rtl ? -1 : 1;
+  const maxIdx = count - 1;
+  const raw = startPos + (-dx * dirSign) / width;
+  if (raw < 0) return rubberBandProgress(raw);
+  if (raw > maxIdx) return maxIdx + rubberBandProgress(raw - maxIdx);
+  return raw;
+}
+
+/**
+ * Chooses the destination tab index when a continuous drag is released.
+ * Handles both single swipes and rapid consecutive swipes that catch a
+ * previous settle animation mid-flight without snapping back.
+ */
+export function decideContinuousTarget(
+  pos: number,
+  startPos: number,
+  velocityPxPerMs: number,
+  count: number,
+  rtl: boolean,
+): number {
+  if (count <= 1) return 0;
+  const maxIdx = count - 1;
+  const dirSign = rtl ? -1 : 1;
+  const forwardVelocity = -velocityPxPerMs * dirSign;
+  const clamped = clamp(pos, 0, maxIdx);
+  const startPage = clamp(Math.round(startPos), 0, maxIdx);
+
+  if (forwardVelocity >= 0.32 && pos > startPos + 0.04) {
+    return clamp(Math.floor(clamped) + 1, 0, maxIdx);
+  }
+  if (forwardVelocity <= -0.32 && pos < startPos - 0.04) {
+    return clamp(Math.ceil(clamped) - 1, 0, maxIdx);
+  }
+  if (Math.abs(clamped - startPage) < 1) {
+    if (clamped >= startPage + 0.32) return clamp(startPage + 1, 0, maxIdx);
+    if (clamped <= startPage - 0.32) return clamp(startPage - 1, 0, maxIdx);
+    return startPage;
+  }
+  return clamp(Math.round(clamped), 0, maxIdx);
+}
+
+/** Returns the inclusive [lo, hi] panel indices that overlap the viewport at `pos` (at most 2 panels). */
+export function visiblePanelRange(pos: number, count: number): [number, number] {
+  if (count <= 1) return [0, 0];
+  const maxIdx = count - 1;
+  const clamped = clamp(pos, 0, maxIdx);
+  return [clamp(Math.floor(clamped), 0, maxIdx), clamp(Math.ceil(clamped), 0, maxIdx)];
+}

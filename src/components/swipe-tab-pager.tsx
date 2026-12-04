@@ -12,43 +12,83 @@ import {
 } from "react";
 import { ChevronRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { preserveHeaderOnTabSwitch } from "@/hooks/use-collapsing-header";
 import {
-  decideSwipeStep,
-  dragToProgress,
+  clamp,
+  continuousDragPos,
+  decideContinuousTarget,
   easeOutCubic,
   interpolateIndicator,
-  panelSlotOffsetPercent,
-  trackTranslatePx,
+  visiblePanelRange,
   type TabIndicatorRect,
 } from "@/lib/tab-pager";
 
-type ProgressListener = (pos: number) => void;
-type PanelListener = (translatePx: number | null) => void;
+type PanelMotionFrame =
+  | {
+      mode: "drag";
+      pos: number;
+      width: number;
+      anchorIndex: number;
+      incomingTop: number;
+    }
+  | {
+      mode: "tap";
+      fromIndex: number;
+      toIndex: number;
+      t: number;
+      width: number;
+    };
 
-type PagerController = {
+type ProgressListener = (pos: number) => void;
+type PanelListener = (frame: PanelMotionFrame | null) => void;
+
+type PagerState = {
   tabs: readonly string[];
   value: string;
   activeIndex: number;
   rtl: boolean;
   onChange: (next: string) => void;
+};
+
+type PagerController = {
+  getState: () => PagerState;
   getPosition: () => number;
   setIndicatorPosition: (pos: number) => void;
-  setPanelTranslate: (px: number | null) => void;
+  setPanelFrame: (frame: PanelMotionFrame | null) => void;
   registerPanelWidth: (getter: () => number) => () => void;
   subscribeIndicator: (fn: ProgressListener) => () => void;
   subscribePanel: (fn: PanelListener) => () => void;
   skipNextTapAnim: (targetTab: string) => void;
   cancelActiveAnim: () => void;
   registerCancel: (cancel: () => void) => void;
+  isMotionActive: () => boolean;
+  setMotionActive: (active: boolean) => void;
   notifySettle: (index: number) => void;
   subscribeSettle: (fn: (index: number) => void) => () => void;
-  leaving: { tab: string; sign: 1 | -1 } | null;
 };
 
-const TabPagerContext = createContext<PagerController | null>(null);
+const TabPagerControllerContext = createContext<PagerController | null>(null);
+const TabPagerStateContext = createContext<PagerState | null>(null);
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function measureIncomingTop(el: HTMLElement): number {
+  const headers = document.querySelectorAll<HTMLElement>(
+    "[data-refresh-header], .match-hero, .club-profile-header, .collapsing-comp-header, [data-shell-header]",
+  );
+  let stickyBottom = 0;
+  headers.forEach((h) => {
+    const cs = getComputedStyle(h);
+    if (cs.display === "none" || cs.visibility === "hidden") return;
+    if (cs.position !== "sticky" && cs.position !== "fixed") return;
+    const r = h.getBoundingClientRect();
+    if (r.height > 0 && r.bottom > stickyBottom && r.top <= 4) {
+      stickyBottom = r.bottom;
+    }
+  });
+  return Math.max(0, Math.round(stickyBottom - el.getBoundingClientRect().top));
+}
 
 export function SwipeTabGroup<T extends string>({
   tabs,
@@ -65,7 +105,23 @@ export function SwipeTabGroup<T extends string>({
   const rtl = lang === "ar";
   const activeIndex = Math.max(0, tabs.indexOf(value));
 
+  const stateRef = useRef<PagerState>({
+    tabs,
+    value,
+    activeIndex,
+    rtl,
+    onChange: (next) => onChange(next as T),
+  });
+  stateRef.current = {
+    tabs,
+    value,
+    activeIndex,
+    rtl,
+    onChange: (next) => onChange(next as T),
+  };
+
   const posRef = useRef(activeIndex);
+  const motionActiveRef = useRef(false);
   const prevRef = useRef<{ tab: T; index: number }>({ tab: value, index: activeIndex });
   const skipTapTabRef = useRef<string | null>(null);
   const cancelAnimRef = useRef<(() => void) | null>(null);
@@ -73,15 +129,14 @@ export function SwipeTabGroup<T extends string>({
   const indicatorListeners = useRef(new Set<ProgressListener>());
   const panelListeners = useRef(new Set<PanelListener>());
   const settleListeners = useRef(new Set<(index: number) => void>());
-  const [leaving, setLeaving] = useState<{ tab: string; sign: 1 | -1 } | null>(null);
 
   const emitIndicator = useCallback((pos: number) => {
     posRef.current = pos;
     indicatorListeners.current.forEach((fn) => fn(pos));
   }, []);
 
-  const emitPanel = useCallback((px: number | null) => {
-    panelListeners.current.forEach((fn) => fn(px));
+  const emitPanel = useCallback((frame: PanelMotionFrame | null) => {
+    panelListeners.current.forEach((fn) => fn(frame));
   }, []);
 
   const cancelActiveAnim = useCallback(() => {
@@ -105,84 +160,13 @@ export function SwipeTabGroup<T extends string>({
     };
   }, []);
 
-  // Smoothly glide both indicator and panels when tab changes via tap or programmatically.
-  useLayoutEffect(() => {
-    const prev = prevRef.current;
-    if (prev.tab === value && prev.index === activeIndex) return;
-    prevRef.current = { tab: value, index: activeIndex };
-
-    if (skipTapTabRef.current === value) {
-      skipTapTabRef.current = null;
-      emitIndicator(activeIndex);
-      emitPanel(null);
-      notifySettle(activeIndex);
-      return;
-    }
-
-    cancelActiveAnim();
-    const startPos = posRef.current;
-    const targetPos = activeIndex;
-
-    if (prefersReducedMotion() || prev.tab === value || !tabs.includes(prev.tab)) {
-      setLeaving(null);
-      emitIndicator(targetPos);
-      emitPanel(null);
-      notifySettle(targetPos);
-      return;
-    }
-
-    const sign: 1 | -1 = targetPos >= startPos ? 1 : -1;
-    const dirSign = rtl ? -1 : 1;
-    setLeaving({ tab: prev.tab, sign });
-    notifySettle(targetPos);
-
-    const width = Math.max(1, panelWidthGetterRef.current?.() ?? window.innerWidth);
-    const startTime = performance.now();
-    const duration = 260;
-    let raf = 0;
-    let stopped = false;
-
-    // Start visually on the previous panel so frame 0 never jumps.
-    emitPanel(sign * dirSign * width);
-    emitIndicator(startPos);
-
-    const step = (now: number) => {
-      if (stopped) return;
-      const rawT = (now - startTime) / duration;
-      const e = easeOutCubic(rawT);
-      const curPos = startPos + (targetPos - startPos) * e;
-      emitIndicator(curPos);
-      emitPanel(sign * dirSign * width * (1 - e));
-      if (rawT < 1) {
-        raf = requestAnimationFrame(step);
-      } else {
-        cancelAnimRef.current = null;
-        emitIndicator(targetPos);
-        emitPanel(null);
-        setLeaving(null);
-      }
-    };
-
-    raf = requestAnimationFrame(step);
-    cancelAnimRef.current = () => {
-      stopped = true;
-      cancelAnimationFrame(raf);
-      setLeaving(null);
-    };
-  }, [value, activeIndex, rtl, tabs, cancelActiveAnim, emitIndicator, emitPanel, notifySettle]);
-
-  useEffect(() => () => cancelActiveAnim(), [cancelActiveAnim]);
-
+  // Stable controller reference so touch listeners and subscriptions never tear down mid-swipe.
   const controller = useMemo<PagerController>(
     () => ({
-      tabs,
-      value,
-      activeIndex,
-      rtl,
-      onChange: (next) => onChange(next as T),
+      getState: () => stateRef.current,
       getPosition: () => posRef.current,
       setIndicatorPosition: emitIndicator,
-      setPanelTranslate: emitPanel,
+      setPanelFrame: emitPanel,
       registerPanelWidth,
       subscribeIndicator: (fn) => {
         indicatorListeners.current.add(fn);
@@ -197,17 +181,97 @@ export function SwipeTabGroup<T extends string>({
       },
       cancelActiveAnim,
       registerCancel,
+      isMotionActive: () => motionActiveRef.current,
+      setMotionActive: (active) => {
+        motionActiveRef.current = active;
+      },
       notifySettle,
       subscribeSettle: (fn) => {
         settleListeners.current.add(fn);
         return () => settleListeners.current.delete(fn);
       },
-      leaving,
     }),
-    [tabs, value, activeIndex, rtl, onChange, emitIndicator, emitPanel, registerPanelWidth, cancelActiveAnim, registerCancel, notifySettle, leaving],
+    [emitIndicator, emitPanel, registerPanelWidth, cancelActiveAnim, registerCancel, notifySettle],
   );
 
-  return <TabPagerContext.Provider value={controller}>{children}</TabPagerContext.Provider>;
+  // Smoothly glide both indicator and panels when tab changes via tap or programmatically.
+  useLayoutEffect(() => {
+    const prev = prevRef.current;
+    if (prev.tab === value && prev.index === activeIndex) return;
+    prevRef.current = { tab: value, index: activeIndex };
+
+    if (skipTapTabRef.current === value) {
+      skipTapTabRef.current = null;
+      motionActiveRef.current = false;
+      emitIndicator(activeIndex);
+      emitPanel(null);
+      notifySettle(activeIndex);
+      return;
+    }
+
+    cancelActiveAnim();
+    const startPos = posRef.current;
+    const targetPos = activeIndex;
+    const fromIndex = tabs.indexOf(prev.tab);
+
+    if (prefersReducedMotion() || prev.tab === value || fromIndex < 0 || fromIndex === targetPos) {
+      motionActiveRef.current = false;
+      emitIndicator(targetPos);
+      emitPanel(null);
+      notifySettle(targetPos);
+      return;
+    }
+
+    notifySettle(targetPos);
+    motionActiveRef.current = true;
+
+    const width = Math.max(1, panelWidthGetterRef.current?.() ?? window.innerWidth);
+    const startTime = performance.now();
+    const duration = 240;
+    let raf = 0;
+    let stopped = false;
+
+    // Start visually on the previous panel so frame 0 never jumps.
+    emitPanel({ mode: "tap", fromIndex, toIndex: targetPos, t: 0, width });
+    emitIndicator(startPos);
+
+    const step = (now: number) => {
+      if (stopped) return;
+      const rawT = (now - startTime) / duration;
+      const e = easeOutCubic(rawT);
+      const curPos = startPos + (targetPos - startPos) * e;
+      emitIndicator(curPos);
+      emitPanel({ mode: "tap", fromIndex, toIndex: targetPos, t: e, width });
+      if (rawT < 1) {
+        raf = requestAnimationFrame(step);
+      } else {
+        cancelAnimRef.current = null;
+        motionActiveRef.current = false;
+        emitIndicator(targetPos);
+        emitPanel(null);
+      }
+    };
+
+    raf = requestAnimationFrame(step);
+    cancelAnimRef.current = () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+      motionActiveRef.current = false;
+    };
+  }, [value, activeIndex, tabs, cancelActiveAnim, emitIndicator, emitPanel, notifySettle]);
+
+  useEffect(() => () => cancelActiveAnim(), [cancelActiveAnim]);
+
+  const pagerState = useMemo<PagerState>(
+    () => ({ tabs, value, activeIndex, rtl, onChange: (next) => onChange(next as T) }),
+    [tabs, value, activeIndex, rtl, onChange],
+  );
+
+  return (
+    <TabPagerControllerContext.Provider value={controller}>
+      <TabPagerStateContext.Provider value={pagerState}>{children}</TabPagerStateContext.Provider>
+    </TabPagerControllerContext.Provider>
+  );
 }
 
 export function SwipeTabs<T extends string>({
@@ -231,7 +295,8 @@ export function SwipeTabs<T extends string>({
   "aria-label"?: string;
 }) {
   const { lang } = useI18n();
-  const ctx = useContext(TabPagerContext);
+  const controller = useContext(TabPagerControllerContext);
+  const pagerState = useContext(TabPagerStateContext);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
   const indicatorRef = useRef<HTMLSpanElement | null>(null);
@@ -239,8 +304,8 @@ export function SwipeTabs<T extends string>({
   const [edge, setEdge] = useState({ start: false, end: false });
   const [moved, setMoved] = useState(false);
 
-  const activeIndex = ctx ? ctx.activeIndex : tabs && value ? Math.max(0, tabs.indexOf(value)) : 0;
-  const tabCount = ctx ? ctx.tabs.length : tabs?.length ?? 0;
+  const activeIndex = pagerState ? pagerState.activeIndex : tabs && value ? Math.max(0, tabs.indexOf(value)) : 0;
+  const tabCount = pagerState ? pagerState.tabs.length : tabs?.length ?? 0;
 
   const applyIndicator = useCallback(
     (pos: number) => {
@@ -269,8 +334,9 @@ export function SwipeTabs<T extends string>({
       const r = el.getBoundingClientRect();
       return { left: r.left - innerRect.left, width: r.width };
     });
-    applyIndicator(ctx ? ctx.getPosition() : activeIndex);
-  }, [activeIndex, applyIndicator, ctx]);
+    const pos = controller ? (controller.isMotionActive() ? controller.getPosition() : activeIndex) : activeIndex;
+    applyIndicator(pos);
+  }, [activeIndex, applyIndicator, controller]);
 
   const centerTab = useCallback((index: number, smooth: boolean) => {
     if (layout !== "scroll") return;
@@ -300,20 +366,20 @@ export function SwipeTabs<T extends string>({
       if (el instanceof HTMLElement && el !== indicatorRef.current) ro.observe(el);
     });
     return () => ro.disconnect();
-  }, [measure, tabCount, lang, children]);
+  }, [measure, tabCount, lang]);
 
   useEffect(() => {
-    if (!ctx) {
+    if (!controller) {
       applyIndicator(activeIndex);
       return;
     }
-    const unsubPos = ctx.subscribeIndicator(applyIndicator);
-    const unsubSettle = ctx.subscribeSettle((idx) => centerTab(idx, true));
+    const unsubPos = controller.subscribeIndicator(applyIndicator);
+    const unsubSettle = controller.subscribeSettle((idx) => centerTab(idx, true));
     return () => {
       unsubPos();
       unsubSettle();
     };
-  }, [ctx, activeIndex, applyIndicator, centerTab]);
+  }, [controller, activeIndex, applyIndicator, centerTab]);
 
   // Re-measure once web fonts finish loading so the underline width never drifts.
   useEffect(() => {
@@ -423,36 +489,179 @@ export function SwipeTabPanels<T extends string>({
   className?: string;
   refreshBody?: boolean;
 } & Omit<HTMLAttributes<HTMLDivElement>, "children">) {
-  const ctx = useContext(TabPagerContext);
+  const controller = useContext(TabPagerControllerContext);
+  const pagerState = useContext(TabPagerStateContext);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const draggingRef = useRef(false);
+  const slotRefs = useRef<Array<HTMLDivElement | null>>([]);
+  // Mount the initial active tab on frame 0 for instant paint, then pre-mount every
+  // remaining tab in the background on the next animation frame so swipes never load or lag.
+  const [backgroundReady, setBackgroundReady] = useState(false);
+  const backgroundReadyRef = useRef(false);
+  const pendingCommitRef = useRef<{ incomingTop: number; scrollY: number; fallbackTimer: number | null } | null>(null);
+
+  const ensureBackgroundMounted = useCallback(() => {
+    if (backgroundReadyRef.current) return;
+    backgroundReadyRef.current = true;
+    setBackgroundReady(true);
+  }, []);
 
   useEffect(() => {
-    if (!ctx) return;
-    return ctx.registerPanelWidth(() => containerRef.current?.getBoundingClientRect().width || window.innerWidth);
-  }, [ctx]);
+    const raf = requestAnimationFrame(ensureBackgroundMounted);
+    return () => cancelAnimationFrame(raf);
+  }, [ensureBackgroundMounted]);
 
-  // Subscribe to imperative track transforms from tap or swipe animations (0 React rerenders/frame).
-  useEffect(() => {
-    if (!ctx) return;
-    return ctx.subscribePanel((px) => {
-      const track = trackRef.current;
-      if (!track) return;
-      track.style.transform = px == null ? "" : `translate3d(${px}px, 0, 0)`;
+  const applyIdleStyles = useCallback((activeIdx: number) => {
+    const container = containerRef.current;
+    if (container) container.style.overflowX = "";
+    slotRefs.current.forEach((node, idx) => {
+      if (!node) return;
+      const isActive = idx === activeIdx;
+      node.style.position = isActive ? "relative" : "absolute";
+      node.style.top = isActive ? "" : "0px";
+      node.style.left = isActive ? "" : "0px";
+      node.style.width = "100%";
+      node.style.height = isActive ? "" : "0px";
+      node.style.overflow = isActive ? "" : "hidden";
+      node.style.visibility = isActive ? "visible" : "hidden";
+      node.style.pointerEvents = isActive ? "" : "none";
+      node.style.transform = "";
+      node.style.willChange = "";
+      (node as HTMLElement & { inert: boolean }).inert = !isActive;
     });
-  }, [ctx]);
+  }, []);
+
+  const applyMotionFrame = useCallback(
+    (frame: PanelMotionFrame | null) => {
+      const state = controller?.getState();
+      if (!state) return;
+      if (!frame) {
+        applyIdleStyles(state.activeIndex);
+        return;
+      }
+      const container = containerRef.current;
+      if (container) container.style.overflowX = "clip";
+      const dirSign = state.rtl ? -1 : 1;
+
+      if (frame.mode === "drag") {
+        const [lo, hi] = visiblePanelRange(frame.pos, state.tabs.length);
+        slotRefs.current.forEach((node, idx) => {
+          if (!node) return;
+          const isAnchor = idx === frame.anchorIndex;
+          const isVisible = idx === lo || idx === hi;
+          node.style.position = isAnchor ? "relative" : "absolute";
+          node.style.left = isAnchor ? "" : "0px";
+          node.style.width = "100%";
+          if (isVisible) {
+            const offsetPx = (idx - frame.pos) * dirSign * frame.width;
+            node.style.top = isAnchor ? "" : `${frame.incomingTop}px`;
+            node.style.height = "";
+            node.style.overflow = "";
+            node.style.visibility = "visible";
+            node.style.pointerEvents = "none";
+            node.style.transform = `translate3d(${offsetPx}px, 0, 0)`;
+            node.style.willChange = "transform";
+          } else {
+            node.style.top = isAnchor ? "" : "0px";
+            node.style.height = isAnchor ? "" : "0px";
+            node.style.overflow = isAnchor ? "" : "hidden";
+            node.style.visibility = "hidden";
+            node.style.pointerEvents = "none";
+            node.style.transform = "";
+            node.style.willChange = "";
+          }
+          (node as HTMLElement & { inert: boolean }).inert = true;
+        });
+        return;
+      }
+
+      // Direct tap glide: animate only the leaving tab and destination tab (never intermediate tabs).
+      const sign = frame.toIndex >= frame.fromIndex ? 1 : -1;
+      slotRefs.current.forEach((node, idx) => {
+        if (!node) return;
+        const isTo = idx === frame.toIndex;
+        const isFrom = idx === frame.fromIndex;
+        node.style.position = isTo ? "relative" : "absolute";
+        node.style.left = isTo ? "" : "0px";
+        node.style.width = "100%";
+        if (isTo || isFrom) {
+          const offsetPx = isTo
+            ? sign * dirSign * frame.width * (1 - frame.t)
+            : -sign * dirSign * frame.width * frame.t;
+          node.style.top = isTo ? "" : "0px";
+          node.style.height = "";
+          node.style.overflow = "";
+          node.style.visibility = "visible";
+          node.style.pointerEvents = "none";
+          node.style.transform = `translate3d(${offsetPx}px, 0, 0)`;
+          node.style.willChange = "transform";
+        } else {
+          node.style.top = "0px";
+          node.style.height = "0px";
+          node.style.overflow = "hidden";
+          node.style.visibility = "hidden";
+          node.style.pointerEvents = "none";
+          node.style.transform = "";
+          node.style.willChange = "";
+        }
+        (node as HTMLElement & { inert: boolean }).inert = true;
+      });
+    },
+    [applyIdleStyles, controller],
+  );
 
   useEffect(() => {
-    if (!ctx) return;
-    const el = containerRef.current;
-    if (!el || ctx.tabs.length <= 1) return;
+    if (!controller) return;
+    return controller.registerPanelWidth(() => containerRef.current?.getBoundingClientRect().width || window.innerWidth);
+  }, [controller]);
 
-    let start: { x: number; y: number; width: number; lastX: number; lastTime: number; velocity: number } | null = null;
+  // Subscribe once to imperative motion frames (0 React re-renders per frame).
+  useEffect(() => {
+    if (!controller) return;
+    return controller.subscribePanel(applyMotionFrame);
+  }, [controller, applyMotionFrame]);
+
+  // Synchronously hand over from imperative drag frame to settled active panel before paint (0 flash).
+  const activeIdx = pagerState?.activeIndex ?? 0;
+  const tabCount = pagerState?.tabs.length ?? 0;
+  useLayoutEffect(() => {
+    const pending = pendingCommitRef.current;
+    if (pending) {
+      if (pending.fallbackTimer != null) window.clearTimeout(pending.fallbackTimer);
+      pendingCommitRef.current = null;
+      applyIdleStyles(activeIdx);
+      if (pending.incomingTop > 0 && Math.abs(window.scrollY - pending.scrollY) < 2) {
+        const hasCollapsingHeader = Boolean(
+          document.querySelector("[data-refresh-header], .match-hero, .club-profile-header, .collapsing-comp-header"),
+        );
+        if (hasCollapsingHeader) preserveHeaderOnTabSwitch();
+        else window.scrollTo({ top: Math.max(0, pending.scrollY - pending.incomingTop), behavior: "instant" });
+      }
+      return;
+    }
+    if (!controller?.isMotionActive()) {
+      applyIdleStyles(activeIdx);
+    }
+  }, [activeIdx, tabCount, backgroundReady, applyIdleStyles, controller]);
+
+  useEffect(() => {
+    if (!controller) return;
+    const el = containerRef.current;
+    if (!el) return;
+
+    let start: {
+      x: number;
+      y: number;
+      width: number;
+      startPos: number;
+      anchorIndex: number;
+      incomingTop: number;
+      lastX: number;
+      lastTime: number;
+      velocity: number;
+    } | null = null;
     let horizontal = false;
-    let progress = 0;
-    let revealedDir: -1 | 0 | 1 = 0;
+    let currentPos = 0;
+    let lastRevealed = -1;
 
     const hasHorizontalScroller = (target: Element | null) => {
       for (let node = target; node && node !== el && node !== document.body; node = node.parentElement) {
@@ -466,8 +675,8 @@ export function SwipeTabPanels<T extends string>({
     const onStart = (event: TouchEvent) => {
       start = null;
       horizontal = false;
-      progress = 0;
-      revealedDir = 0;
+      const state = controller.getState();
+      if (state.tabs.length <= 1) return;
       const touch = event.touches[0];
       const target = event.target instanceof Element ? event.target : null;
       if (
@@ -482,7 +691,19 @@ export function SwipeTabPanels<T extends string>({
       }
       const width = Math.max(1, el.getBoundingClientRect().width || window.innerWidth);
       const now = performance.now();
-      start = { x: touch.clientX, y: touch.clientY, width, lastX: touch.clientX, lastTime: now, velocity: 0 };
+      start = {
+        x: touch.clientX,
+        y: touch.clientY,
+        width,
+        startPos: controller.isMotionActive() ? controller.getPosition() : state.activeIndex,
+        anchorIndex: state.activeIndex,
+        incomingTop: measureIncomingTop(el),
+        lastX: touch.clientX,
+        lastTime: now,
+        velocity: 0,
+      };
+      currentPos = start.startPos;
+      lastRevealed = Math.round(currentPos);
     };
 
     const onMove = (event: TouchEvent) => {
@@ -497,11 +718,18 @@ export function SwipeTabPanels<T extends string>({
         }
         if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
         horizontal = true;
-        ctx.cancelActiveAnim();
-        draggingRef.current = true;
-        setDragging(true);
+        ensureBackgroundMounted();
+        // Catch any running settle animation smoothly at its exact current position.
+        const state = controller.getState();
+        const livePos = controller.isMotionActive() ? controller.getPosition() : state.activeIndex;
+        controller.cancelActiveAnim();
+        controller.setMotionActive(true);
+        start.startPos = livePos;
+        start.anchorIndex = state.activeIndex;
+        start.incomingTop = measureIncomingTop(el);
       }
       if (event.cancelable) event.preventDefault();
+      const state = controller.getState();
       const now = performance.now();
       const dt = Math.max(1, now - start.lastTime);
       const instantV = (touch.clientX - start.lastX) / dt;
@@ -509,16 +737,19 @@ export function SwipeTabPanels<T extends string>({
       start.lastX = touch.clientX;
       start.lastTime = now;
 
-      progress = dragToProgress(dx, start.width, ctx.activeIndex, ctx.tabs.length, ctx.rtl);
-      ctx.setPanelTranslate(trackTranslatePx(progress, start.width, ctx.rtl));
-      ctx.setIndicatorPosition(ctx.activeIndex + progress);
-      const dir: -1 | 0 | 1 = progress > 0.2 ? 1 : progress < -0.2 ? -1 : 0;
-      if (dir !== 0 && dir !== revealedDir) {
-        const peek = ctx.activeIndex + dir;
-        if (peek >= 0 && peek < ctx.tabs.length) {
-          revealedDir = dir;
-          ctx.notifySettle(peek);
-        }
+      currentPos = continuousDragPos(start.startPos, dx, start.width, state.tabs.length, state.rtl);
+      controller.setPanelFrame({
+        mode: "drag",
+        pos: currentPos,
+        width: start.width,
+        anchorIndex: start.anchorIndex,
+        incomingTop: start.incomingTop,
+      });
+      controller.setIndicatorPosition(currentPos);
+      const nearest = clamp(Math.round(currentPos), 0, state.tabs.length - 1);
+      if (nearest !== lastRevealed) {
+        lastRevealed = nearest;
+        controller.notifySettle(nearest);
       }
     };
 
@@ -529,65 +760,75 @@ export function SwipeTabPanels<T extends string>({
       if (!horizontal) return;
       horizontal = false;
 
-      const step = cancelled
-        ? 0
-        : decideSwipeStep(progress, activeStart.velocity, ctx.activeIndex, ctx.tabs.length, ctx.rtl);
-      const targetTab = step !== 0 ? ctx.tabs[ctx.activeIndex + step] : undefined;
-      const fromProgress = progress;
-      const toProgress = targetTab ? step : 0;
+      const state = controller.getState();
+      const targetIndex = cancelled
+        ? clamp(Math.round(activeStart.startPos), 0, state.tabs.length - 1)
+        : decideContinuousTarget(currentPos, activeStart.startPos, activeStart.velocity, state.tabs.length, state.rtl);
+      const targetTab = state.tabs[targetIndex];
+      const fromPos = currentPos;
+      const toPos = targetIndex;
+
+      const commitTarget = () => {
+        controller.setMotionActive(false);
+        controller.setIndicatorPosition(targetIndex);
+        const latest = controller.getState();
+        if (targetTab && targetTab !== latest.value) {
+          // Keep destination visually locked at translate3d(0,0,0) until useLayoutEffect hands over.
+          const fallbackTimer = window.setTimeout(() => {
+            if (pendingCommitRef.current) {
+              pendingCommitRef.current = null;
+              controller.setPanelFrame(null);
+            }
+          }, 120);
+          pendingCommitRef.current = {
+            incomingTop: activeStart.incomingTop,
+            scrollY: window.scrollY,
+            fallbackTimer,
+          };
+          controller.skipNextTapAnim(targetTab);
+          latest.onChange(targetTab);
+        } else {
+          controller.setPanelFrame(null);
+        }
+      };
 
       if (prefersReducedMotion()) {
-        draggingRef.current = false;
-        setDragging(false);
-        ctx.setPanelTranslate(null);
-        if (targetTab) {
-          ctx.skipNextTapAnim(targetTab);
-          ctx.setIndicatorPosition(ctx.activeIndex + step);
-          ctx.onChange(targetTab);
-        } else {
-          ctx.setIndicatorPosition(ctx.activeIndex);
-        }
+        commitTarget();
         return;
       }
 
-      const distance = Math.abs(toProgress - fromProgress);
-      const duration = Math.round(160 + distance * 130);
+      const distance = Math.min(1, Math.abs(toPos - fromPos));
+      const duration = Math.round(140 + distance * 120);
       const startTime = performance.now();
       let raf = 0;
       let stopped = false;
 
-      if (targetTab) ctx.notifySettle(ctx.activeIndex + step);
+      controller.notifySettle(targetIndex);
 
       const animate = (now: number) => {
         if (stopped) return;
         const rawT = (now - startTime) / duration;
         const e = easeOutCubic(rawT);
-        const cur = fromProgress + (toProgress - fromProgress) * e;
-        ctx.setPanelTranslate(trackTranslatePx(cur, activeStart.width, ctx.rtl));
-        ctx.setIndicatorPosition(ctx.activeIndex + cur);
+        const cur = fromPos + (toPos - fromPos) * e;
+        controller.setPanelFrame({
+          mode: "drag",
+          pos: cur,
+          width: activeStart.width,
+          anchorIndex: activeStart.anchorIndex,
+          incomingTop: activeStart.incomingTop,
+        });
+        controller.setIndicatorPosition(cur);
         if (rawT < 1) {
           raf = requestAnimationFrame(animate);
         } else {
-          draggingRef.current = false;
-          ctx.setPanelTranslate(null);
-          setDragging(false);
-          if (targetTab) {
-            ctx.skipNextTapAnim(targetTab);
-            ctx.setIndicatorPosition(ctx.activeIndex + step);
-            ctx.onChange(targetTab);
-          } else {
-            ctx.setIndicatorPosition(ctx.activeIndex);
-          }
+          commitTarget();
         }
       };
 
       raf = requestAnimationFrame(animate);
-      ctx.registerCancel(() => {
+      controller.registerCancel(() => {
         stopped = true;
         cancelAnimationFrame(raf);
-        draggingRef.current = false;
-        ctx.setPanelTranslate(null);
-        setDragging(false);
       });
     };
 
@@ -603,63 +844,38 @@ export function SwipeTabPanels<T extends string>({
       el.removeEventListener("touchend", onEnd);
       el.removeEventListener("touchcancel", onCancel);
     };
-  }, [ctx]);
+  }, [controller, ensureBackgroundMounted]);
 
-  if (!ctx) return null;
+  if (!pagerState) return null;
 
-  const activeTab = ctx.value as T;
-  const prevTab = ctx.activeIndex > 0 ? (ctx.tabs[ctx.activeIndex - 1] as T) : null;
-  const nextTab = ctx.activeIndex + 1 < ctx.tabs.length ? (ctx.tabs[ctx.activeIndex + 1] as T) : null;
-  const leaving = ctx.leaving;
-  const inMotion = dragging || leaving !== null;
-
-  // Stable list keyed by tab id so committing a swipe never unmounts/remounts the arriving panel.
-  const slots: Array<{ tab: T; step: -1 | 0 | 1 }> = [];
-  if (dragging) {
-    if (prevTab) slots.push({ tab: prevTab, step: -1 });
-    slots.push({ tab: activeTab, step: 0 });
-    if (nextTab) slots.push({ tab: nextTab, step: 1 });
-  } else if (leaving && leaving.tab !== activeTab) {
-    const leavingStep: -1 | 1 = leaving.sign === 1 ? -1 : 1;
-    if (leavingStep === -1) {
-      slots.push({ tab: leaving.tab as T, step: -1 });
-      slots.push({ tab: activeTab, step: 0 });
-    } else {
-      slots.push({ tab: activeTab, step: 0 });
-      slots.push({ tab: leaving.tab as T, step: 1 });
-    }
-  } else {
-    slots.push({ tab: activeTab, step: 0 });
-  }
+  slotRefs.current.length = pagerState.tabs.length;
 
   return (
     <div
       ref={containerRef}
       data-tab-panels
       data-refresh-body={refreshBody ? "" : undefined}
-      className={`${inMotion ? "overflow-x-clip" : ""} ${className}`}
+      className={`relative ${className}`}
       {...rest}
     >
-      <div ref={trackRef} className={inMotion ? "relative will-change-transform" : undefined}>
-        {slots.map(({ tab, step }) => {
-          const isActive = step === 0;
-          const isSettledActive = isActive && !inMotion;
-          return (
-            <div
-              key={tab}
-              aria-hidden={!isActive || undefined}
-              className={isActive ? "w-full" : "pointer-events-none absolute inset-x-0 top-0 w-full"}
-              style={
-                isActive
-                  ? undefined
-                  : { transform: `translate3d(${panelSlotOffsetPercent(step, ctx.rtl)}%, 0, 0)` }
-              }
-            >
-              {renderPanel(tab, isSettledActive)}
-            </div>
-          );
-        })}
-      </div>
+      {pagerState.tabs.map((rawTab, index) => {
+        const tab = rawTab as T;
+        const isActive = index === pagerState.activeIndex;
+        const shouldMount = isActive || backgroundReady;
+        return (
+          <div
+            key={tab}
+            ref={(node) => {
+              slotRefs.current[index] = node;
+            }}
+            data-tab-panel={tab}
+            aria-hidden={!isActive || undefined}
+            className="w-full"
+          >
+            {shouldMount ? renderPanel(tab, isActive) : null}
+          </div>
+        );
+      })}
     </div>
   );
 }

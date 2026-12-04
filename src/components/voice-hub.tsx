@@ -189,8 +189,8 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
               <button type="button" role="tab" aria-selected={profileTab === "reposts"} onClick={() => setProfileTab("reposts")} className={`inline-flex h-11 items-center justify-center gap-2 text-sm font-bold transition-colors duration-200 ${profileTab === "reposts" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Repeat2 className={`h-4 w-4 ${profileTab === "reposts" ? "text-primary" : ""}`} />{label("Reposts", "إعادة النشر")}</button>
             </SwipeTabs>
             <SwipeTabPanels
-              renderPanel={(panelTab: "recordings" | "reposts") => (
-                <VoiceReplays mine={panelTab === "recordings"} hostId={panelTab === "reposts" ? user.id : undefined} reposts={panelTab === "reposts"} focusId={recording} />
+              renderPanel={(panelTab: "recordings" | "reposts", isActive: boolean) => (
+                <VoiceReplays mine={panelTab === "recordings"} hostId={panelTab === "reposts" ? user.id : undefined} reposts={panelTab === "reposts"} focusId={isActive ? recording : undefined} />
               )}
             />
           </SwipeTabGroup>

@@ -64,7 +64,6 @@ function Home() {
   const [mode, setMode] = useState<"matches" | "competitions">("matches");
 
   const comps = useQuery({
-    enabled: mode === "competitions",
     queryKey: ["home", "competitions"],
     queryFn: async () => {
       const { data } = await supabase.from("competitions").select("*").order("featured", { ascending: false }).order("sort_order").limit(12);

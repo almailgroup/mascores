@@ -271,8 +271,8 @@ function ProfilePage() {
                   </button>
                 </SwipeTabs>
                 <SwipeTabPanels
-                  renderPanel={(panelTab: 'recordings' | 'reposts') => (
-                    <VoiceReplays hostId={target.id} publicOnly={!own} reposts={panelTab === 'reposts'} focusId={recording} />
+                  renderPanel={(panelTab: 'recordings' | 'reposts', isActive: boolean) => (
+                    <VoiceReplays hostId={target.id} publicOnly={!own} reposts={panelTab === 'reposts'} focusId={isActive ? recording : undefined} />
                   )}
                 />
               </SwipeTabGroup>

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  continuousDragPos,
+  decideContinuousTarget,
   decideSwipeStep,
   dragToProgress,
   interpolateIndicator,
   panelSlotOffsetPercent,
   trackTranslatePx,
+  visiblePanelRange,
 } from "./tab-pager";
 
 describe("tab-pager math", () => {
@@ -58,5 +61,21 @@ describe("tab-pager math", () => {
     ];
     const rtlMid = interpolateIndicator(rtl, 0.5, 6);
     expect(rtlMid).toEqual({ left: 168 + 6, width: 90 - 12 });
+  });
+
+  it("continues smoothly when catching a settle animation mid-flight and never shows more than two panels", () => {
+    // Mid-settle at 1.7 (heading from tab 1 -> tab 2), user swipes left again toward tab 3.
+    const nextPos = continuousDragPos(1.7, -160, 400, 6, false);
+    expect(nextPos).toBeCloseTo(2.1);
+    expect(visiblePanelRange(nextPos, 6)).toEqual([2, 3]);
+    expect(decideContinuousTarget(nextPos, 1.7, -0.45, 6, false)).toBe(3);
+
+    // Releasing immediately at 1.7 finishes settling forward to tab 2 instead of snapping back to 1.
+    expect(decideContinuousTarget(1.7, 1.7, 0, 6, false)).toBe(2);
+
+    // Mirrors cleanly in Arabic RTL.
+    const rtlPos = continuousDragPos(1.7, 160, 400, 6, true);
+    expect(rtlPos).toBeCloseTo(2.1);
+    expect(decideContinuousTarget(rtlPos, 1.7, 0.45, 6, true)).toBe(3);
   });
 });
