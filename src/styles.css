@@ -734,6 +734,8 @@ a:has([aria-label*="match notifications"]):active { filter: none; transform: non
 .sports-header .club-tabs-strip { border-color: color-mix(in oklab, var(--sports-header-foreground) 15%, transparent); }
 .sports-header .club-tab { color: var(--sports-header-foreground); opacity: .65; border-bottom: 2px solid transparent; border-radius: 0; }
 .sports-header .club-tab-active { opacity: 1; border-bottom-color: currentColor; }
+.sports-header [data-swipe-tabs] .club-tab { border-bottom-color: transparent; transition: opacity 200ms ease; }
+.sports-header [data-swipe-tabs] .club-tab-active { border-bottom-color: transparent; opacity: 1; }
 .sports-header .club-country { color: var(--sports-header-foreground); opacity: .7; }
 .sports-header .profile-title { font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .sports-header .profile-expanded-identity { overflow: visible; }

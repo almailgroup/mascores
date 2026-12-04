@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 const H2H_NOTICE_KEY = "mascores:h2h-filter-notice-dismissed";
 import { useQuery } from "@tanstack/react-query";
-import { AppShell, SectionHeader, EmptyState, LoadingSkeleton } from "@/components/app-shell";
+import { AppShell, SectionHeader, EmptyState, LoadingSkeleton, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { supabase, formatKickoff, matchClockSeconds, liveMinuteLabel, type Competition, type Match, type Team } from "@/lib/db";
 import { useI18n } from "@/lib/i18n";
 import { useRealtime } from "@/lib/realtime";
@@ -88,46 +88,58 @@ function Home() {
 
   return (
     <AppShell>
-      <div data-no-gesture role="tablist" aria-label={tx("Football")} className="mb-4 grid grid-cols-2 gap-2 border-b border-border">
-        {(["matches", "competitions"] as const).map((m) => (
-          <Button variant="ghost" role="tab" aria-selected={mode === m} key={m} onClick={() => setMode(m)}
-            className={`-mb-px h-11 w-full gap-1.5 rounded-none border-b-2 px-1 text-xs font-semibold transition ${mode === m ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>
-            {m === "matches" ? <ListFilter className="size-3.5" /> : <Trophy className="size-3.5" />}
-            {tx(m === "matches" ? "Matches" : "Competitions")}
-          </Button>
-        ))}
-      </div>
+      <SwipeTabGroup tabs={["matches", "competitions"] as const} value={mode} onChange={setMode}>
+        <SwipeTabs
+          layout="grid"
+          aria-label={tx("Football")}
+          indicatorClassName="bg-primary"
+          indicatorInset={16}
+          className="mb-4 grid-cols-2 gap-2 border-b border-border"
+        >
+          {(["matches", "competitions"] as const).map((m) => (
+            <Button variant="ghost" role="tab" aria-selected={mode === m} key={m} onClick={() => setMode(m)}
+              className={`h-11 w-full gap-1.5 rounded-none px-1 text-xs font-semibold transition-colors duration-200 ${mode === m ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+              {m === "matches" ? <ListFilter className="size-3.5" /> : <Trophy className="size-3.5" />}
+              {tx(m === "matches" ? "Matches" : "Competitions")}
+            </Button>
+          ))}
+        </SwipeTabs>
 
-      {mode === "matches" ? (<>
-        <ScoreBoard liveCount={live.data?.length ?? 0} />
-        <TicketsBanner />
-      </>) : (<>
-      <section>
-        <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Trophy className="size-4 text-primary" /><h2>{tx("Competitions")}</h2></div>
-        {comps.isLoading ? (
-          <LoadingSkeleton />
-        ) : !comps.data || comps.data.length === 0 ? (
-          <EmptyState title={t("home.empty")} />
-        ) : (
-          <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
-            {comps.data.map((c) => (
-              <Link key={c.id} to="/competitions/$slug" params={{ slug: c.slug }} className="group flex items-center gap-3 border-b border-border/60 py-3 transition hover:bg-accent/40">
-                <CompLogo logo={c.logo_url} />
-                <div className="min-w-0 flex-1">
-                   <div className="text-sm font-semibold leading-5">{lang === "ar" && c.name_ar ? c.name_ar : tx(c.name)}</div>
-                  <div className="truncate text-xs text-muted-foreground">{[tx(c.country), c.season].filter(Boolean).join(" · ")}</div>
-                </div>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-      <LiveSection live={live.data} />
-      <ScoreBoard liveCount={live.data?.length ?? 0} hideLive title={tx("Today")} />
-      <FavoriteMatches />
-      </>)}
-
+        <SwipeTabPanels
+          className="!min-h-0"
+          renderPanel={(panelMode: "matches" | "competitions") =>
+            panelMode === "matches" ? (<>
+              <ScoreBoard liveCount={live.data?.length ?? 0} />
+              <TicketsBanner />
+            </>) : (<>
+              <section>
+                <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Trophy className="size-4 text-primary" /><h2>{tx("Competitions")}</h2></div>
+                {comps.isLoading ? (
+                  <LoadingSkeleton />
+                ) : !comps.data || comps.data.length === 0 ? (
+                  <EmptyState title={t("home.empty")} />
+                ) : (
+                  <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+                    {comps.data.map((c) => (
+                      <Link key={c.id} to="/competitions/$slug" params={{ slug: c.slug }} className="group flex items-center gap-3 border-b border-border/60 py-3 transition hover:bg-accent/40">
+                        <CompLogo logo={c.logo_url} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold leading-5">{lang === "ar" && c.name_ar ? c.name_ar : tx(c.name)}</div>
+                          <div className="truncate text-xs text-muted-foreground">{[tx(c.country), c.season].filter(Boolean).join(" · ")}</div>
+                        </div>
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </section>
+              <LiveSection live={live.data} />
+              <ScoreBoard liveCount={live.data?.length ?? 0} hideLive title={tx("Today")} />
+              <FavoriteMatches />
+            </>)
+          }
+        />
+      </SwipeTabGroup>
 
       <UpcomingCountries />
     </AppShell>

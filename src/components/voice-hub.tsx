@@ -7,7 +7,7 @@ import { Loader2, Lock, Globe2, Users, Radio, Link2, PlaySquare, Search, Send, U
 import { VoiceReplays } from "@/components/voice-replays";
 import { VoiceBadge, VoicePeople, VoiceUserBadge } from "@/components/voice-people";
 import { VoiceCreateDialog } from "@/components/voice-create-dialog";
-import { AppShell, BackButton, EmptyState, SectionHeader } from "@/components/app-shell";
+import { AppShell, BackButton, EmptyState, SectionHeader, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { VoiceMessages } from "@/components/voice-messages";
 import { SocialActivityButton } from "@/components/social-activity";
@@ -183,8 +183,17 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
             <div className="mt-5 grid grid-cols-3 divide-x divide-border/70 rounded-2xl bg-muted/45 py-3 text-center rtl:divide-x-reverse"><div><span className="block text-lg font-black tabular-nums">{Number(mySocial.data?.recordings ?? 0)}</span><span className="text-xs text-muted-foreground">{label("Recordings", "تسجيلات")}</span></div><div><span className="block text-lg font-black tabular-nums">{Number(profile.data?.followers ?? 0)}</span><span className="text-xs text-muted-foreground">{label("Followers", "متابعون")}</span></div><div><span className="block text-lg font-black tabular-nums">{Number(profile.data?.following ?? 0)}</span><span className="text-xs text-muted-foreground">{label("Following", "يتابع")}</span></div></div>
             <div className="mt-4 flex gap-2"><Button asChild variant="secondary" className="h-11 flex-1 rounded-2xl font-semibold"><Link to="/settings"><Settings className="h-4 w-4" />{label("Edit profile", "تعديل الملف")}</Link></Button><Button asChild variant="outline" className="h-11 rounded-2xl font-semibold"><Link to="/verify"><BadgeCheck className="h-4 w-4 text-primary" />{label("Verification", "التوثيق")}</Link></Button></div>
           </div>
-          <div className="mb-4 mt-6 grid grid-cols-2 gap-1 rounded-2xl border border-border/80 bg-muted/60 p-1" data-no-gesture><button type="button" onClick={() => setProfileTab("recordings")} className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${profileTab === "recordings" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}><Grid3X3 className="h-4 w-4" />{label("Recordings", "التسجيلات")}</button><button type="button" onClick={() => setProfileTab("reposts")} className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${profileTab === "reposts" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}><Repeat2 className="h-4 w-4" />{label("Reposts", "إعادة النشر")}</button></div>
-          <VoiceReplays mine={profileTab === "recordings"} hostId={profileTab === "reposts" ? user.id : undefined} reposts={profileTab === "reposts"} focusId={recording} />
+          <SwipeTabGroup tabs={["recordings", "reposts"] as const} value={profileTab} onChange={setProfileTab}>
+            <SwipeTabs layout="grid" indicatorClassName="bg-primary" indicatorInset={20} className="mb-4 mt-6 grid-cols-2 border-b border-border">
+              <button type="button" role="tab" aria-selected={profileTab === "recordings"} onClick={() => setProfileTab("recordings")} className={`inline-flex h-11 items-center justify-center gap-2 text-sm font-bold transition-colors duration-200 ${profileTab === "recordings" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Grid3X3 className={`h-4 w-4 ${profileTab === "recordings" ? "text-primary" : ""}`} />{label("Recordings", "التسجيلات")}</button>
+              <button type="button" role="tab" aria-selected={profileTab === "reposts"} onClick={() => setProfileTab("reposts")} className={`inline-flex h-11 items-center justify-center gap-2 text-sm font-bold transition-colors duration-200 ${profileTab === "reposts" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}><Repeat2 className={`h-4 w-4 ${profileTab === "reposts" ? "text-primary" : ""}`} />{label("Reposts", "إعادة النشر")}</button>
+            </SwipeTabs>
+            <SwipeTabPanels
+              renderPanel={(panelTab: "recordings" | "reposts") => (
+                <VoiceReplays mine={panelTab === "recordings"} hostId={panelTab === "reposts" ? user.id : undefined} reposts={panelTab === "reposts"} focusId={recording} />
+              )}
+            />
+          </SwipeTabGroup>
         </> : <div className="py-16 text-center"><UserRound className="mx-auto mb-4 h-10 w-10 text-muted-foreground" /><Button asChild><Link to="/auth">{label("Sign in to view your profile", "سجل الدخول لعرض ملفك")}</Link></Button></div>}
       </section>}
       {section === "live" && <section className="mt-7"><SectionHeader title={tx("Live now")} action={<span className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground"><span className="h-2 w-2 animate-pulse rounded-full bg-destructive" />{rooms.data?.list.length ?? 0}</span>} />

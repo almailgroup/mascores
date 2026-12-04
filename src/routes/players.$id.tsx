@@ -10,7 +10,7 @@ import { PlayerNotificationButton } from "@/components/player-notification-butto
 import { SeasonMenu } from "@/components/season-menu";
 import { useLogoAccent } from "@/lib/logo-accent";
 import { MediaGallery } from "@/components/media-gallery";
-import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabs } from "@/components/app-shell";
+import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { ratingClass, supabase, formatKickoff, formatHeight, formatDob, type Player, type Team, type Match, type Transfer } from "@/lib/db";
 import { FavoriteButton } from "@/hooks/use-favorites";
 import { EventIcon } from "@/components/event-icon";
@@ -234,18 +234,22 @@ function PlayerPage() {
         )}
       </div>
 
-      <SwipeTabs tabs={["details", "matches", "media", "news"] as const} value={tab} onChange={setTab} className="mb-4 gap-1 border-b border-border text-[0.85rem]">
+      <SwipeTabGroup tabs={["details", "matches", "media", "news"] as const} value={tab} onChange={setTab}>
+      <div className="mb-4 border-b border-border">
+      <SwipeTabs tabs={["details", "matches", "media", "news"] as const} value={tab} onChange={setTab} indicatorClassName="bg-foreground" indicatorInset={12} className="gap-1 text-[0.85rem]">
         {(["details", "matches", "media", "news"] as const).map((k) => (
-           <button key={k} onClick={() => setTab(k)}
-            className={`relative whitespace-nowrap px-4 pb-2.5 pt-2 font-semibold ${tab === k ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={`relative whitespace-nowrap px-4 pb-2.5 pt-2 font-semibold transition-colors duration-200 ${tab === k ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             {tr(`tab.${k}`)}
-            {tab === k && <span className="absolute inset-x-3 -bottom-px h-1 rounded-full bg-foreground" />}
           </button>
         ))}
       </SwipeTabs>
+      </div>
 
-      <div data-tab-panels>
-      {tab === "details" && (
+      <SwipeTabPanels
+        renderPanel={(panelTab: "details" | "matches" | "media" | "news") => {
+          if (panelTab === "details") {
+            return (
         <div className="space-y-5">
           <section className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-xs">
             <div className="flex items-center gap-2 border-b border-border/70 px-4 py-3"><UserRound className="h-4 w-4 text-primary" /><h2 className="text-xs font-black uppercase tracking-[0.16em]">{tx("Player profile")}</h2></div>
@@ -412,22 +416,23 @@ function PlayerPage() {
 
           <div><SocialLinksSection value={p.social_links} /></div>
         </div>
-      )}
-
-      {tab === "matches" && (
-        (matches.data?.rows.length ?? 0) > 0 ? (
-          <PlayerMatches data={matches.data!} playerId={id} playerTeamId={p.team_id ?? null} />
-        ) : <EmptyState title={tx("No matches yet")} />
-      )}
-
-      {tab === "media" && (
-        (p.media_urls?.length ?? 0) > 0 ? (
-          <MediaGallery urls={p.media_urls} />
-        ) : <EmptyState title={tx("No media yet")} />
-      )}
-
-      {tab === "news" && <LinkedNews kind="player" id={p.id} />}
-      </div>
+            );
+          }
+          if (panelTab === "matches") {
+            return (matches.data?.rows.length ?? 0) > 0
+              ? <PlayerMatches data={matches.data!} playerId={id} playerTeamId={p.team_id ?? null} />
+              : <EmptyState title={tx("No matches yet")} />;
+          }
+          if (panelTab === "media") {
+            return (p.media_urls?.length ?? 0) > 0
+              ? <MediaGallery urls={p.media_urls} />
+              : <EmptyState title={tx("No media yet")} />;
+          }
+          if (panelTab === "news") return <LinkedNews kind="player" id={p.id} />;
+          return null;
+        }}
+      />
+      </SwipeTabGroup>
     </AppShell>
   );
 }

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Ticket as TicketIcon, ArrowRight, CalendarDays, MapPin, QrCode as QrIcon, RefreshCw, ShieldCheck, RotateCcw } from "lucide-react";
-import { AppShell, SwipeTabs } from "@/components/app-shell";
+import { AppShell, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { TeamCrest } from "@/components/team-crest";
 import { supabase } from "@/integrations/supabase/client";
@@ -105,6 +105,7 @@ function TicketsPage() {
 
   return (
     <AppShell>
+      <SwipeTabGroup tabs={TABS} value={tab} onChange={setTab}>
       <div className="sports-header club-profile-header relative -mx-4 mb-5 px-4 pb-0 sm:-mx-6 sm:px-6">
         <SportsHeaderBackground start="var(--primary)" end="var(--sports-header-surface)" />
         <div className="relative pt-3 pb-4">
@@ -134,7 +135,7 @@ function TicketsPage() {
         </div>
 
         <div className="club-tabs-strip border-t">
-          <SwipeTabs tabs={TABS} value={tab} onChange={setTab} className="gap-1">
+          <SwipeTabs tabs={TABS} value={tab} onChange={setTab} indicatorClassName="bg-current" indicatorInset={10} className="gap-1">
             {tabMeta.map((item) => {
               const active = tab === item.id;
               return (
@@ -159,8 +160,10 @@ function TicketsPage() {
         </div>
       </div>
 
-      <div data-tab-panels>
-        {tab === "box-office" && (
+      <SwipeTabPanels
+        renderPanel={(panelTab: Tab) => {
+          if (panelTab === "box-office") {
+            return (
           <section className="space-y-4">
             {offers.isLoading ? (
               <div className="space-y-3">
@@ -310,9 +313,10 @@ function TicketsPage() {
               </div>
             )}
           </section>
-        )}
-
-        {tab === "my-passes" && (
+            );
+          }
+          if (panelTab === "my-passes") {
+            return (
           <section className="space-y-4">
             {user && (
               <div className="flex items-center justify-between gap-3">
@@ -373,10 +377,13 @@ function TicketsPage() {
               </div>
             )}
           </section>
-        )}
-
-        {tab === "resale" && <ResaleMarket />}
-      </div>
+            );
+          }
+          if (panelTab === "resale") return <ResaleMarket />;
+          return null;
+        }}
+      />
+      </SwipeTabGroup>
 
       {openTicket && <TicketSheet ticket={openTicket} onClose={() => setOpenTicket(null)} />}
 

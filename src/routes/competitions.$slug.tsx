@@ -10,7 +10,7 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { AppShell, BackButton, EmptyState, LoadingSkeleton, SectionHeader, SwipeTabs } from "@/components/app-shell";
+import { AppShell, BackButton, EmptyState, LoadingSkeleton, SectionHeader, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { supabase, formatKickoff, type Competition, type Team, type Match, type StandingRow } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
 import { FlagIcon } from "@/components/flag";
@@ -208,6 +208,7 @@ function CompetitionPage() {
   return (
     <AppShell>
       <div style={theme ? (theme.vars as React.CSSProperties) : undefined}>
+        <SwipeTabGroup tabs={tabs} value={activeTab} onChange={handleTabChange}>
         <CompetitionHero
           c={c}
           logo={compLogo(c)}
@@ -222,30 +223,38 @@ function CompetitionPage() {
           onTab={handleTabChange}
         />
 
-
-
-       <div data-refresh-body data-tab-panels>
-       {activeTab === "overview" && <CompetitionOverviewTab c={c} season={season} teams={teams.data ?? []} titleHolder={friendly ? null : (titleHolder ?? null)} titles={friendly ? [] : (compTitles.data ?? [])} divisions={friendly ? [] : (divisions.data ?? [])} matches={matches.data ?? []} media={media.data ?? []} friendly={friendly} />}
-
-      {activeTab === "matches" && <><SectionHeader title={t("tab.matches")} />
-      {matches.data && matches.data.length > 0 ? (
-        <CompetitionMatches data={matches.data} />
-      ) : <EmptyState title={tx("No matches yet")} />}</>}
-
-      {activeTab === "stats" && !friendly && <><SectionHeader title={t("tab.stats")} />
-        <CompetitionStats competitionId={c.id} season={season ?? c.season ?? null} /></>}
-
-      {activeTab === "standings" && !friendly && <><SectionHeader title={t("tab.standings")} action={<div />} />
-      {standings.data && standings.data.length > 0 ? <StandingsTable rows={standings.data} labels={posLabels.data ?? []} /> : <EmptyState title={tx("No standings yet")} />}</>}
-
-      {activeTab === "knockout" && <><SectionHeader title={tx("Knockout")} />
-        <KnockoutBracket ties={knockout.data ?? []} /></>}
-
-      {activeTab === "teams" && !friendly && <CompetitionTeams teams={teams.data ?? []} standings={standings.data ?? []} titles={compTitles.data ?? []} />}
-      {activeTab === "awards" && !friendly && <AwardsBoard awards={seasonAwards} />}
-      {activeTab === "media" && <>{media.data && media.data.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{media.data.map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="rounded-lg border border-border bg-card p-4 hover:border-primary"><div className="text-xs font-bold uppercase text-primary">{item.source}</div><div className="mt-1 font-semibold">{tx(item.title) || tx("Open media")}</div><div className="mt-1 truncate text-xs text-muted-foreground">{item.url}</div></a>)}</div> : <EmptyState title={tx("No competition media yet")} />}</>}
-      {activeTab === "news" && <LinkedNews kind="competition" id={c.id} />}
-       </div>
+        <SwipeTabPanels
+          refreshBody
+          renderPanel={(panelTab: CompTab, isActive: boolean) => {
+            if (panelTab === "overview") {
+              return <CompetitionOverviewTab c={c} season={season} teams={teams.data ?? []} titleHolder={friendly ? null : (titleHolder ?? null)} titles={friendly ? [] : (compTitles.data ?? [])} divisions={friendly ? [] : (divisions.data ?? [])} matches={matches.data ?? []} media={media.data ?? []} friendly={friendly} />;
+            }
+            if (panelTab === "matches") {
+              return <><SectionHeader title={t("tab.matches")} />{matches.data && matches.data.length > 0 ? <CompetitionMatches data={matches.data} active={isActive} /> : <EmptyState title={tx("No matches yet")} />}</>;
+            }
+            if (panelTab === "stats" && !friendly) {
+              return <><SectionHeader title={t("tab.stats")} /><CompetitionStats competitionId={c.id} season={season ?? c.season ?? null} /></>;
+            }
+            if (panelTab === "standings" && !friendly) {
+              return <><SectionHeader title={t("tab.standings")} action={<div />} />{standings.data && standings.data.length > 0 ? <StandingsTable rows={standings.data} labels={posLabels.data ?? []} /> : <EmptyState title={tx("No standings yet")} />}</>;
+            }
+            if (panelTab === "knockout") {
+              return <><SectionHeader title={tx("Knockout")} /><KnockoutBracket ties={knockout.data ?? []} /></>;
+            }
+            if (panelTab === "teams" && !friendly) {
+              return <CompetitionTeams teams={teams.data ?? []} standings={standings.data ?? []} titles={compTitles.data ?? []} />;
+            }
+            if (panelTab === "awards" && !friendly) {
+              return <AwardsBoard awards={seasonAwards} />;
+            }
+            if (panelTab === "media") {
+              return media.data && media.data.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{media.data.map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="rounded-lg border border-border bg-card p-4 hover:border-primary"><div className="text-xs font-bold uppercase text-primary">{item.source}</div><div className="mt-1 font-semibold">{tx(item.title) || tx("Open media")}</div><div className="mt-1 truncate text-xs text-muted-foreground">{item.url}</div></a>)}</div> : <EmptyState title={tx("No competition media yet")} />;
+            }
+            if (panelTab === "news") return <LinkedNews kind="competition" id={c.id} />;
+            return null;
+          }}
+        />
+        </SwipeTabGroup>
       </div>
     </AppShell>
   );
@@ -414,12 +423,15 @@ function CompetitionHero({ c, logo, hero, activeSeason, friendly, faved, onToggl
       </div>
 
       <div className="mt-2">
-        <SwipeTabs tabs={tabs} value={tab} onChange={onTab} className="gap-1 text-xs sm:text-sm">
+        <SwipeTabs tabs={tabs} value={tab} onChange={onTab} indicatorClassName="bg-current" indicatorInset={8} className="gap-1 text-xs sm:text-sm">
           {tabs.map((item) => (
             <button
               key={item}
+              type="button"
+              role="tab"
+              aria-selected={tab === item}
               onClick={() => onTab(item)}
-              className={`shrink-0 border-b-2 px-3 py-2 font-bold capitalize sm:px-4 ${tab === item ? "border-current" : "border-transparent opacity-65"}`}
+              className={`shrink-0 px-3 pb-2.5 pt-2 font-bold capitalize transition-opacity duration-200 sm:px-4 ${tab === item ? "opacity-100" : "opacity-65 hover:opacity-90"}`}
             >{item === "awards" ? tx("Awards") : item === "knockout" ? tx("Knockout") : t(`tab.${item}`)}</button>
           ))}
         </SwipeTabs>
@@ -445,7 +457,7 @@ function CompetitionOverviewTab({ c, season, teams, titleHolder, titles, divisio
 }
 
 /** Sofascore-style rounds: one card per round, split by group with Group A first, Group B second. */
-function CompetitionMatches({ data }: { data: MatchWithTeams[] }) {
+function CompetitionMatches({ data, active = true }: { data: MatchWithTeams[]; active?: boolean }) {
   const tx = useTx();
   const num = useNum();
   const groupOf = useMatchGroupLabels(data);
@@ -473,7 +485,7 @@ function CompetitionMatches({ data }: { data: MatchWithTeams[] }) {
   const currentKey = currentCompetitionRound(list)?.key;
   const scrolled = useRef(false);
   useEffect(() => {
-    if (scrolled.current || !currentKey) return;
+    if (!active || scrolled.current || !currentKey) return;
     scrolled.current = true;
     const el = document.querySelector(`[data-round-key="${CSS.escape(currentKey)}"]`);
     if (el) requestAnimationFrame(() => {
@@ -482,7 +494,7 @@ function CompetitionMatches({ data }: { data: MatchWithTeams[] }) {
       header.dataset.preserveCollapse = "true";
       window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 12, behavior: "instant" });
     });
-  }, [currentKey]);
+  }, [active, currentKey]);
   return (
     <div className="space-y-3">
       {list.map((bucket) => (

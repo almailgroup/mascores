@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Loader2, Lock, BadgeCheck, UserRound, Settings, Grid3X3, Repeat2, Mail, Phone, Bell, Share2, Ban, ChevronRight, Search, Send } from 'lucide-react';
-import { AppShell, BackButton, SwipeTabs } from '@/components/app-shell';
+import { AppShell, BackButton, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from '@/components/app-shell';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { VoiceReplays } from '@/components/voice-replays';
@@ -103,7 +103,6 @@ function ProfilePage() {
   if(!target)return <AppShell><BackButton/><p className="py-12 text-center">{label('Profile not found','الحساب غير موجود')}</p></AppShell>;
   return (
     <AppShell>
-      <SwipeTabs tabs={['recordings', 'reposts']} value={tab} onChange={setTab}>
         <div className="mx-auto w-full max-w-2xl">
           <header className="mb-4 flex items-center gap-2">
             <BackButton iconOnly />
@@ -246,31 +245,37 @@ function ProfilePage() {
                 <p className="mt-1.5 text-sm text-muted-foreground">{label('Unblock to see their recordings and activity again.', 'ألغِ الحظر لرؤية تسجيلاته ونشاطه مجددًا.')}</p>
               </div>
             ) : target.can_view || own ? (
-              <>
-                <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-border/80 bg-muted/60 p-1" data-no-gesture>
+              <SwipeTabGroup tabs={['recordings', 'reposts'] as const} value={tab} onChange={setTab}>
+                <SwipeTabs layout="grid" indicatorClassName="bg-primary" indicatorInset={20} className="mb-4 grid-cols-2 border-b border-border">
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={tab === 'recordings'}
                     aria-label="Recordings"
                     onClick={() => setTab('recordings')}
-                    className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${tab === 'recordings' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    className={`inline-flex h-11 items-center justify-center gap-2 text-sm font-bold transition-colors duration-200 ${tab === 'recordings' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                   >
                     <Grid3X3 className={`h-4 w-4 ${tab === 'recordings' ? 'text-primary' : ''}`} />
                     {label('Recordings', 'التسجيلات')}
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={tab === 'reposts'}
                     aria-label="Reposts"
                     onClick={() => setTab('reposts')}
-                    className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition ${tab === 'reposts' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    className={`inline-flex h-11 items-center justify-center gap-2 text-sm font-bold transition-colors duration-200 ${tab === 'reposts' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                   >
                     <Repeat2 className={`h-4 w-4 ${tab === 'reposts' ? 'text-primary' : ''}`} />
                     {label('Reposts', 'إعادة النشر')}
                   </button>
-                </div>
-                <div data-tab-panels>
-                  <VoiceReplays hostId={target.id} publicOnly={!own} reposts={tab === 'reposts'} focusId={recording} />
-                </div>
-              </>
+                </SwipeTabs>
+                <SwipeTabPanels
+                  renderPanel={(panelTab: 'recordings' | 'reposts') => (
+                    <VoiceReplays hostId={target.id} publicOnly={!own} reposts={panelTab === 'reposts'} focusId={recording} />
+                  )}
+                />
+              </SwipeTabGroup>
             ) : (
               <div className="rounded-3xl border border-border/80 bg-card px-6 py-12 text-center shadow-xs">
                 <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-foreground">
@@ -347,7 +352,6 @@ function ProfilePage() {
             </Link>
           </SocialScreen>
         </div>
-      </SwipeTabs>
     </AppShell>
   );
 }

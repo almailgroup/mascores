@@ -13,7 +13,7 @@ import { TeamCrest } from "@/components/team-crest";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabs } from "@/components/app-shell";
+import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { supabase, STATUS_LABELS, roundLabel, matchClockSeconds, formatClock, formatLiveClock, eventLabel, ratingClass, formatRating, type Match, type Team, type MatchEvent, type Lineup, type Player, type StandingRow } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
 import { ChevronRight, LayoutGrid, List, MessageCircle, PlayCircle, Radio } from "lucide-react";
@@ -302,6 +302,7 @@ function MatchPage() {
           <Link key={player.id} to="/players/$id" params={{id:player.id}} onClick={()=>setSelectedEvent(null)} className="flex min-h-24 items-center gap-4 rounded-md px-3 py-4 transition-colors hover:bg-muted active:bg-muted">{content}</Link>
         );
       })}</div></DialogContent></Dialog>
+      <SwipeTabGroup tabs={tabs} value={tab} onChange={setTab}>
       <div ref={heroRef} dir="ltr" className="match-hero sports-header -mx-4 mb-4 px-4 pb-0 text-match-foreground sm:-mx-6 sm:px-6">
         <SportsHeaderBackground start={homeAccent?.color} end={awayAccent?.color} />
         <div className="relative flex items-center justify-between px-1 pb-1">
@@ -357,15 +358,19 @@ function MatchPage() {
         )}
 
         </div>
-        <div className="match-tabs border-t border-match-foreground/10 px-1">
-          <SwipeTabs tabs={tabs} value={tab} onChange={setTab} className="gap-1.5 text-sm">
-            {tabs.map((item) => <button key={item} onClick={() => setTab(item)} className={`shrink-0 px-4 pb-3 pt-3 text-sm font-semibold capitalize ${tab === item ? "border-b-2 border-match-tab text-match-foreground" : "text-match-foreground/55"}`}>{tx(item === "media" ? "Media" : item === "previous" ? "Matches" : item === "details" ? "Details" : item === "lineups" ? "Lineups" : item === "standings" ? "Standings" : "Stats")}</button>)}
+        <div dir={lang === "ar" ? "rtl" : "ltr"} className="match-tabs border-t border-match-foreground/10 px-1">
+          <SwipeTabs tabs={tabs} value={tab} onChange={setTab} indicatorClassName="bg-match-tab" indicatorInset={10} className="gap-1.5 text-sm">
+            {tabs.map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 px-4 pb-3 pt-3 text-sm font-semibold capitalize transition-colors duration-200 ${tab === item ? "text-match-foreground" : "text-match-foreground/55 hover:text-match-foreground/85"}`}>{tx(item === "media" ? "Media" : item === "previous" ? "Matches" : item === "details" ? "Details" : item === "lineups" ? "Lineups" : item === "standings" ? "Standings" : "Stats")}</button>)}
           </SwipeTabs>
         </div>
       </div>
 
-      <div data-tab-panels className="px-4 pb-6 sm:px-6">
-      {tab === "details" && match.competition && (
+      <SwipeTabPanels
+        className="px-4 pb-6 sm:px-6"
+        renderPanel={(panelTab) => {
+          if (panelTab === "details") {
+            return <>
+      {match.competition && (
         <Link to="/competitions/$slug" params={{ slug: match.competition.slug }}
           className="mb-3 flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 shadow-sm transition hover:border-primary">
           {match.competition.logo_url
@@ -382,7 +387,7 @@ function MatchPage() {
       )}
 
 
-      {tab === "details" && <div className="mb-4">
+      <div className="mb-4">
           {match.highlight_url ? (() => {
             const pick = (teamId: string | null) => {
               const scorer = events.data?.find((e) => e.team_id === teamId && ["goal", "penalty_goal"].includes(e.type) && e.player?.photo_url)?.player?.photo_url;
@@ -395,8 +400,8 @@ function MatchPage() {
               home={{ name: match.home?.name, logo: match.home?.logo_url, photo: pick(match.home_team_id) }}
               away={{ name: match.away?.name, logo: match.away?.logo_url, photo: pick(match.away_team_id) }} />;
           })() : null}
-      </div>}
-      {tab === "details" && <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+      </div>
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         {hasStarted && !match.result_only && (() => {
           const isKeyType = (type: string) =>
             ["goal", "penalty_goal", "own_goal", "penalty_miss", "missed_penalty", "red", "red_card", "second_yellow", "var", "penalty_review"].includes(type);
@@ -561,9 +566,11 @@ function MatchPage() {
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary rtl:rotate-180" />
           </Link>
         </div>
-      </div>}
-
-      {tab === "lineups" && lineupsVisible && <LineupPortraits ready={!lineups.isPending && !coachNames.isPending} sources={[...displayLineups.map((item) => item.player?.photo_url),coachNames.data?.home?.photo_url,coachNames.data?.away?.photo_url]}><div className="space-y-4">
+      </div>
+            </>;
+          }
+          if (panelTab === "lineups" && lineupsVisible) {
+            return <LineupPortraits ready={!lineups.isPending && !coachNames.isPending} sources={[...displayLineups.map((item) => item.player?.photo_url),coachNames.data?.home?.photo_url,coachNames.data?.away?.photo_url]}><div className="space-y-4">
       {isPossible && <h3 className="text-center text-sm font-bold">{tx("Possible lineup")}</h3>}
       <div dir="ltr" className="relative grid grid-cols-2 gap-1 rounded-full border border-border bg-muted/60 p-1">
         <span
@@ -849,12 +856,16 @@ function MatchPage() {
       })}
       </div>
       {!match.hide_momentum && <MatchMomentum matchId={id} home={match.home} away={match.away} minutes={match.momentum_minutes ?? 90} events={(events.data ?? []).map((e) => ({ minute: e.minute, type: e.type, team_id: e.team_id }))} />}
-      </div></LineupPortraits>}
-      {tab === "stats" && !match.hide_stats && <MatchStatsPanel rows={stats.data ?? []} status={match.status} home={match.home} away={match.away} />}
-      {tab === "previous" && <PreviousMatches home={match.home} away={match.away} currentId={match.id} />}
-      {tab === "standings" && hasStandings(match.competition) && <MatchStandings competitionId={match.competition_id} season={match.season} liveTeamIds={isLive ? [match.home_team_id, match.away_team_id].filter(Boolean) as string[] : []} highlightIds={[match.home_team_id, match.away_team_id].filter(Boolean) as string[]} />}
-      {tab === "media" && !match.hide_media && <div><h3 className="mb-3 font-bold">{tx("Videos & media")}</h3><div className="grid gap-2">{media.data?.map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border border-border bg-card hover:border-primary">{<MatchVideoThumb background={match.competition?.video_thumbnail_url} leagueLogo={match.competition?.logo_url} homeLogo={match.home?.logo_url} awayLogo={match.away?.logo_url} score={match.home_score != null && match.away_score != null ? `${match.home_score} - ${match.away_score}` : "VS"} />}<div className="p-4"><div className="text-xs font-bold uppercase text-primary">{item.source}</div><div className="mt-1 font-semibold">{tx(item.title) || tx("Open media")}</div></div></a>)}{media.data?.length === 0 && <p className="text-sm text-muted-foreground">{tx("No media posted.")}</p>}</div></div>}
-      </div>
+      </div></LineupPortraits>;
+          }
+          if (panelTab === "stats" && !match.hide_stats) return <MatchStatsPanel rows={stats.data ?? []} status={match.status} home={match.home} away={match.away} />;
+          if (panelTab === "previous") return <PreviousMatches home={match.home} away={match.away} currentId={match.id} />;
+          if (panelTab === "standings" && hasStandings(match.competition)) return <MatchStandings competitionId={match.competition_id} season={match.season} liveTeamIds={isLive ? [match.home_team_id, match.away_team_id].filter(Boolean) as string[] : []} highlightIds={[match.home_team_id, match.away_team_id].filter(Boolean) as string[]} />;
+          if (panelTab === "media" && !match.hide_media) return <div><h3 className="mb-3 font-bold">{tx("Videos & media")}</h3><div className="grid gap-2">{media.data?.map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border border-border bg-card hover:border-primary">{<MatchVideoThumb background={match.competition?.video_thumbnail_url} leagueLogo={match.competition?.logo_url} homeLogo={match.home?.logo_url} awayLogo={match.away?.logo_url} score={match.home_score != null && match.away_score != null ? `${match.home_score} - ${match.away_score}` : "VS"} />}<div className="p-4"><div className="text-xs font-bold uppercase text-primary">{item.source}</div><div className="mt-1 font-semibold">{tx(item.title) || tx("Open media")}</div></div></a>)}{media.data?.length === 0 && <p className="text-sm text-muted-foreground">{tx("No media posted.")}</p>}</div></div>;
+          return null;
+        }}
+      />
+      </SwipeTabGroup>
     </AppShell>
   );
 }

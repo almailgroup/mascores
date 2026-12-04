@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MediaGallery } from "@/components/media-gallery";
-import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabs } from "@/components/app-shell";
+import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { supabase, formatKickoff, type Team, type Player, type Match, type StandingRow, type Coach } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
 import { FavoriteButton } from "@/hooks/use-favorites";
@@ -144,6 +144,7 @@ function TeamPage() {
 
   return (
     <AppShell>
+      <SwipeTabGroup tabs={TABS} value={tab} onChange={setTab}>
       <div ref={headerRef} data-refresh-header className="club-profile-header sports-header -mx-4 mb-5 px-4 sm:-mx-6 sm:px-6">
       <SportsHeaderBackground start={headerAccent?.color} />
       <div className="relative flex h-10 items-center justify-between">
@@ -175,9 +176,9 @@ function TeamPage() {
       </div>
 
       <div className="club-tabs-strip border-b pt-2">
-      <SwipeTabs tabs={TABS} value={tab} onChange={setTab} className="gap-1 text-xs sm:text-sm">
+      <SwipeTabs tabs={TABS} value={tab} onChange={setTab} indicatorClassName="bg-current" indicatorInset={8} className="gap-1 text-xs sm:text-sm">
         {TABS.map((k) => (
-          <button key={k} onClick={() => setTab(k)}
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
              className={`club-tab whitespace-nowrap px-3 py-2 font-semibold ${tab === k ? "club-tab-active" : ""}`}>
             {tr(`tab.${k}`)}
           </button>
@@ -186,21 +187,21 @@ function TeamPage() {
       </div>
       </div>
 
-
-      <div data-refresh-body data-tab-panels>
-      {tab === "matches" && (
-        matches.data && matches.data.length > 0
-          ? <TeamMatches data={matches.data} teamId={id} nextId={upcoming[0]?.id ?? null} />
-          : <EmptyState title={tx("No matches yet")} />
-      )}
-
-      {tab === "standings" && (
-        rows.data && rows.data.length > 0 ? (
-          <StandingsTabs rows={rows.data} labels={positionLabels.data ?? []} teamId={id} tx={tx} />
-        ) : <EmptyState title={tx("Not in a table yet")} />
-      )}
-
-       {tab === "squad" && (
+      <SwipeTabPanels
+        refreshBody
+        renderPanel={(panelTab: Tab, isActive: boolean) => {
+          if (panelTab === "matches") {
+            return matches.data && matches.data.length > 0
+              ? <TeamMatches data={matches.data} teamId={id} nextId={upcoming[0]?.id ?? null} active={isActive} />
+              : <EmptyState title={tx("No matches yet")} />;
+          }
+          if (panelTab === "standings") {
+            return rows.data && rows.data.length > 0
+              ? <StandingsTabs rows={rows.data} labels={positionLabels.data ?? []} teamId={id} tx={tx} />
+              : <EmptyState title={tx("Not in a table yet")} />;
+          }
+          if (panelTab === "squad") {
+            return (
          <LineupPortraits ready={!coaches.isPending && !(t.is_national ? nationalSquad.isPending : squad.isPending)} sources={[...(t.is_national ? nationalSquad.data ?? [] : squad.data ?? []).map(p=>p.photo_url), ...(coaches.data ?? []).map(c=>c.photo_url)]}>
          <div className="space-y-7">
            <section><h2 className="mb-3 text-sm font-bold uppercase text-muted-foreground">{tx("Coach")}</h2>{coaches.data && coaches.data.length > 0 ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{coaches.data.map((coach) => <Link key={coach.id} to="/coaches/$id" params={{ id: coach.id }} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:border-primary/50"><PlayerAvatar src={coach.photo_url} name={coach.name} size="sm" /><div><div className="font-medium">{tx(coach.name)}</div><div className="text-xs text-muted-foreground">{tx(coach.nationality) ?? "—"}</div></div></Link>)}</div> : <EmptyState title={tx("No coach")} />}</section>
@@ -234,9 +235,10 @@ function TeamPage() {
            })}
          </div>
          </LineupPortraits>
-      )}
-
-      {tab === "info" && (
+            );
+          }
+          if (panelTab === "info") {
+            return (
         <div className="space-y-4">
           {featured ? (
             <section className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -313,11 +315,11 @@ function TeamPage() {
           <TeamNewsTeaser teamId={t.id} onMore={() => setTab("news")} />
           {t.description ? <div className="rounded-2xl border border-border bg-card p-4 text-sm">{tx(t.description)}</div> : null}
         </div>
-      )}
-
-      {tab === "rabta" && <TeamUltras teamId={t.id} full />}
-
-      {tab === "stats" && (
+            );
+          }
+          if (panelTab === "rabta") return <TeamUltras teamId={t.id} full />;
+          if (panelTab === "stats") {
+            return (
         <div className="space-y-4">
           <SeasonMenu seasons={seasons} value={activeSeason} onChange={setSelectedSeason} formatValue={seasonIdentity} />
           <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -330,18 +332,17 @@ function TeamPage() {
           </div>
           <TeamStats teamId={id} comps={statComps} season={activeSeason} />
         </div>
-      )}
-
-      {tab === "media" && (
-        (t.media_urls?.length ?? 0) > 0 ? (
-          <MediaGallery urls={t.media_urls} />
-        ) : <EmptyState title={tx("No media yet")} />
-      )}
-
-      {tab === "transfers" && <TeamTransfers teamId={t.id} teamName={t.name} />}
-
-      {tab === "news" && <LinkedNews kind="team" id={t.id} />}
-      </div>
+            );
+          }
+          if (panelTab === "media") {
+            return (t.media_urls?.length ?? 0) > 0 ? <MediaGallery urls={t.media_urls} /> : <EmptyState title={tx("No media yet")} />;
+          }
+          if (panelTab === "transfers") return <TeamTransfers teamId={t.id} teamName={t.name} />;
+          if (panelTab === "news") return <LinkedNews kind="team" id={t.id} />;
+          return null;
+        }}
+      />
+      </SwipeTabGroup>
     </AppShell>
   );
 }
@@ -610,7 +611,7 @@ function TeamNewsTeaser({ teamId, onMore }: { teamId: string; onMore: () => void
  * Club fixtures grouped by competition (and group) in date order. Opening the tab
  * jumps straight to the next upcoming match, so past games are just a scroll away.
  */
-function TeamMatches({ data, teamId, nextId }: { data: MatchWithTeams[]; teamId: string; nextId: string | null }) {
+function TeamMatches({ data, teamId, nextId, active = true }: { data: MatchWithTeams[]; teamId: string; nextId: string | null; active?: boolean }) {
   const tx = useTx();
   const top = useRef<HTMLDivElement>(null);
   const [showToday, setShowToday] = useState(false);
@@ -627,14 +628,15 @@ function TeamMatches({ data, teamId, nextId }: { data: MatchWithTeams[]; teamId:
     setShowToday(false);
   };
   useEffect(() => {
+    if (!active) return;
     let secondFrame = 0;
     const firstFrame = requestAnimationFrame(() => { secondFrame = requestAnimationFrame(goToNext); });
     const onScroll = () => setShowToday(Math.abs(window.scrollY - resetPosition.current) > 40);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => { cancelAnimationFrame(firstFrame); cancelAnimationFrame(secondFrame); window.removeEventListener("scroll", onScroll); };
-  }, [targetId, teamId]);
+  }, [active, targetId, teamId]);
   return <div ref={top} className="scroll-mt-40">
     <MatchGroups data={ordered} highlightTeamId={teamId} />
-    {showToday && <Button variant="outline" onClick={goToNext} className="fixed bottom-[calc(6rem+var(--sa-bottom))] left-1/2 z-30 -translate-x-1/2 rounded-full border-border bg-background text-foreground shadow">{tx("Today")}</Button>}
+    {active && showToday && <Button variant="outline" onClick={goToNext} className="fixed bottom-[calc(6rem+var(--sa-bottom))] left-1/2 z-30 -translate-x-1/2 rounded-full border-border bg-background text-foreground shadow">{tx("Today")}</Button>}
   </div>;
 }
