@@ -62,6 +62,9 @@ function CompetitionPage() {
   // Remember the chosen season per competition so returning from a match keeps it.
   useEffect(() => { setSeasonState(sessionStorage.getItem(`comp-season:${slug}`)); }, [slug]);
   const setSeason = (value: string | null) => {
+    const currentSeason = season ?? comp.data?.season ?? comp.data?.seasons?.[0] ?? null;
+    // The implicit current season and its explicit menu value are the same query.
+    if (seasonKey(value) === seasonKey(currentSeason)) return;
     setSeasonState(value);
     if (value) sessionStorage.setItem(`comp-season:${slug}`, value); else sessionStorage.removeItem(`comp-season:${slug}`);
   };
@@ -78,6 +81,7 @@ function CompetitionPage() {
   const teams = useQuery({
     enabled: !!comp.data,
     queryKey: ["comp-teams", comp.data?.id, season],
+    placeholderData: (previous) => previous,
     queryFn: async () => {
       let linkQuery = supabase.from("competition_teams").select("team_id").eq("competition_id", comp.data!.id);
       const selectedSeason = season ?? comp.data!.season;
@@ -100,6 +104,7 @@ function CompetitionPage() {
   const matches = useQuery({
     enabled: !!comp.data,
     queryKey: ["comp-matches", comp.data?.id, season],
+    placeholderData: (previous) => previous,
     queryFn: async () => {
       let query = supabase.from("matches")
         .select("*, home:home_team_id(id,name,logo_url,short_name), away:away_team_id(id,name,logo_url,short_name), competition:competition_id(slug,name,logo_url,country,country_code)")
@@ -114,6 +119,7 @@ function CompetitionPage() {
   const standings = useQuery({
     enabled: !!comp.data,
     queryKey: ["comp-standings", comp.data?.id, season],
+    placeholderData: (previous) => previous,
     queryFn: async () => {
       let query = supabase.from("standings_rows")
         .select("*, team:team_id(id,name,logo_url,short_name)")
@@ -130,6 +136,7 @@ function CompetitionPage() {
   const posLabels = useQuery({
     enabled: !!comp.data,
     queryKey: ["comp-position-labels", comp.data?.id, season],
+    placeholderData: (previous) => previous,
     queryFn: async () => {
       let query = supabase.from("standings_position_labels").select("*").eq("competition_id", comp.data!.id);
       const selectedSeason = season ?? comp.data!.season;
@@ -141,6 +148,7 @@ function CompetitionPage() {
   const knockout = useQuery({
     enabled: !!comp.data && !!comp.data.has_knockout,
     queryKey: ["comp-knockout", comp.data?.id, season],
+    placeholderData: (previous) => previous,
     queryFn: async () => {
       let query = supabase.from("competition_knockout_ties")
         .select("*, home:home_team_id(id,name,logo_url), away:away_team_id(id,name,logo_url)")

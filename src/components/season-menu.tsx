@@ -35,7 +35,9 @@ export function SeasonMenu({ seasons, value, onChange, footer, onHero = false, l
   const [open, setOpen] = useState(false);
   const tx = useTx();
   const display = (season: string) => formatValue ? formatValue(season) : season.replace(/^(\d{2})\/(\d{2})$/, "20$1/20$2");
-  return <DropdownMenu open={open} onOpenChange={setOpen}>
+  // A modal menu locks body scrolling, which unsticks this picker’s hero header
+  // on mobile Safari and positions the portal thousands of pixels off-screen.
+  return <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
     <DropdownMenuTrigger asChild>
       <Button type="button" variant="ghost" size="sm" aria-label={`${tx(label)}: ${value ? display(value) : tx("No season")}`}
         className={`glass-picker h-8 max-w-full shrink-0 gap-2 rounded-lg px-3 text-xs font-semibold tabular-nums hover:bg-accent/20 ${onHero ? "glass-picker--hero" : "text-foreground"} ${className}`}>
