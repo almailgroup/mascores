@@ -20,6 +20,7 @@ import { GlassTabBar } from "@/components/glass-tab-bar";
 import { useNativeTabBar } from "@/lib/native-tab-bar";
 import { Capacitor } from "@capacitor/core";
 import { useFirstRunActive } from "@/components/first-run-setup";
+import { useUsernameGateActive } from "@/components/username-gate";
 import { triggerBackHomeHaptic } from "@/lib/haptics";
 import { useTranslationReady } from "@/lib/auto-translate";
 import { shouldShowBottomNav, useLaunchSplashReady } from "@/lib/launch-splash";
@@ -131,6 +132,7 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
   useEffect(() => setMounted(true), []);
   const launchSplashReady = useLaunchSplashReady(mounted, nativeApp);
   const firstRunActive = useFirstRunActive();
+  const usernameGateActive = useUsernameGateActive();
   const suspension = useMySuspension(user?.id);
   const onPrimary = !bare && PRIMARY_NAV.some((item) => location.pathname === item.to || location.pathname === `${item.to}/`);
   const activeTab = PRIMARY_NAV.findIndex((item) => item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to));
@@ -141,7 +143,7 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
     languageSwitching,
     launchSplashReady,
     onPrimary,
-    firstRunActive,
+    firstRunActive: firstRunActive || usernameGateActive,
     suspended: Boolean(suspension.data),
   });
   const systemBar = useNativeTabBar({

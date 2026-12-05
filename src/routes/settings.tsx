@@ -25,6 +25,7 @@ import { SocialActivityButton } from "@/components/social-activity";
 import { NotificationSoundPreview } from "@/components/notification-sound-preview";
 import { canPreviewNotificationSounds } from "@/lib/sound-preview-access";
 import { formatKickoff } from "@/lib/db";
+import { isUsernameTakenError, isValidUsername, normalizeUsername } from "@/lib/username";
 
 
 export const Route = createFileRoute("/settings")({
@@ -90,7 +91,13 @@ function SettingsPage() {
   const save = async () => {
     if (!user) return;
     setSaving(true);
-    const clean = username.trim().replace(/[^a-zA-Z0-9_.]/g, "").slice(0, 20);
+    const clean = normalizeUsername(username);
+    if (!isValidUsername(clean)) {
+      setSaving(false);
+      setNotice(lang === "ar" ? "استخدم ٣–٢٠ حرفًا أو رقمًا أو نقطة أو شرطة سفلية، وابدأ وانتهِ بحرف أو رقم." : "Use 3–20 letters, numbers, dots or underscores, starting and ending with a letter or number.");
+      setTimeout(() => setNotice(null), 4000);
+      return;
+    }
     const { error } = await supabase.from("profiles").update({
       display_name: displayName, avatar_url: avatarUrl, username: clean || null,
     }).eq("id", user.id);
@@ -102,7 +109,9 @@ function SettingsPage() {
         ? (lang === "ar" ? `يمكنك تغيير اسم المستخدم مرة كل 10 أيام. التغيير التالي: ${when}` : `You can change your username once every 10 days. Next change: ${when}`)
         : error.message.startsWith("DISPLAY_COOLDOWN")
         ? (lang === "ar" ? `يمكنك تغيير الاسم الظاهر مرة كل يومين. التغيير التالي: ${when}` : `You can change your display name once every 2 days. Next change: ${when}`)
-        : (lang === "ar" ? "اسم المستخدم مستخدم بالفعل." : "That username is already taken.");
+        : isUsernameTakenError(error)
+        ? (lang === "ar" ? "اسم المستخدم مستخدم بالفعل. جرّب اسمًا آخر." : "That username is already taken. Try another one.")
+        : (lang === "ar" ? "تعذر حفظ الملف الشخصي. حاول مرة أخرى." : "Couldn’t save your profile. Please try again.");
       setNotice(msg); setTimeout(() => setNotice(null), 4000); return;
     }
     setUsername(clean);
