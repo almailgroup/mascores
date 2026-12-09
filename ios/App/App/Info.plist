@@ -26,8 +26,10 @@
     <false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Use your camera to broadcast live matches on MaScores.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Talk in MaScores voice rooms.</string>
+	<string>Talk in MaScores voice rooms and commentate live broadcasts.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save match results, lineups and standings to your photos.</string>
 	<key>NSSupportsLiveActivities</key>
