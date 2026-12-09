@@ -425,7 +425,13 @@ export async function drawNewsCard(input: { title: string; summary?: string | nu
     // Cover-crop so the photo fills the whole top edge to edge.
     const s = Math.max(W / img.width, coverH / img.height);
     const dw = img.width * s, dh = img.height * s;
-    ctx.drawImage(img, (W - dw) / 2, (coverH - dh) / 2.4, dw, dh);
+    // Clip so tall photos never spill below the fade; bias the crop toward the top where faces usually are.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, coverH);
+    ctx.clip();
+    ctx.drawImage(img, (W - dw) / 2, Math.max(coverH - dh, (coverH - dh) * 0.3), dw, dh);
+    ctx.restore();
     const fade = ctx.createLinearGradient(0, coverH * 0.35, 0, coverH + 4);
     fade.addColorStop(0, "rgba(7,11,24,0)");
     fade.addColorStop(0.7, "rgba(7,11,24,0.82)");
