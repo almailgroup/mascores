@@ -610,6 +610,13 @@
       "when": 1796470301283,
       "tag": "0086_require_valid_unique_usernames",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796831272241,
+      "tag": "0087_award_sort_order",
+      "breakpoints": true
     }
   ]
 }

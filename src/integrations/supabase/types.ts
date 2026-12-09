@@ -305,6 +305,7 @@ export type Database = {
           player_id: string | null
           round_number: number | null
           season: string | null
+          sort_order: number | null
           updated_at: string
         }
         ComputedFields: never
@@ -317,6 +318,7 @@ export type Database = {
           player_id?: string | null
           round_number?: number | null
           season?: string | null
+          sort_order?: number | null
           updated_at?: string
         }
         Update: {
@@ -328,6 +330,7 @@ export type Database = {
           player_id?: string | null
           round_number?: number | null
           season?: string | null
+          sort_order?: number | null
           updated_at?: string
         }
         Relationships: [

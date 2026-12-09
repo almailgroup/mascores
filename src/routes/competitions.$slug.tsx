@@ -160,7 +160,7 @@ function CompetitionPage() {
     },
   });
   const media = useQuery({ enabled: !!comp.data, queryKey: ["competition-media", comp.data?.id], queryFn: async () => (await supabase.from("media_items").select("*").eq("owner_type", "competition").eq("owner_id", comp.data!.id).order("sort_order")).data ?? [] });
-  const awards = useQuery({ enabled: !!comp.data, queryKey: ["competition-awards", comp.data?.id], queryFn: async () => (await supabase.from("competition_awards").select("*, player:players(id,name,photo_url)").eq("competition_id", comp.data!.id).order("created_at", { ascending: false })).data ?? [] });
+  const awards = useQuery({ enabled: !!comp.data, queryKey: ["competition-awards", comp.data?.id], queryFn: async () => (await supabase.from("competition_awards").select("*, player:players(id,name,photo_url)").eq("competition_id", comp.data!.id).order("sort_order", { ascending: true, nullsFirst: false }).order("round_number", { ascending: true }).order("created_at", { ascending: true })).data ?? [] });
   const titleHolder = teams.data?.find((team) => team.id === comp.data?.title_holder_team_id);
   const compTitles = useQuery({
     enabled: !!comp.data,
