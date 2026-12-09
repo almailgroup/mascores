@@ -464,6 +464,20 @@ function CompetitionOverviewTab({ c, season, teams, titleHolder, titles, divisio
   return <CompetitionOverviewInner c={c} season={season} teams={teams} titleHolder={titleHolder} titles={titles} divisions={divisions} matches={matches} media={media} friendly={friendly} />;
 }
 
+/** "Group 1 - Round 3" or a numbered "Championship Group" round → Round number plus stage name. */
+function splitStageRound(round: string | null | undefined, roundNumber: number | null | undefined): { number: number | null; stage: string | null } {
+  const text = (round ?? "").trim();
+  const generic = /^(regular stage|first stage|league|round\s*\d*|\d+)?$/i;
+  const m = /^(.*?)\s*[-–·]\s*round\s+(\d+)$/i.exec(text);
+  if (m) {
+    const stage = (m[1] ?? "").replace(/[()]/g, " ").replace(/\s+/g, " ").trim();
+    return { number: roundNumber ?? Number(m[2]), stage: stage && !generic.test(stage) ? stage : null };
+  }
+  if (roundNumber != null) return { number: roundNumber, stage: text && !generic.test(text) ? text : null };
+  const only = /^round\s+(\d+)$/i.exec(text);
+  return { number: only ? Number(only[1]) : null, stage: null };
+}
+
 /** Sofascore-style rounds: one card per round, split by group with Group A first, Group B second. */
 function CompetitionMatches({ data, active = true }: { data: MatchWithTeams[]; active?: boolean }) {
   const tx = useTx();
@@ -471,8 +485,9 @@ function CompetitionMatches({ data, active = true }: { data: MatchWithTeams[]; a
   const groupOf = useMatchGroupLabels(data);
   const buckets = new Map<string, { key: string; round: string; group: string | null; matches: MatchWithTeams[]; order: number }>();
   data.forEach((m) => {
-    const round = m.round_number ? `#${m.round_number}` : (m.round ?? "");
-    const group = groupOf(m);
+    const parsed = splitStageRound(m.round, m.round_number);
+    const round = parsed.number != null ? `#${parsed.number}` : (m.round ?? "");
+    const group = parsed.stage ?? groupOf(m);
     const key = `${round}|${group ?? ""}`;
     const bucket = buckets.get(key) ?? { key, round, group, matches: [], order: buckets.size };
     bucket.matches.push(m);
@@ -482,7 +497,15 @@ function CompetitionMatches({ data, active = true }: { data: MatchWithTeams[]; a
   for (const bucket of buckets.values()) {
     bucket.matches.sort((a, b) => fixtureTime(a) - fixtureTime(b));
   }
+  const stageNames = new Set(data.map((m) => splitStageRound(m.round, m.round_number).stage).filter(Boolean));
   const list = [...buckets.values()].sort((a, b) => {
+    // Separate stages (Championship / Relegation groups) follow the calendar, not the shared round number.
+    if (a.group !== b.group && (stageNames.has(a.group) || stageNames.has(b.group))) {
+      const da = Math.min(...a.matches.map(fixtureTime)); const db = Math.min(...b.matches.map(fixtureTime));
+      const sa = stageNames.has(a.group) ? 1 : 0; const sb = stageNames.has(b.group) ? 1 : 0;
+      if (sa !== sb) return sa - sb;
+      if (da !== db && Number.isFinite(da) && Number.isFinite(db)) return da - db;
+    }
     const byRound = compareCompetitionRounds(a, b);
     if (byRound) return byRound;
     const byGroup = compareGroupLabels(a.group, b.group, false);
@@ -515,7 +538,8 @@ function CompetitionMatches({ data, active = true }: { data: MatchWithTeams[]; a
           className="overflow-hidden rounded-2xl border border-border bg-card"
         >
           <div className="border-b border-border px-4 py-3 text-sm font-bold">
-            {[bucket.round.startsWith("#") ? `${tx("Round")} ${num(Number(bucket.round.slice(1)))}` : (tx(bucket.round) || tx("Matches")), bucket.group ? tx(bucket.group) : null].filter(Boolean).join(" · ")}
+            <span>{bucket.round.startsWith("#") ? `${tx("Round")} ${num(Number(bucket.round.slice(1)))}` : (tx(bucket.round) || tx("Matches"))}</span>
+            {bucket.group && <span className="ms-2 rounded-full bg-primary/10 px-2 py-0.5 text-[0.7rem] font-bold text-primary">{tx(bucket.group)}</span>}
           </div>
           <div className="divide-y divide-border">
             {bucket.matches.map((m) => <MatchRow key={m.id} m={m} fixtures={data} />)}

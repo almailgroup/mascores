@@ -52,11 +52,11 @@ function CoachDetail({ coach }: { coach: Coach & { team: { id: string; name: str
   });
 
   const matches = useQuery({
-    enabled: !!teamId,
-    queryKey: ["coach-matches", teamId],
+    queryKey: ["coach-matches", coach.id],
+    // Only matches this coach actually led (stamped on each fixture), never the club's older history.
     queryFn: async () => (await supabase.from("matches").select(SELECT_MATCH)
-      .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
-      .order("kickoff_at", { ascending: false }).limit(30)).data as unknown as MatchWithTeams[] ?? [],
+      .or(`home_coach_id.eq.${coach.id},away_coach_id.eq.${coach.id}`)
+      .order("kickoff_at", { ascending: false, nullsFirst: false }).limit(30)).data as unknown as MatchWithTeams[] ?? [],
   });
 
   // Formation is read from the lineups actually set for his team — never typed in by hand.
