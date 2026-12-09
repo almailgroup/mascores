@@ -409,55 +409,82 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
-/** News story card: cover photo on top, headline and summary below. */
+/** News story card: full-bleed cover photo fading into an editorial headline block. */
 export async function drawNewsCard(input: { title: string; summary?: string | null; date?: string | null; cover?: string | null; rtl?: boolean }): Promise<Blob | null> {
   const W = 1080, H = 1350;
-  const made = surface(W, H, "#1d4ed8");
-  if (!made) return null;
-  const { canvas, ctx } = made;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const rtl = !!input.rtl;
+  ctx.fillStyle = "#070b18";
+  ctx.fillRect(0, 0, W, H);
   const img = await loadImage(input.cover);
-  const coverH = 640;
+  const coverH = img ? 800 : 0;
   if (img) {
-    // Keep the full original photo visible, inside a rounded card with a soft edge.
-    const s = Math.min((W - 100) / img.width, coverH / img.height);
+    // Cover-crop so the photo fills the whole top edge to edge.
+    const s = Math.max(W / img.width, coverH / img.height);
     const dw = img.width * s, dh = img.height * s;
-    const dx = W / 2 - dw / 2, dy = 50 + coverH / 2 - dh / 2;
-    ctx.save();
-    ctx.beginPath();
-    roundRect(ctx, dx, dy, dw, dh, 36);
-    ctx.clip();
-    ctx.drawImage(img, dx, dy, dw, dh);
-    ctx.restore();
-    ctx.save();
-    ctx.beginPath();
-    roundRect(ctx, dx, dy, dw, dh, 36);
-    ctx.strokeStyle = "rgba(255,255,255,0.22)";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.restore();
+    ctx.drawImage(img, (W - dw) / 2, (coverH - dh) / 2.4, dw, dh);
+    const fade = ctx.createLinearGradient(0, coverH * 0.35, 0, coverH + 4);
+    fade.addColorStop(0, "rgba(7,11,24,0)");
+    fade.addColorStop(0.7, "rgba(7,11,24,0.82)");
+    fade.addColorStop(1, "#070b18");
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, W, coverH + 4);
+    const top = ctx.createLinearGradient(0, 0, 0, 200);
+    top.addColorStop(0, "rgba(7,11,24,0.55)");
+    top.addColorStop(1, "rgba(7,11,24,0)");
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, W, 200);
+  } else {
+    const glow = ctx.createRadialGradient(W * 0.8, 120, 40, W * 0.8, 120, 900);
+    glow.addColorStop(0, "rgba(37,99,235,0.55)");
+    glow.addColorStop(1, "rgba(7,11,24,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
   }
-  let y = img ? coverH + 140 : 220;
-  ctx.direction = input.rtl ? "rtl" : "ltr";
-  ctx.textAlign = input.rtl ? "right" : "left";
-  const x = input.rtl ? W - 70 : 70;
-  ctx.font = `800 26px ${FONT}`;
-  ctx.fillStyle = "#facc15";
-  ctx.fillText(input.rtl ? "أخبار" : "NEWS", x, y - 50);
-  ctx.font = `800 58px ${FONT}`;
+  // Brand mark in the top corner.
+  const mark = await loadImage(logoMark.url);
+  if (mark) crest(ctx, mark, "", rtl ? 110 : W - 110, 100, 96);
+  const pad = 72;
+  const x = rtl ? W - pad : pad;
+  ctx.direction = rtl ? "rtl" : "ltr";
+  // Blue NEWS pill.
+  const label = rtl ? "أخبار" : "NEWS";
+  ctx.font = `800 28px ${FONT}`;
+  const lw = ctx.measureText(label).width + 52;
+  let y = img ? coverH - 170 : 300;
+  const px = rtl ? W - pad - lw : pad;
+  ctx.fillStyle = "#2563eb";
+  roundRect(ctx, px, y - 44, lw, 60, 30);
+  ctx.fill();
   ctx.fillStyle = "#ffffff";
-  for (const line of wrapLines(ctx, input.title, W - 140, 4)) { ctx.fillText(line, x, y); y += 72; }
+  ctx.textAlign = "center";
+  ctx.fillText(label, px + lw / 2, y - 3);
+  ctx.textAlign = rtl ? "right" : "left";
+  y += 100;
+  ctx.font = `800 64px ${FONT}`;
+  ctx.fillStyle = "#ffffff";
+  for (const line of wrapLines(ctx, input.title, W - pad * 2, 3)) { ctx.fillText(line, x, y); y += 78; }
+  // Accent rule under the headline.
+  y += 6;
+  ctx.fillStyle = "#3b82f6";
+  ctx.fillRect(rtl ? W - pad - 120 : pad, y - 20, 120, 8);
   if (input.summary) {
-    y += 16;
-    ctx.font = `500 32px ${FONT}`;
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
-    for (const line of wrapLines(ctx, input.summary, W - 140, 4)) { ctx.fillText(line, x, y); y += 46; }
+    y += 40;
+    ctx.font = `500 34px ${FONT}`;
+    ctx.fillStyle = "rgba(226,232,255,0.75)";
+    const room = Math.max(1, Math.min(4, Math.floor((H - 120 - y) / 50) + 1));
+    for (const line of wrapLines(ctx, input.summary, W - pad * 2, room)) { ctx.fillText(line, x, y); y += 50; }
   }
   if (input.date) {
-    ctx.font = `600 26px ${FONT}`;
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
-    ctx.fillText(input.date, x, H - 110);
+    ctx.font = `600 28px ${FONT}`;
+    ctx.fillStyle = "#93c5fd";
+    ctx.fillText(input.date, x, H - 60);
   }
   ctx.direction = "ltr";
+  ctx.textAlign = "left";
   return toBlob(canvas);
 }
 
