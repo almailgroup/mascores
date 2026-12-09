@@ -28,7 +28,7 @@ export const Route = createFileRoute("/about")({
           mainEntity: {
             "@type": "Person",
             name: "Mansour Abdulaziz Almail",
-            alternateName: "منصور عبدالعزيز المعيل",
+            alternateName: "منصور عبدالعزيز الميل",
             jobTitle: "Founder of MaScores",
             nationality: "Kuwait",
             url: "https://mascores.live/about",
@@ -57,7 +57,7 @@ function AboutPage() {
         <div className="rounded-3xl border border-border bg-card p-8 sm:p-10">
           <BrandLogo className="h-12" />
           <p className="mt-6 text-[0.7rem] font-black uppercase tracking-widest text-primary">{t("Founder", "المؤسس")}</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">{t("Mansour Abdulaziz Almail", "منصور عبدالعزيز المعيل")}</h1>
+          <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">{t("Mansour Abdulaziz Almail", "منصور عبدالعزيز الميل")}</h1>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
             {t(
               "I am a young Kuwaiti who made MaScores to help meet the needs of Kuwaiti people — a fast, clear home for our football, from the Zain Premier League to youth teams and the national team. My goal is simple: give every fan, club and journalist in Kuwait accurate information in Arabic and English, all in one app.",

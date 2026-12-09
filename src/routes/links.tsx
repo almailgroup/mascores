@@ -70,7 +70,7 @@ const COPY = {
       { key: "x", title: "إكس", desc: HANDLE, href: "https://x.com/mascoreslive" },
       { key: "mail", title: "تواصل", desc: "info@mascores.live", href: "mailto:info@mascores.live" },
     ],
-    by: "من صنع منصور المعيل",
+    by: "من صنع منصور الميل",
     toggle: "English",
   },
 } as const;
