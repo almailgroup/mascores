@@ -26,9 +26,6 @@ export function MatchHighlightCard({ href, home, away, score, leagueLogo }: { hr
             ? <img src={side.photo} alt={side.name ?? ""} draggable={false} className="h-full w-full object-cover object-top" />
             : <div className="grid h-full w-full place-items-center"><TeamCrest name={side.name} logo={side.logo} className="h-14 w-14" /></div>}
         </div>
-        <span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-[var(--sports-header-foreground)] p-1 shadow-lg">
-          <TeamCrest name={side.name} logo={side.logo} className="h-7 w-7" />
-        </span>
       </div>
       <span className="mt-2 max-w-[7.5rem] truncate text-center text-xs font-bold text-[var(--sports-header-foreground)]">{tx(side.name)}</span>
     </div>
@@ -61,15 +58,15 @@ export function MatchHighlightCard({ href, home, away, score, leagueLogo }: { hr
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="z-[160] h-[100dvh] w-screen max-w-none gap-0 overflow-hidden rounded-none border-0 bg-[var(--sports-header-surface)] p-0 text-[var(--sports-header-foreground)] sm:h-auto sm:max-h-[92dvh] sm:w-[min(94vw,72rem)] sm:max-w-6xl sm:rounded-3xl sm:border sm:border-border [&>button]:z-10 [&>button]:grid [&>button]:h-10 [&>button]:w-10 [&>button]:place-items-center [&>button]:rounded-full [&>button]:bg-[var(--sports-header-foreground)] [&>button]:text-[var(--sports-header-surface)] [&>button]:shadow-lg [&>button]:opacity-100 [&>button]:top-[calc(var(--sa-top)+0.6rem)] sm:[&>button]:top-3 pt-[var(--sa-top)] sm:pt-0">
+        <DialogContent className="z-[160] flex flex-col h-[100dvh] w-screen max-w-none gap-0 overflow-hidden rounded-none border-0 bg-[var(--sports-header-surface)] p-0 text-[var(--sports-header-foreground)] sm:h-auto sm:max-h-[92dvh] sm:w-[min(94vw,72rem)] sm:max-w-6xl sm:rounded-3xl sm:border sm:border-border [&>button]:z-10 [&>button]:grid [&>button]:h-10 [&>button]:w-10 [&>button]:place-items-center [&>button]:rounded-full [&>button]:bg-[var(--sports-header-foreground)] [&>button]:text-[var(--sports-header-surface)] [&>button]:shadow-lg [&>button]:opacity-100 [&>button]:top-[calc(var(--sa-top)+0.6rem)] sm:[&>button]:top-3 pt-[var(--sa-top)] sm:pt-0">
           <DialogHeader className="flex-row items-center justify-between gap-4 border-b border-[var(--sports-header-chip)] px-4 py-3 pe-16 text-start sm:px-5 sm:pe-16">
             <div><DialogTitle className="text-base font-black">{tx("Highlights")}</DialogTitle><DialogDescription className="mt-0.5 text-xs text-[var(--sports-header-foreground)]/65">{tx(home.name)} {h}{a !== "" ? ` – ${a}` : ""} {tx(away.name)}</DialogDescription></div>
           </DialogHeader>
           <div className="flex min-h-0 flex-1 items-center justify-center bg-[var(--sports-header-surface)]">
             {source?.kind === "video" ? (
-              <video src={source.url} controls autoPlay playsInline className="max-h-[calc(100dvh-5rem)] w-full sm:aspect-video sm:max-h-[calc(92dvh-5rem)]" />
+              <video src={source.url} controls autoPlay playsInline className="aspect-video max-h-[calc(100dvh-8rem)] w-full bg-black object-contain sm:max-h-[calc(92dvh-5rem)]" />
             ) : source ? (
-              <iframe key={source.url} src={source.url} title={tx("Match highlights") ?? "Match highlights"} className="h-[calc(100dvh-5rem)] w-full border-0 sm:aspect-video sm:h-auto sm:max-h-[calc(92dvh-5rem)]" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+              <iframe key={source.url} src={source.url} title={tx("Match highlights") ?? "Match highlights"} className="aspect-video h-auto max-h-[calc(100dvh-8rem)] w-full border-0 bg-black sm:max-h-[calc(92dvh-5rem)]" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
             ) : <p className="p-8 text-center text-sm text-[var(--sports-header-foreground)]/70">{tx("This highlight video is unavailable.")}</p>}
           </div>
         </DialogContent>

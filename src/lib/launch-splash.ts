@@ -43,8 +43,11 @@ export function shouldShowBottomNav(state: {
  * True immediately on the website. Inside the native app, stays false on cold
  * launch until the native splash intro window has elapsed once per session.
  */
+let launchReadyOnce = false;
+
 export function useLaunchSplashReady(mounted: boolean, nativeApp: boolean): boolean {
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => launchReadyOnce);
+  useEffect(() => { if (ready) launchReadyOnce = true; }, [ready]);
 
   useEffect(() => {
     if (!mounted) return;

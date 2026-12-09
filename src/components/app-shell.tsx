@@ -115,6 +115,8 @@ function scrollToNavTop(item: NavItem, currentPath: string, event: { preventDefa
   }
 }
 
+let shellEnv: { native: boolean; ios: boolean } | null = null;
+
 export function AppShell({ children, bare = false, fullScreen = false, suppressNativeTabBar = false }: { children: ReactNode; bare?: boolean; fullScreen?: boolean; suppressNativeTabBar?: boolean }) {
   const { user, loading } = useAuth();
   const { t, lang } = useI18n();
@@ -123,12 +125,13 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
   const hideHeader = bare || location.pathname !== "/";
   useEffect(() => { void user; }, [user]);
   useEffect(() => { initTimeFormat(); }, []);
-  const [nativeApp, setNativeApp] = useState(false);
-  const [iosApp, setIosApp] = useState(false);
-  useEffect(() => { setNativeApp(isNativeApp()); setIosApp(shouldUseIOSGlass(isNativeApp(), Capacitor.getPlatform(), navigator.userAgent)); }, []);
+  // Cached after the first mount so page changes never re-hide the bottom bar for a frame.
+  const [nativeApp, setNativeApp] = useState(() => shellEnv?.native ?? false);
+  const [iosApp, setIosApp] = useState(() => shellEnv?.ios ?? false);
+  useEffect(() => { const native = isNativeApp(); shellEnv = { native, ios: shouldUseIOSGlass(native, Capacitor.getPlatform(), navigator.userAgent) }; setNativeApp(shellEnv.native); setIosApp(shellEnv.ios); }, []);
   const translationReady = useTranslationReady();
   const { hydrated: langHydrated, switching: languageSwitching } = useI18n();
-  const [mounted, setMounted] = useState(false);
+  const [mounted, setMounted] = useState(() => shellEnv !== null);
   useEffect(() => setMounted(true), []);
   const launchSplashReady = useLaunchSplashReady(mounted, nativeApp);
   const firstRunActive = useFirstRunActive();

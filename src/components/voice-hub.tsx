@@ -1,3 +1,4 @@
+import { SocialProfileView } from "@/components/social-profile-view";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -156,11 +157,8 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
 
   const hideVoiceNav = shouldHideVoiceHubNav({ creating, section, inConversation });
 
-  // One profile: the Voice profile tab opens the same editable public profile as Settings.
+  // One profile: the Voice profile tab embeds the same editable profile as /u/$username, keeping Voice navigation.
   const myUsername = profile.data?.username;
-  useEffect(() => {
-    if (section === "profile" && user && myUsername) void navigate({ to: "/u/$username", params: { username: myUsername }, replace: true });
-  }, [section, user, myUsername, navigate]);
   return <AppShell suppressNativeTabBar>
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-background" />
     <div className={`relative mx-auto max-w-3xl ${hideVoiceNav ? "pb-2" : "pb-24"}`} dir={lang === "ar" ? "rtl" : "ltr"}>
@@ -180,7 +178,8 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
       {codeError && <p role="alert" className="mt-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{codeError}</p>}
       {section === "search" && <section className="pt-6"><h2 className="mb-4 text-xl font-bold">{label("Search", "بحث")}</h2><VoicePeople alwaysOpen /></section>}
       {section === "messages" && <>{!inConversation && <h2 className="mt-6 text-xl font-bold">{label("Messages", "الرسائل")}</h2>}<VoiceMessages initialPeer={messageTo} onConversationChange={setInConversation} /></>}
-      {section === "profile" && <section className="pt-6">
+      {section === "profile" && user && myUsername && <section className="pt-6"><SocialProfileView username={myUsername} embedded /></section>}
+      {section === "profile" && !(user && myUsername) && <section className="pt-6">
         {user ? <>
           <div className="overflow-hidden rounded-3xl border border-border/80 bg-card p-5 shadow-xs">
             <div className="flex items-center gap-4"><span className="relative grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-primary/25 bg-muted"><UserRound className="h-9 w-9 text-muted-foreground" />{profile.data?.avatar_url && <img src={profile.data.avatar_url} alt="" onError={(event) => { event.currentTarget.hidden = true; }} className="absolute inset-0 h-full w-full object-cover" />}</span><div className="min-w-0"><div className="flex items-center gap-1.5"><h2 className="min-w-0 break-words text-lg font-extrabold tracking-tight">{profile.data?.username ?? label("My profile", "ملفي")}</h2><VoiceBadge badge={mySocial.data?.badge} /></div><p className="mt-1 break-words text-sm text-muted-foreground">{profile.data?.display_name}</p></div></div>
