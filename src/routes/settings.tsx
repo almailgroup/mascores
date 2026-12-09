@@ -13,7 +13,7 @@ import { isOwnerEmail } from "@/lib/owner.functions";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { clearPushToken } from "@/lib/native-push";
 import { useServerFn } from "@tanstack/react-start";
-import { Save, LogOut, Loader2, LogIn, Camera, Trash2, BellRing, ChevronDown, ChevronRight, User, ShieldCheck, LifeBuoy, Ticket as TicketIcon, Settings as SettingsIcon } from "lucide-react";
+import { Save, LogOut, Loader2, LogIn, Camera, Trash2, BellRing, ChevronDown, ChevronRight, User, ShieldCheck, LifeBuoy, Info, Ticket as TicketIcon, Settings as SettingsIcon } from "lucide-react";
 import { ImageCropper } from "@/components/image-cropper";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import type { AlertSoundMap } from "@/lib/alert-sounds";
@@ -203,7 +203,7 @@ function SettingsPage() {
                 </button>
                 {username && (
                   <Link to="/u/$username" params={{ username }} className="inline-block text-xs font-semibold text-primary">
-                    {lang === "ar" ? "عرض ملفي الشخصي" : "View my profile"}
+                    {lang === "ar" ? "عرض وتعديل ملفي" : "View and edit my profile"}
                   </Link>
                 )}
               </div>
@@ -327,6 +327,10 @@ function SettingsPage() {
           <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> {lang === "ar" ? "سياسة الخصوصية" : "Privacy policy"}</span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
         </Link>
+        <Link to="/about" className="flex items-center justify-between gap-3 rounded-3xl border border-border bg-card p-5 text-sm font-semibold hover:bg-accent">
+          <span className="flex items-center gap-2"><Info className="h-4 w-4 text-primary" /> {lang === "ar" ? "عن ماسكورز" : "About"}</span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+        </Link>
         <Link to="/support" className="flex items-center justify-between gap-3 rounded-3xl border border-border bg-card p-5 text-sm font-semibold hover:bg-accent">
           <span className="flex items-center gap-2"><LifeBuoy className="h-4 w-4 text-primary" /> {lang === "ar" ? "الدعم" : "Support"}</span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
@@ -370,7 +374,8 @@ function FeedbackBox() {
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
   const [history, setHistory] = useState<{ id: string; message: string; admin_reply: string | null; created_at: string }[]>([]);
-  const owner = "mansouralmailscores@gmail.com";
+  const owner = "info@mascores.live";
+  const [showEmail, setShowEmail] = useState(false);
   const loadHistory = async () => {
     if (!user) return;
     const { data } = await supabase.from("app_feedback").select("id,message,admin_reply,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
@@ -400,8 +405,8 @@ function FeedbackBox() {
         >
           {sent ? "Thank you!" : "Send feedback"}
         </button>
-        <a href={`mailto:${owner}?subject=${encodeURIComponent("Mansour Almail Scores feedback")}&body=${encodeURIComponent(message)}`}
-          className="text-[0.7rem] font-semibold text-primary">Email instead</a>
+        <button type="button" onClick={() => setShowEmail((v) => !v)} className="text-[0.7rem] font-semibold text-primary">Email instead</button>
+        {showEmail && <a href={`mailto:${owner}`} className="text-xs font-bold text-primary underline">{owner}</a>}
       </div>
       {history.length > 0 && <div className="mt-5 space-y-2 border-t border-border pt-4">
         <h3 className="text-xs font-bold">Your feedback and replies</h3>

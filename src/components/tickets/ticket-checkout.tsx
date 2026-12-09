@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Minus, Plus, RefreshCw, ShieldCheck, X, Phone, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { buyResaleTicket, claimTicket, listResaleTickets } from "@/lib/tickets.functions";
+import { claimTicket, listResaleTickets } from "@/lib/tickets.functions";
 import { useDates, useNum, useTx } from "@/lib/auto-translate";
 import { TicketOverlay } from "@/components/ticket-overlay";
 import { TeamCrest } from "@/components/team-crest";
@@ -17,12 +17,8 @@ export function ResaleMarket() {
   const tx = useTx();
   const num = useNum();
   const dates = useDates();
-  const { user } = useAuth();
-  const qc = useQueryClient();
   const load = useServerFn(listResaleTickets);
-  const buy = useServerFn(buyResaleTicket);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const error: string | null = null;
   const list = useQuery({ queryKey: ["resale-tickets"], queryFn: () => load({}) });
 
   if (list.isLoading) {
@@ -102,22 +98,21 @@ export function ResaleMarket() {
                   {!item.seller_phone && !item.seller_email && <span className="text-muted-foreground">{tx("No contact given")}</span>}
                 </div>
               </div>
-              <button
-                type="button"
-                disabled={!user || busy === item.id}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-bold text-primary-foreground transition hover:brightness-110 disabled:opacity-50"
-                onClick={async () => {
-                  setBusy(item.id); setError(null);
-                  try {
-                    await buy({ data: { ticketId: item.id } });
-                    await Promise.all([list.refetch(), qc.invalidateQueries({ queryKey: ["my-tickets"] })]);
-                  } catch (err) { setError(err instanceof Error ? err.message : "Could not buy this ticket."); }
-                  finally { setBusy(null); }
-                }}
-              >
-                {busy === item.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {user ? tx("Buy ticket") : tx("Sign in to buy")}
-              </button>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {item.seller_phone && (
+                  <a href={`https://wa.me/${item.seller_phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-bold text-primary-foreground transition active:scale-95">
+                    <Phone className="h-3.5 w-3.5" /> {tx("Contact seller")}
+                  </a>
+                )}
+                {item.seller_email && (
+                  <a href={`mailto:${item.seller_email}`}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/40 px-4 text-xs font-bold text-primary transition active:scale-95">
+                    <Mail className="h-3.5 w-3.5" /> {tx("Email seller")}
+                  </a>
+                )}
+              </div>
+              <p className="w-full text-[0.68rem] text-muted-foreground">{tx("Agree the price and payment directly with the seller. The ticket moves to you only after the seller transfers it.")}</p>
             </div>
           </div>
         );

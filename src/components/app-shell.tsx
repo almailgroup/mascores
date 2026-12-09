@@ -156,7 +156,7 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
       const item = PRIMARY_NAV[index];
       if (!item) return;
       if (reselect) window.scrollTo({ top: 0, behavior: "smooth" });
-      else { window.scrollTo(0, 0); void router.navigate({ to: item.to }); }
+      else { void router.navigate({ to: item.to }).then(() => requestAnimationFrame(() => window.scrollTo(0, 0))); }
     },
   });
   useReminderAlerts();

@@ -37,7 +37,7 @@ export function MatchHighlightCard({ href, home, away, score, leagueLogo }: { hr
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} dir="ltr" aria-label={tx("Watch highlights") ?? "Watch highlights"}
-        className="group relative block w-full overflow-hidden rounded-3xl bg-[var(--sports-header-surface)] px-4 pb-5 pt-4 text-start shadow-xl ring-1 ring-border">
+        className="group relative block w-full overflow-hidden rounded-3xl transition-transform duration-150 ease-out active:scale-[0.97] active:brightness-95 bg-[var(--sports-header-surface)] px-4 pb-5 pt-4 text-start shadow-xl ring-1 ring-border">
         <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 15% 60%, color-mix(in oklab, ${homeColor} 58%, transparent), transparent 55%), radial-gradient(circle at 85% 60%, color-mix(in oklab, ${awayColor} 58%, transparent), transparent 55%)` }} />
         <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background:repeating-linear-gradient(90deg,var(--sports-header-foreground)_0_1px,transparent_1px_28px)]" />
         <div className="relative flex items-center justify-between">
@@ -52,7 +52,7 @@ export function MatchHighlightCard({ href, home, away, score, leagueLogo }: { hr
             <div className="flex items-center gap-1.5 text-4xl font-black tabular-nums leading-none text-[var(--sports-header-foreground)]">
               <span>{h}</span>{a !== "" && <><span className="text-2xl opacity-50">-</span><span>{a}</span></>}
             </div>
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--sports-header-foreground)] text-[var(--sports-header-surface)] shadow-xl transition group-hover:scale-110">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--sports-header-foreground)] text-[var(--sports-header-surface)] shadow-xl transition group-hover:scale-110 group-active:scale-90 motion-safe:animate-[pulse_2.4s_ease-in-out_infinite]">
               <Play className="ms-0.5 h-5 w-5 fill-current" />
             </span>
           </div>
@@ -61,7 +61,7 @@ export function MatchHighlightCard({ href, home, away, score, leagueLogo }: { hr
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="z-[160] h-[100dvh] w-screen max-w-none gap-0 overflow-hidden rounded-none border-0 bg-[var(--sports-header-surface)] p-0 text-[var(--sports-header-foreground)] sm:h-auto sm:max-h-[92dvh] sm:w-[min(94vw,72rem)] sm:max-w-6xl sm:rounded-3xl sm:border sm:border-border [&>button]:z-10 [&>button]:grid [&>button]:h-10 [&>button]:w-10 [&>button]:place-items-center [&>button]:rounded-full [&>button]:bg-[var(--sports-header-chip)] [&>button]:opacity-100">
+        <DialogContent className="z-[160] h-[100dvh] w-screen max-w-none gap-0 overflow-hidden rounded-none border-0 bg-[var(--sports-header-surface)] p-0 text-[var(--sports-header-foreground)] sm:h-auto sm:max-h-[92dvh] sm:w-[min(94vw,72rem)] sm:max-w-6xl sm:rounded-3xl sm:border sm:border-border [&>button]:z-10 [&>button]:grid [&>button]:h-10 [&>button]:w-10 [&>button]:place-items-center [&>button]:rounded-full [&>button]:bg-[var(--sports-header-foreground)] [&>button]:text-[var(--sports-header-surface)] [&>button]:shadow-lg [&>button]:opacity-100 [&>button]:top-[calc(var(--sa-top)+0.6rem)] sm:[&>button]:top-3 pt-[var(--sa-top)] sm:pt-0">
           <DialogHeader className="flex-row items-center justify-between gap-4 border-b border-[var(--sports-header-chip)] px-4 py-3 pe-16 text-start sm:px-5 sm:pe-16">
             <div><DialogTitle className="text-base font-black">{tx("Highlights")}</DialogTitle><DialogDescription className="mt-0.5 text-xs text-[var(--sports-header-foreground)]/65">{tx(home.name)} {h}{a !== "" ? ` – ${a}` : ""} {tx(away.name)}</DialogDescription></div>
           </DialogHeader>

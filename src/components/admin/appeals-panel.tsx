@@ -12,6 +12,40 @@ type Feedback = { id: string; user_id: string | null; email: string | null; mess
  * Appeals and account health: what restricted people wrote back, the state of
  * every restricted account, and everything else sent through the feedback box.
  */
+/** Separate inbox for ordinary feedback; replies are also delivered as an in-app message. */
+export function FeedbackPanel() {
+  const feedback = useQuery({
+    queryKey: ["admin-feedback"],
+    refetchInterval: 60000,
+    queryFn: async () =>
+      ((await supabase.from("app_feedback").select("id,user_id,email,message,created_at,admin_reply,replied_at")
+        .order("created_at", { ascending: false }).limit(200)).data ?? []) as Feedback[],
+  });
+  const items = (feedback.data ?? []).filter((f) => !f.message.startsWith("APPEAL:"));
+  return (
+    <div>
+      <h2 className="flex items-center gap-2 text-lg font-bold"><Inbox className="h-4 w-4" /> Feedback inbox</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Messages people send from Settings. Your reply goes to their Messages in the app.</p>
+      {feedback.isLoading && <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
+      {!feedback.isLoading && items.length === 0 && <p className="mt-3 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">No feedback yet.</p>}
+      <div className="mt-3 space-y-2">
+        {items.map((f) => (
+          <div key={f.id} className="rounded-2xl border border-border bg-card p-3">
+            <div className="flex flex-wrap items-center gap-2 text-[0.7rem] text-muted-foreground">
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span className="font-semibold text-foreground">{f.email ?? "Someone"}</span>
+              {f.replied_at && <span className="rounded-full bg-primary/10 px-2 py-0.5 font-bold text-primary">Replied</span>}
+              <span className="ms-auto">{new Date(f.created_at).toLocaleString()}</span>
+            </div>
+            <p className="mt-2 whitespace-pre-wrap text-sm">{f.message}</p>
+            <FeedbackReply feedback={f} onSaved={() => feedback.refetch()} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function AppealsPanel() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
@@ -110,30 +144,6 @@ export function AppealsPanel() {
         </div>
       </div>
 
-      <div>
-        <h3 className="flex items-center gap-2 text-base font-bold"><Inbox className="h-4 w-4" /> Other feedback</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Everything else people sent from Settings.</p>
-        {!feedback.isLoading && other.length === 0 && (
-          <p className="mt-3 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">No feedback yet.</p>
-        )}
-        <div className="mt-3 space-y-2">
-          {other.map((f) => {
-            const u = f.user_id ? byId.get(f.user_id) : undefined;
-            return (
-              <div key={f.id} className="rounded-2xl border border-border bg-card p-3">
-                <div className="flex flex-wrap items-center gap-2 text-[0.7rem] text-muted-foreground">
-                  <MessageSquare className="h-3.5 w-3.5" />
-                  <span className="font-semibold text-foreground">{u?.displayName ?? f.email ?? u?.email ?? "Someone"}</span>
-                  {(u?.email ?? f.email) && <span>{u?.email ?? f.email}</span>}
-                  <span className="ms-auto">{when(f.created_at)}</span>
-                </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm">{f.message}</p>
-                <FeedbackReply feedback={f} onSaved={() => feedback.refetch()} />
-              </div>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 }
@@ -141,9 +151,21 @@ export function AppealsPanel() {
 function FeedbackReply({ feedback, onSaved }: { feedback: Feedback; onSaved: () => void }) {
   const [reply, setReply] = useState(feedback.admin_reply ?? "");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   return <div className="mt-3 border-t border-border pt-3">
     <label className="mb-1 block text-[0.7rem] font-bold text-primary">Reply to user</label>
     <textarea className={inputCls} rows={2} value={reply} placeholder="Write a clear reply…" onChange={(event) => setReply(event.target.value)} />
-    <button className={`${btnGhost} mt-2`} disabled={saving || !reply.trim()} onClick={async () => { setSaving(true); await supabase.from("app_feedback").update({ admin_reply: reply.trim(), replied_at: new Date().toISOString() }).eq("id", feedback.id); setSaving(false); onSaved(); }}>{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageSquare className="h-3.5 w-3.5" />} Send reply</button>
+    <button className={`${btnGhost} mt-2`} disabled={saving || !reply.trim()} onClick={async () => {
+      setSaving(true); setError("");
+      const text = reply.trim();
+      await supabase.from("app_feedback").update({ admin_reply: text, replied_at: new Date().toISOString() }).eq("id", feedback.id);
+      const { data: me } = await supabase.auth.getUser();
+      if (feedback.user_id && me.user && me.user.id !== feedback.user_id) {
+        const { error: dmError } = await supabase.from("voice_direct_messages").insert({ sender_id: me.user.id, recipient_id: feedback.user_id, body: text } as never);
+        if (dmError) setError("Saved, but the in-app message could not be delivered.");
+      } else if (!feedback.user_id) setError("Saved. This person was signed out, so reply by email.");
+      setSaving(false); onSaved();
+    }}>{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageSquare className="h-3.5 w-3.5" />} Send reply</button>
+    {error && <p className="mt-1 text-[0.7rem] text-destructive">{error}</p>}
   </div>;
 }

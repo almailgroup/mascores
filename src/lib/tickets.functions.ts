@@ -226,6 +226,8 @@ export const buyResaleTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { ticketId: string }) => input)
   .handler(async ({ data, context }) => {
+    // Resale is arranged with the seller directly; tickets are never taken without payment.
+    if (data.ticketId) throw new Error("Contact the seller to buy this ticket.");
     const { data: restricted } = await context.supabase.rpc("is_suspended", { _uid: context.userId });
     if (restricted === true) throw new Error("Your account is restricted right now.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

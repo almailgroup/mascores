@@ -156,6 +156,11 @@ export function VoiceHub({ section = "live", code, match, messageTo, recording }
 
   const hideVoiceNav = shouldHideVoiceHubNav({ creating, section, inConversation });
 
+  // One profile: the Voice profile tab opens the same editable public profile as Settings.
+  const myUsername = profile.data?.username;
+  useEffect(() => {
+    if (section === "profile" && user && myUsername) void navigate({ to: "/u/$username", params: { username: myUsername }, replace: true });
+  }, [section, user, myUsername, navigate]);
   return <AppShell suppressNativeTabBar>
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-background" />
     <div className={`relative mx-auto max-w-3xl ${hideVoiceNav ? "pb-2" : "pb-24"}`} dir={lang === "ar" ? "rtl" : "ltr"}>
