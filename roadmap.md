@@ -1,6 +1,8 @@
 # Roadmap
-- [x] Fix iOS Liquid Glass tab bar selected blue still appearing light (`IMG_6756.jpeg`) — strengthened native `SceneDelegate.swift` selected icon/text tinting (requires a new iOS app build to appear on iPhone)
-- [x] Remove bottom bar from the Voice studio New Room screen (`IMG_6757.jpeg`) — verified in tests and mobile browser
-- [x] Add a mandatory bilingual username popup for new accounts and existing generated usernames
-- [x] Enforce valid, case-insensitively unique usernames in the database and Settings
-- [x] Test new/existing-user gating, duplicate rejection, and English/Arabic mobile layouts
+- [ ] Zain Premier League 1997/1998 season: import results (missing entirely)
+- [ ] ZPL 1998/1999 & 1999/2000: find real dates for undated matches
+- [ ] ZPL past seasons: full details (lineups, events) where sources exist
+- [ ] ACL2 details; Kuwait U17 and Zain First Division results only
+- [ ] Replace estimated dates with confirmed ones
+- [ ] Kuwaiti football news posts with photos (no author)
+- [ ] Verify iPhone tickets→home glitch fix on device
