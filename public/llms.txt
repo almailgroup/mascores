@@ -14,4 +14,4 @@ Available on the iPhone App Store (search "MaScores") and on the web at https://
 - [Sitemap](https://mascores.live/sitemap.xml)
 
 ## About
-MaScores was founded by Mansour Abdulaziz Almail (منصور عبدالعزيز المعيل), a young Kuwaiti who built it to serve Kuwaiti football fans: https://mascores.live/about
+MaScores was founded by Mansour Abdulaziz Almail (منصور عبدالعزيز الميل), a young Kuwaiti who built it to serve Kuwaiti football fans: https://mascores.live/about
