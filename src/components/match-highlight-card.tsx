@@ -26,6 +26,9 @@ export function MatchHighlightCard({ href, home, away, score, leagueLogo }: { hr
             ? <img src={side.photo} alt={side.name ?? ""} draggable={false} className="h-full w-full object-cover object-top" />
             : <div className="grid h-full w-full place-items-center"><TeamCrest name={side.name} logo={side.logo} className="h-14 w-14" /></div>}
         </div>
+        {side.photo && <span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-[var(--sports-header-foreground)] p-1 shadow-lg">
+          <TeamCrest name={side.name} logo={side.logo} className="h-7 w-7" />
+        </span>}
       </div>
       <span className="mt-2 max-w-[7.5rem] truncate text-center text-xs font-bold text-[var(--sports-header-foreground)]">{tx(side.name)}</span>
     </div>

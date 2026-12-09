@@ -8,3 +8,8 @@
 - [ ] ZPL 1998/1999 & 1999/2000 undated matches (no source with dates found)
 - [ ] First Division: Police Union fixtures from Round 6 missing from Sportscorner — confirm with owner
 - [ ] Verify iPhone tickets→home glitch fix on device
+- [x] ZPL Round 9–10 ratings (estimates) and Round 10 highlights/full matches
+- [ ] ZPL Round 9: highlights for Tadamon–Arabi and Kuwait–Salmiya (not found on known channels)
+- [ ] Player of the Round awards from Kuwait FA Instagram (Instagram not readable from sandbox)
+- [ ] More Kuwaiti news from multiple sources (rehost photos on MaScores CDN)
+- [ ] 1997/1998 ZPL matches (no source found yet)
