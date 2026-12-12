@@ -2,7 +2,20 @@ export type CompetitionTitleHistoryEntry = {
   team_id: string | null;
 };
 
-/** Calculate all-time totals only for teams already linked to the competition. */
+/** Include saved totals, every recorded winner and any team chosen manually. */
+export function collectCompetitionTitleTeamIds(
+  history: CompetitionTitleHistoryEntry[],
+  totals: { team_id: string }[],
+  pickedTeamIds: string[] = [],
+): string[] {
+  return [...new Set([
+    ...totals.map((row) => row.team_id),
+    ...history.flatMap((row) => row.team_id ? [row.team_id] : []),
+    ...pickedTeamIds,
+  ])];
+}
+
+/** Calculate all-time totals for the supplied teams. */
 export function calculateCompetitionTitles(
   history: CompetitionTitleHistoryEntry[],
   teamIds: string[],
