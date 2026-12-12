@@ -2,6 +2,31 @@ export type CompetitionTitleHistoryEntry = {
   team_id: string | null;
 };
 
+export type CompetitionTitleTeam = {
+  id: string;
+  name: string;
+  logo_url: string | null;
+};
+
+export type CompetitionTitleTotal<T extends CompetitionTitleTeam = CompetitionTitleTeam> = {
+  team_id: string;
+  titles: number;
+  team: T | null;
+};
+
+/** Resolve the leading club even when it is not linked to the selected season. */
+export function mostCompetitionTitle<T extends CompetitionTitleTeam>(
+  titles: CompetitionTitleTotal<T>[],
+  seasonTeams: T[],
+): { team: T | null; titles: number } | null {
+  const best = titles.find((row) => row.titles > 0);
+  if (!best) return null;
+  return {
+    team: best.team ?? seasonTeams.find((team) => team.id === best.team_id) ?? null,
+    titles: best.titles,
+  };
+}
+
 /** Include saved totals, every recorded winner and any team chosen manually. */
 export function collectCompetitionTitleTeamIds(
   history: CompetitionTitleHistoryEntry[],

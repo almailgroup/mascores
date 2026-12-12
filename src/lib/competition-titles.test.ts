@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateCompetitionTitles, collectCompetitionTitleTeamIds } from "./competition-titles";
+import { calculateCompetitionTitles, collectCompetitionTitleTeamIds, mostCompetitionTitle } from "./competition-titles";
 
 describe("competition title totals", () => {
   it("counts each selected team's recorded season wins", () => {
@@ -21,6 +21,14 @@ describe("competition title totals", () => {
       { team_id: "history-only" },
       { team_id: null },
     ], ["linked", "history-only"])).toEqual({ linked: 1, "history-only": 1 });
+  });
+
+  it("shows the leading historical club even when it is not in the selected season", () => {
+    const hilal = { id: "hilal", name: "Al Hilal", logo_url: null };
+    expect(mostCompetitionTitle([
+      { team_id: "hilal", titles: 5, team: hilal },
+      { team_id: "ahli", titles: 2, team: null },
+    ], [])).toEqual({ team: hilal, titles: 5 });
   });
 
   it("includes every winner, saved total and manually picked team once", () => {

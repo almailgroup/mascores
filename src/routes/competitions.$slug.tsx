@@ -30,6 +30,7 @@ import { useLogoAccent } from "@/lib/logo-accent";
 import { compareGroupLabels } from "@/lib/group-order";
 import { currentCompetitionRound, compareCompetitionRounds, fixtureTime } from "@/lib/competition-match-order";
 import { mergeKnockoutMatches } from "@/lib/knockout-ties";
+import { mostCompetitionTitle, type CompetitionTitleTotal } from "@/lib/competition-titles";
 import { preserveHeaderOnTabSwitch, scrollPreservingHeader, useCollapsingHeader } from "@/hooks/use-collapsing-header";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { Button } from "@/components/ui/button";
@@ -167,8 +168,8 @@ function CompetitionPage() {
     enabled: !!comp.data,
     queryKey: ["comp-titles", comp.data?.id],
     queryFn: async () => {
-      const { data } = await supabase.from("competition_teams").select("team_id,titles").eq("competition_id", comp.data!.id).order("titles", { ascending: false });
-      return (data ?? []) as { team_id: string; titles: number }[];
+      const { data } = await supabase.from("competition_teams").select("team_id,titles,team:team_id(*)").eq("competition_id", comp.data!.id).order("titles", { ascending: false });
+      return (data ?? []) as unknown as CompetitionTitleTotal<Team>[];
     },
   });
   const divisions = useQuery({
@@ -462,7 +463,7 @@ function CompetitionOverviewTab({ c, season, teams, titleHolder, titles, divisio
   season: string | null;
   teams: Team[];
   titleHolder: Team | null;
-  titles: { team_id: string; titles: number }[];
+  titles: CompetitionTitleTotal<Team>[];
   divisions: { id: string; name: string; slug: string; logo_url: string | null }[];
   matches: MatchWithTeams[];
   media: { id: string; url: string; source: string; title: string | null }[];
@@ -562,7 +563,7 @@ function CompetitionOverviewInner({ c, season, teams, titleHolder, titles, divis
   season: string | null;
   teams: Team[];
   titleHolder: Team | null;
-  titles: { team_id: string; titles: number }[];
+  titles: CompetitionTitleTotal<Team>[];
   divisions: { id: string; name: string; slug: string; logo_url: string | null }[];
   matches: MatchWithTeams[];
   media: { id: string; url: string; source: string; title: string | null }[];
@@ -575,9 +576,7 @@ function CompetitionOverviewInner({ c, season, teams, titleHolder, titles, divis
   // Honours (title holder, most titles, title winners) belong to the live/newest season only.
   const isCurrentSeason = !season || !c.season || season === c.season;
   const showHonours = !friendly && isCurrentSeason;
-  const winners = titles.filter((r) => r.titles > 0);
-  const best = winners[0];
-  const bestTeam = best ? teams.find((team) => team.id === best.team_id) : undefined;
+  const best = mostCompetitionTitle(titles, teams);
   const higher = divisions.find((d) => d.id === c.higher_division_id);
   const lower = divisions.find((d) => d.id === c.lower_division_id);
   const youth = divisions.filter((d) => (c.youth_competition_ids ?? []).includes(d.id));
@@ -650,7 +649,7 @@ function CompetitionOverviewInner({ c, season, teams, titleHolder, titles, divis
 
       {showHonours && <div className="grid gap-3 sm:grid-cols-2">
         <TeamCell label={tx("Title holder")} team={titleHolder} />
-        <TeamCell label={tx("Most titles")} team={bestTeam ?? null} note={best ? String(best.titles) : null} />
+        <TeamCell label={tx("Most titles")} team={best?.team ?? null} note={best ? String(best.titles) : null} />
       </div>}
 
       {media.length > 0 && (
@@ -672,24 +671,6 @@ function CompetitionOverviewInner({ c, season, teams, titleHolder, titles, divis
       )}
 
       {!friendly && <CompetitionTitleHistory competitionId={c.id} />}
-      {showHonours && winners.length > 0 && (
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="border-b border-border bg-muted/40 px-3 py-2 text-[0.7rem] font-bold uppercase tracking-wide text-muted-foreground">{tx("Title winners")}</div>
-          <div className="divide-y divide-border">
-            {winners.map((r) => {
-              const team = teams.find((tm) => tm.id === r.team_id);
-              return (
-                <Link key={r.team_id} to="/teams/$id" params={{ id: r.team_id }} className="flex items-center gap-3 px-3 py-2.5 text-xs hover:bg-accent sm:text-sm">
-                  <TeamCrest name={team?.name} logo={team?.logo_url} className="h-5 w-5 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate font-medium">{tx(team?.name) ?? "Team"}</span>
-                  <span className="font-black tabular-nums">{num(r.titles)}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       {(higher || lower || youth.length > 0) && (
         <div className="grid gap-3 sm:grid-cols-2">
           {[higher, lower, ...youth].filter((division): division is { id: string; name: string; slug: string; logo_url: string | null } => Boolean(division)).map((division) => (
