@@ -509,6 +509,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
 
   const [extraSquads, setExtraSquads] = useState<string[]>([]);
   const [tempName, setTempName] = useState("");
+  const [benchTempName, setBenchTempName] = useState("");
   const [anySearch, setAnySearch] = useState("");
   const [anyExternal, setAnyExternal] = useState(false);
   const anyQ = useQuery({
@@ -539,11 +540,23 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
   });
   const players = [...(playersQ.data ?? []), ...(extraQ.data ?? [])].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
   const lineups = lineupsQ.data ?? [];
-  const addTemporary = async (teamId: string, slot: string) => {
-    const name = tempName.trim();
+  const addTemporary = async (teamId: string, slot: string | null) => {
+    const name = (slot === null ? benchTempName : tempName).trim();
     if (!name) return;
-    const { data } = await supabase.from("players").insert({ name, team_id: null, is_temporary: true } as never).select("id").single();
-    if (data) { await assignSlot(teamId, slot, (data as { id: string }).id); setTempName(""); setPicker(null); extraQ.refetch(); }
+    const { data, error } = await supabase.from("players").insert({ name, team_id: null, is_temporary: true } as never).select("id").single();
+    if (error) { toast.error(error.message); return; }
+    if (data) {
+      const playerId = (data as { id: string }).id;
+      if (slot === null) {
+        await toggle(playerId, teamId, false);
+        setBenchTempName("");
+      } else {
+        await assignSlot(teamId, slot, playerId);
+        setTempName("");
+        setPicker(null);
+      }
+      void extraQ.refetch();
+    }
   };
   const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
 
@@ -798,6 +811,13 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
 
       <Modal open={!!benchPicker} onClose={() => setBenchPicker(null)} title="Pick bench players">
         <div className="max-h-[70vh] space-y-4 overflow-y-auto">
+          {benchPicker && <section className="space-y-2 rounded-xl border border-border bg-background/50 p-3">
+            <h4 className="text-xs font-bold uppercase text-muted-foreground">Temporary player</h4>
+            <div className="flex gap-2">
+              <input aria-label="Temporary bench player name" className={inputCls} placeholder="Temporary player name (this match only)" value={benchTempName} onChange={(e) => setBenchTempName(e.target.value)} />
+              <button type="button" className={btnPrimary} disabled={!benchTempName.trim()} onClick={() => addTemporary(benchPicker, null)}>Add</button>
+            </div>
+          </section>}
           {benchPicker && ["Goalkeeper", "Defender", "Midfielder", "Forward", "Unknown"].map((position) => {
             const pool = players.filter((p) => p.team_id === benchPicker && (p.position ?? "Unknown") === position && !lineups.some((l) => l.player_id === p.id && l.is_starting))
               .sort((a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999) || a.name.localeCompare(b.name));
