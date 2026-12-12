@@ -29,6 +29,7 @@ import { useCompetitionLogo } from "@/lib/comp-logo";
 import { useLogoAccent } from "@/lib/logo-accent";
 import { compareGroupLabels } from "@/lib/group-order";
 import { currentCompetitionRound, compareCompetitionRounds, fixtureTime } from "@/lib/competition-match-order";
+import { mergeKnockoutMatches } from "@/lib/knockout-ties";
 import { preserveHeaderOnTabSwitch, scrollPreservingHeader, useCollapsingHeader } from "@/hooks/use-collapsing-header";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,7 @@ function CompetitionPage() {
     setSeasonState(value);
     if (value) sessionStorage.setItem(`comp-season:${slug}`, value); else sessionStorage.removeItem(`comp-season:${slug}`);
   };
-  useRealtime(["competitions", "teams", "matches", "standings_rows", "competition_awards", "media_items"]);
+  useRealtime(["competitions", "teams", "matches", "standings_rows", "competition_awards", "competition_knockout_ties", "media_items"]);
 
   const comp = useQuery({
     queryKey: ["comp", slug],
@@ -212,6 +213,11 @@ function CompetitionPage() {
   const theme = competitionTheme({ slug: c.slug, name: c.name });
   const faved = isFavorite("competition", c.id);
   const activeSeason = season ?? c.season ?? c.seasons?.[0] ?? null;
+  const matchesById = new Map((matches.data ?? []).map((match) => [match.id, match]));
+  const bracketTies: KnockoutTie[] = mergeKnockoutMatches(knockout.data ?? [], matches.data ?? []).map((tie) => {
+    const linkedMatch = tie.match_id ? matchesById.get(tie.match_id) : undefined;
+    return { ...tie, home: linkedMatch?.home ?? tie.home ?? null, away: linkedMatch?.away ?? tie.away ?? null };
+  });
 
   return (
     <AppShell>
@@ -247,7 +253,7 @@ function CompetitionPage() {
               return <><SectionHeader title={t("tab.standings")} action={<div />} />{standings.data && standings.data.length > 0 ? <StandingsTable rows={standings.data} labels={posLabels.data ?? []} /> : <EmptyState title={tx("No standings yet")} />}</>;
             }
             if (panelTab === "knockout") {
-              return <><SectionHeader title={tx("Knockout")} /><KnockoutBracket ties={knockout.data ?? []} /></>;
+              return <><SectionHeader title={tx("Knockout")} /><KnockoutBracket ties={bracketTies} /></>;
             }
             if (panelTab === "teams" && !friendly) {
               return <CompetitionTeams teams={teams.data ?? []} standings={standings.data ?? []} titles={compTitles.data ?? []} />;
@@ -280,7 +286,8 @@ function seasonKey(value: string | null | undefined) {
 type CompTab = "overview" | "matches" | "standings" | "knockout" | "stats" | "teams" | "awards" | "media" | "news";
 
 type KnockoutTie = {
-  id: string; round_label: string; sort_order: number;
+  id: string; competition_id: string; season: string | null; round_label: string; sort_order: number;
+  home_team_id: string | null; away_team_id: string | null;
   home_placeholder: string | null; away_placeholder: string | null;
   home_score: number | null; away_score: number | null; note: string | null;
   match_id: string | null;

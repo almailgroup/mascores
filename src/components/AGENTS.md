@@ -10,3 +10,4 @@
 - Avatar uploads use user-ID folders; crop dialogs portal outside page gestures to keep touch editing stable.
 - VoiceHub shares the social layout across separate live, recording, search, messaging and profile routes, keeping navigation consistent without changing the app Home page.
 - Tabbed views share SwipeTabGroup, SwipeTabs and SwipeTabPanels with a stable gesture controller and background pre-mounted panels so swipes and gliding underlines stay synchronized in LTR and RTL without mid-swipe mounting, scroll jumps, or blocking nested scrollers/edge-back gestures.
+- Knockout brackets merge fixture-backed ties with manual placeholders; linked matches own the round, teams and scores in admin and public views.
