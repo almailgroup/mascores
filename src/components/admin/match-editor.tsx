@@ -1332,7 +1332,7 @@ function EventForm({
             })}
           </div>
         </div>
-        <PlayerPickField label={isSub ? "Player coming on" : "Player"} players={pool} value={ev.player_id} onChange={(id) => setEv({ ...ev, player_id: id })} />
+        <PlayerPickField label={isSub ? "Player coming on" : isGoal ? "Player (optional)" : "Player"} players={pool} value={ev.player_id} onChange={(id) => setEv({ ...ev, player_id: id })} />
         {ev.type === "goal" && (
           <PlayerPickField label="Assist (optional)" players={pool} value={ev.assist_player_id} onChange={(id) => setEv({ ...ev, assist_player_id: id })} />
         )}
@@ -1354,7 +1354,7 @@ function EventForm({
           </div>
         )}
         <Field label="Description (optional)"><input className={inputCls} placeholder="Description" value={ev.description ?? ""} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></Field>
-        {saveError && <p role="status" className="text-xs font-semibold text-destructive">{saveError === "team" ? "Select the scoring team before saving." : "Choose the scorer before saving."}</p>}
+        {saveError && <p role="status" className="text-xs font-semibold text-destructive">Select the scoring team before saving.</p>}
         <div className="flex justify-end gap-2">
           <button className={btnGhost} onClick={onCancel}>Cancel</button>
           <button className={btnPrimary} disabled={busy || saveError !== null} onClick={async () => { setBusy(true); try { await onSubmit(ev); } finally { setBusy(false); } }}><Check className="h-3.5 w-3.5" /> Save event</button>
