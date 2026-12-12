@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 import { MinuteWheel } from "./minute-wheel";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
+import { matchEventSaveError } from "@/lib/match-event-validation";
 
 type MatchStat = Database["public"]["Tables"]["match_stats"]["Row"];
 type Channel = Database["public"]["Tables"]["broadcast_channels"]["Row"];
@@ -1103,10 +1104,16 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
             players={players}
             onCancel={() => setComposer(null)}
             onSubmit={async (ev) => {
-              const { error } = await supabase.from("match_events").insert({ ...ev, match_id: match.id } as never);
+              const { data, error } = await supabase.from("match_events").insert({ ...ev, match_id: match.id } as never).select("id");
               if (error) { toast.error(error.message); return; }
+              if (!data || data.length === 0) { toast.error("Could not save this event — please try again."); return; }
               setComposer(null);
-              qc.invalidateQueries({ queryKey: ["admin", "events", match.id] });
+              toast.success("Event saved");
+              await Promise.all([
+                qc.invalidateQueries({ queryKey: ["admin", "events", match.id] }),
+                qc.invalidateQueries({ queryKey: ["match-events", match.id] }),
+                qc.invalidateQueries({ queryKey: ["match", match.id] }),
+              ]);
             }}
 
           />
@@ -1165,7 +1172,11 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
               if (!data || data.length === 0) { toast.error("Could not save this event — please try again."); return; }
               setEditing(null);
               toast.success("Event updated");
-              qc.invalidateQueries({ queryKey: ["admin", "events", match.id] });
+              await Promise.all([
+                qc.invalidateQueries({ queryKey: ["admin", "events", match.id] }),
+                qc.invalidateQueries({ queryKey: ["match-events", match.id] }),
+                qc.invalidateQueries({ queryKey: ["match", match.id] }),
+              ]);
             }}
           />
         )}
@@ -1277,6 +1288,7 @@ function EventForm({
   const [busy, setBusy] = useState(false);
   const isGoal = ev.type === "goal" || ev.type === "penalty_goal" || ev.type === "own_goal";
   const isSub = ev.type === "substitution" || ev.type === "injury_sub";
+  const saveError = matchEventSaveError(ev);
   const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
   const pool = players.filter((p) => !ev.team_id || p.team_id === ev.team_id);
 
@@ -1342,9 +1354,10 @@ function EventForm({
           </div>
         )}
         <Field label="Description (optional)"><input className={inputCls} placeholder="Description" value={ev.description ?? ""} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></Field>
+        {saveError && <p role="status" className="text-xs font-semibold text-destructive">{saveError === "team" ? "Select the scoring team before saving." : "Choose the scorer before saving."}</p>}
         <div className="flex justify-end gap-2">
           <button className={btnGhost} onClick={onCancel}>Cancel</button>
-          <button className={btnPrimary} disabled={busy} onClick={async () => { setBusy(true); try { await onSubmit(ev); } finally { setBusy(false); } }}><Check className="h-3.5 w-3.5" /> Save event</button>
+          <button className={btnPrimary} disabled={busy || saveError !== null} onClick={async () => { setBusy(true); try { await onSubmit(ev); } finally { setBusy(false); } }}><Check className="h-3.5 w-3.5" /> Save event</button>
         </div>
       </div>
     </Modal>
