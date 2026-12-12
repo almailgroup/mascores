@@ -20,7 +20,7 @@ const SECTION_META: { key: Exclude<EditorPage, "root">; label: string; title: st
   { key: "country", label: "Country & type", title: "Country & type", hint: "Where it is played, category and national teams", icon: Globe2 },
   { key: "seasons", label: "Seasons & dates", title: "Seasons & dates", hint: "Past seasons, start and end dates, order in lists", icon: CalendarDays },
   { key: "public", label: "Public page", title: "Public page", hint: "Hide sections, standings style, knockout, featured", icon: Eye },
-  { key: "related", label: "Related competitions & titles", title: "Related competitions & titles", hint: "Divisions, youth leagues, title holder", icon: Link2 },
+  { key: "related", label: "Related competitions & titles", title: "Related competitions & titles", hint: "Divisions, title holder and all-time title totals", icon: Link2 },
   { key: "media", label: "Media & description", title: "Media & description", hint: "Dark logo, video thumbnail, description, link name", icon: ImageIcon },
 ];
 
