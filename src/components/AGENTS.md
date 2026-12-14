@@ -1,5 +1,7 @@
 # Component rules
 
+- Admin lineup lists include squad members and match-assigned participants via lineupSquad; keep temporary/borrowed players scoped to the match side without changing their club.
+
 - One dialog generates/saves images; cancel rendering and revoke previews to avoid duplicates/leaks.
 - Collapsing headers keep identity and tabs sticky.
 - SportsHeaderBackground uses semantic surfaces and sampled logo colours, preserving artwork.

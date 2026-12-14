@@ -25,6 +25,7 @@ import { MinuteWheel } from "./minute-wheel";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { matchEventSaveError } from "@/lib/match-event-validation";
 import { isListOnlyLineup } from "@/lib/lineup-mode";
+import { lineupSquad } from "@/lib/lineup-squad";
 
 type MatchStat = Database["public"]["Tables"]["match_stats"]["Row"];
 type Channel = Database["public"]["Tables"]["broadcast_channels"]["Row"];
@@ -528,10 +529,11 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
   // squad player never triggers another player download.
   const knownPlayerIds = new Set((playersQ.data ?? []).map((p) => p.id));
   const lineupIds = playersQ.isSuccess ? [...new Set((lineupsQ.data ?? []).map((l) => l.player_id).filter((id) => !knownPlayerIds.has(id)))].sort().join(",") : "";
+  const extraPlayersKey = ["admin", "lineup-extra-players", match.id, extraSquads.join(","), lineupIds];
   const extraQ = useQuery({
     enabled: playersQ.isSuccess || teamIds.length === 0,
     placeholderData: (previous) => previous,
-    queryKey: ["admin", "lineup-extra-players", match.id, extraSquads.join(","), lineupIds],
+    queryKey: extraPlayersKey,
     queryFn: async () => {
       const out: Player[] = [];
       if (extraSquads.length) out.push(...(((await supabase.from("players").select("*").in("team_id", extraSquads)).data ?? []) as Player[]));
@@ -545,10 +547,14 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
   const addTemporary = async (teamId: string, slot: string | null, starting = false) => {
     const name = (slot === null && !starting ? benchTempName : tempName).trim();
     if (!name) return;
-    const { data, error } = await supabase.from("players").insert({ name, team_id: null, is_temporary: true } as never).select("id").single();
+    const { data, error } = await supabase.from("players").insert({ name, team_id: null, is_temporary: true } as never).select("*").single();
     if (error) { toast.error(error.message); return; }
     if (data) {
-      const playerId = (data as { id: string }).id;
+      const player = data as Player;
+      const playerId = player.id;
+      // Keep the identity visible immediately while the new lineup-key fetch runs.
+      await qc.cancelQueries({ queryKey: extraPlayersKey });
+      qc.setQueryData<Player[]>(extraPlayersKey, (previous = []) => [...previous.filter((p) => p.id !== playerId), player]);
       if (slot === null && starting) {
         await toggle(playerId, teamId, true);
         setTempName("");
@@ -560,7 +566,6 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
         setTempName("");
         setPicker(null);
       }
-      void extraQ.refetch();
     }
   };
   const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
@@ -722,7 +727,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
         {teamIds.map((tid, i) => {
           const side = i === 0 ? "home" : "away";
           const formation = (side === "home" ? match.home_formation : match.away_formation) ?? "4-3-3";
-          const squad = players.filter((p) => p.team_id === tid).sort((a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999) || a.name.localeCompare(b.name));
+          const squad = lineupSquad(players, lineups, tid).sort((a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999) || a.name.localeCompare(b.name));
           const bench = lineups.filter((l) => l.team_id === tid && !l.is_starting);
           return (
             <div key={tid} className="rounded-xl border border-border bg-background/40 p-3">
@@ -743,7 +748,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
                   </div>
                   <div className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-border bg-background/50 p-2">
                     {squad.map((player) => {
-                      const on = lineups.some((l) => l.player_id === player.id && l.is_starting);
+                      const on = lineups.some((l) => l.team_id === tid && l.player_id === player.id && l.is_starting);
                       return (
                         <button key={player.id} type="button" onClick={() => toggle(player.id, tid, true)}
                           className={`flex w-full items-center gap-2 rounded-lg border p-1.5 text-left transition-colors ${on ? "border-primary bg-primary/10" : "border-transparent hover:bg-accent"}`}>
