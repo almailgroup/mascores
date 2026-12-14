@@ -1,5 +1,6 @@
 import { getSeoInfo, seoHead } from "@/lib/seo-head";
 import { possibleLineupWindow } from "@/lib/possible-lineup";
+import { isListOnlyLineup } from "@/lib/lineup-mode";
 import { hasStandings, headToHeadSummary, matchWinner } from "@/lib/match-result";
 import { eventPlayers } from "@/lib/event-players";
 import { eventOrdinal, eventPosition, matchEventOrder, resultScorers } from "@/lib/match-event-order";
@@ -600,7 +601,7 @@ function MatchPage() {
           .filter((e) => /sub/i.test(e.type) && e.team_id === team?.id && e.player_id)
           .map((e) => [e.player_id as string, e]));
         const activeFormation = (isPossible && team?.id ? possible.data?.formations[team.id] : formation) ?? "4-3-3";
-        const showPitch = starters.length > 0;
+        const showPitch = starters.length > 0 && !isListOnlyLineup(match.lineup_mode);
         const renderPitch = showPitch && lineupView === "pitch";
         const marksFor = (playerId: string) => (events.data ?? [])
           .map((e) => {
@@ -688,7 +689,7 @@ function MatchPage() {
                   </div>
                 )}
                 {avgTeamRating != null && <span className={`shrink-0 rounded px-2 py-0.5 text-[0.65rem] font-black ${ratingClass(avgTeamRating)}`} title={tx("Team average rating")}>{num(formatRating(avgTeamRating))}</span>}
-                <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-[0.65rem] font-semibold">{num(activeFormation)}</span>
+                {!isListOnlyLineup(match.lineup_mode) && <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-[0.65rem] font-semibold">{num(activeFormation)}</span>}
               </div>
               <div className="shrink-0">
                 <MatchShare data={lineupShare} mode="lineups" lineupStyle={renderPitch ? "pitch" : "list"} compact />
@@ -828,7 +829,7 @@ function MatchPage() {
                   {startersList.length > 0 && (
                     <div className="mb-3 overflow-hidden rounded-2xl border border-border bg-card px-3">
                       <div className="border-b border-border py-2 text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">
-                        {tx("Starting XI")} · {num(activeFormation)}
+                        {tx("Starting XI")}{isListOnlyLineup(match.lineup_mode) ? "" : ` · ${num(activeFormation)}`}
                       </div>
                       {startersList.map(row)}
                     </div>

@@ -24,6 +24,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { MinuteWheel } from "./minute-wheel";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { matchEventSaveError } from "@/lib/match-event-validation";
+import { isListOnlyLineup } from "@/lib/lineup-mode";
 
 type MatchStat = Database["public"]["Tables"]["match_stats"]["Row"];
 type Channel = Database["public"]["Tables"]["broadcast_channels"]["Row"];
@@ -541,14 +542,17 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
   });
   const players = [...(playersQ.data ?? []), ...(extraQ.data ?? [])].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
   const lineups = lineupsQ.data ?? [];
-  const addTemporary = async (teamId: string, slot: string | null) => {
-    const name = (slot === null ? benchTempName : tempName).trim();
+  const addTemporary = async (teamId: string, slot: string | null, starting = false) => {
+    const name = (slot === null && !starting ? benchTempName : tempName).trim();
     if (!name) return;
     const { data, error } = await supabase.from("players").insert({ name, team_id: null, is_temporary: true } as never).select("id").single();
     if (error) { toast.error(error.message); return; }
     if (data) {
       const playerId = (data as { id: string }).id;
-      if (slot === null) {
+      if (slot === null && starting) {
+        await toggle(playerId, teamId, true);
+        setTempName("");
+      } else if (slot === null) {
         await toggle(playerId, teamId, false);
         setBenchTempName("");
       } else {
@@ -569,15 +573,23 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
   });
   const ratingFor = (playerId: string) => (ratingsQ.data ?? []).find((r) => r.player_id === playerId)?.rating ?? null;
 
-  // Formation pitch is the only lineup layout; 4-3-3 is the starting shape.
+  // The pitch is the default layout; the admin can switch a match to a
+  // list-only lineup below. Formations only back the pitch, so they are
+  // filled in once and never overwrite a chosen mode.
   useEffect(() => {
-    if (match.lineup_mode === "formation" && match.home_formation && match.away_formation) return;
+    if (match.home_formation && match.away_formation) return;
     supabase.from("matches").update({
-      lineup_mode: "formation",
       home_formation: match.home_formation ?? "4-3-3",
       away_formation: match.away_formation ?? "4-3-3",
     }).eq("id", match.id).then(onSaved);
-  }, [match.id, match.lineup_mode, match.home_formation, match.away_formation]);
+  }, [match.id, match.home_formation, match.away_formation]);
+
+  const listOnly = isListOnlyLineup(match.lineup_mode);
+  const setLineupMode = async (mode: "formation" | "list") => {
+    if (match.lineup_mode === mode) return;
+    await supabase.from("matches").update({ lineup_mode: mode }).eq("id", match.id);
+    onSaved();
+  };
 
   // Each side starts with whoever currently manages that club; the admin can
   // still swap in a previous coach afterwards.
@@ -695,7 +707,16 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
 
   return (
     <div className="space-y-4">
-      <div><h3 className="font-bold">Lineups</h3><p className="text-xs text-muted-foreground">Tap a + on the pitch and pick the player — he takes that position straight away. Ratings and event icons appear on his card automatically.</p></div>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="font-bold">Lineups</h3>
+          <p className="text-xs text-muted-foreground">{listOnly ? "Tap a player to put him in the starting list, tap again to take him out. Ratings and event icons appear on his card automatically." : "Tap a + on the pitch and pick the player — he takes that position straight away. Ratings and event icons appear on his card automatically."}</p>
+        </div>
+        <div data-no-gesture className="inline-flex shrink-0 rounded-lg border border-border bg-muted/60 p-0.5 text-xs">
+          <button type="button" onClick={() => setLineupMode("formation")} aria-pressed={!listOnly} className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors ${!listOnly ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>Pitch</button>
+          <button type="button" onClick={() => setLineupMode("list")} aria-pressed={listOnly} className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors ${listOnly ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>List only</button>
+        </div>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         {teamIds.map((tid, i) => {
@@ -708,12 +729,40 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div className="min-w-0 truncate text-xs font-semibold">{teamName(tid)}</div>
                 <div className="flex items-center gap-1">
-                <select className="rounded border border-border bg-background px-2 py-1 text-xs" value={formation} onChange={(e) => setFormation(side as "home" | "away", e.target.value)}>
+                {!listOnly && <select className="rounded border border-border bg-background px-2 py-1 text-xs" value={formation} onChange={(e) => setFormation(side as "home" | "away", e.target.value)}>
                   {FORMATIONS.map((f) => <option key={f} value={f}>{f}</option>)}
-                </select>
+                </select>}
                 <button type="button" onClick={() => setClearTeam(tid)} className="rounded border border-border px-2 py-1 text-[0.6rem] font-semibold text-destructive hover:bg-accent">Clear all</button>
                 </div>
               </div>
+              {listOnly ? (
+                <div className="mt-1 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">Starting XI</h4>
+                    <span className="text-[0.6rem] font-semibold text-muted-foreground">{lineups.filter((l) => l.team_id === tid && l.is_starting).length} selected</span>
+                  </div>
+                  <div className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-border bg-background/50 p-2">
+                    {squad.map((player) => {
+                      const on = lineups.some((l) => l.player_id === player.id && l.is_starting);
+                      return (
+                        <button key={player.id} type="button" onClick={() => toggle(player.id, tid, true)}
+                          className={`flex w-full items-center gap-2 rounded-lg border p-1.5 text-left transition-colors ${on ? "border-primary bg-primary/10" : "border-transparent hover:bg-accent"}`}>
+                          <PlayerAvatar src={player.photo_url} name={player.name} size="sm" className="h-8 w-8" />
+                          <span className="w-6 shrink-0 text-center text-xs font-bold">{player.shirt_number ?? "—"}</span>
+                          <span className="min-w-0 flex-1 truncate text-xs font-semibold">{player.name}</span>
+                          <span className="shrink-0 text-[0.6rem] text-muted-foreground">{player.position ?? "Unknown"}</span>
+                          {on && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                        </button>
+                      );
+                    })}
+                    {squad.length === 0 && <p className="p-2 text-[0.6rem] text-muted-foreground">Add players to this squad first.</p>}
+                  </div>
+                  <div className="flex gap-2">
+                    <input aria-label="Temporary starting player name" className={inputCls} placeholder="Temporary player name (this match only)" value={tempName} onChange={(e) => setTempName(e.target.value)} />
+                    <button type="button" className={btnPrimary} disabled={!tempName.trim()} onClick={() => addTemporary(tid, null, true)}>Add</button>
+                  </div>
+                </div>
+              ) : (<>
               {/* Fixed aspect keeps the pitch the same size for every formation. */}
               <div className="flex aspect-[3/4] flex-col justify-between overflow-visible rounded-lg bg-emerald-900/25 px-2 pb-9 pt-5">
                 {formationRows(formation).map((row, ri) => (
@@ -743,6 +792,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
               </div>
               <div className="mt-1 text-center text-[0.6rem] text-muted-foreground">{formation}</div>
               {squad.length === 0 && <div className="text-center text-[0.6rem] text-muted-foreground">Add players to this squad first.</div>}
+              </>)}
 
               {/* Coach for THIS match — pick whoever was actually in charge, or
                   "No coach" when the club was between managers. */}
