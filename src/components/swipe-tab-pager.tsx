@@ -472,7 +472,7 @@ export function SwipeTabs<T extends string>({
         ref={scrollRef}
         className="max-w-full overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div ref={innerRef} role="tablist" aria-label={ariaLabel} className={`relative flex w-max min-w-full ${className}`}>
+        <div ref={innerRef} role="tablist" aria-label={ariaLabel} className={`relative flex min-w-full ${tabCount > 0 && tabCount <= 4 ? "w-full [&>[role=tab]]:min-w-0 [&>[role=tab]]:flex-1 [&>[role=tab]]:px-1 [&>[role=tab]]:text-center" : "w-max"} ${className}`}>
           {children}
           {indicator}
         </div>

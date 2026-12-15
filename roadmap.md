@@ -14,3 +14,35 @@
 - [ ] Player of the Round awards from Kuwait FA Instagram (Instagram not readable from sandbox)
 - [ ] More Kuwaiti news from multiple sources (rehost photos on MaScores CDN)
 - [ ] 1997/1998 ZPL matches (no source found yet)
+## Dec 16 request
+- [ ] 1 Player of the round order (Zain league)
+- [ ] 2 Every match event triggers a notification
+- [ ] 3 Results-only entry sends full-time notification
+- [ ] 4 Alert on/off popup not covered by bottom bar
+- [ ] 5 Modern popup redesign, tap to dismiss
+- [ ] 6 Club/competition tab switch jump/shake
+- [ ] 7 Remove green/red marks next to logos in standings
+- [ ] 8 Vote locked after kickoff
+- [ ] 9 Home: Live | Upcoming | Results row, filter + calendar under
+- [ ] 10 Main-admin Notes (photos, checklist)
+- [ ] 11 Wrong Arabic player names (Ali Al Doukhi) app-wide
+- [ ] 12 Goal notification shows score with [bracket]
+- [ ] 13 Admin: hide Most titles / Title holder
+- [ ] 14 Admin: hide position & points in Teams section
+- [ ] 15 Manual Arabic competition name respected; cut logo in overview
+- [ ] 16 Per-competition half length
+- [ ] 17 Bench goalscorer symbol
+- [ ] 18 Verification selfie kicks out of app
+- [ ] 19 Search bar hides on scroll
+- [ ] 20 Season menu liquid glass
+- [ ] 21 Competition Teams section redesign
+- [ ] 22 Match Media background redesign
+- [ ] 23 Awards redesign, no season field
+- [ ] 24 Photo in feedback
+- [ ] 25 Clearer Voice icon on home
+- [ ] 26 Hide bottom bar on edit profile
+- [ ] 27 Statistics team view redesign
+- [ ] 28 Stretch tabs when only 4
+- [ ] 29 No rating dash when match has no ratings
+- [ ] 30 Penalty shootout notifications + events + miss
+- [ ] 31 Main-admin testing zone

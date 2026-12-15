@@ -13,7 +13,8 @@ import { isOwnerEmail } from "@/lib/owner.functions";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { clearPushToken } from "@/lib/native-push";
 import { useServerFn } from "@tanstack/react-start";
-import { Save, LogOut, Loader2, LogIn, Camera, Trash2, BellRing, ChevronDown, ChevronRight, User, ShieldCheck, LifeBuoy, Info, Ticket as TicketIcon, Settings as SettingsIcon } from "lucide-react";
+import { ImagePlus, Save, LogOut, Loader2, LogIn, Camera, Trash2, BellRing, ChevronDown, ChevronRight, User, ShieldCheck, LifeBuoy, Info, Ticket as TicketIcon, Settings as SettingsIcon } from "lucide-react";
+import { PrivatePhotos, uploadPrivatePhotos } from "@/components/private-photos";
 import { ImageCropper } from "@/components/image-cropper";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import type { AlertSoundMap } from "@/lib/alert-sounds";
@@ -196,7 +197,7 @@ function SettingsPage() {
               </label>
               <BlockedAccounts />
               <p className="text-[0.65rem] text-muted-foreground">{lang === "ar" ? "يمكن تغيير اسم المستخدم مرة كل 10 أيام والاسم الظاهر مرة كل يومين." : "Username can change once every 10 days, display name once every 2 days."}</p>
-              {notice && <div className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-primary">{notice}</div>}
+              {notice && <button type="button" onClick={() => setNotice(null)} className="w-full rounded-2xl border border-primary/25 bg-primary/10 px-4 py-2.5 text-start text-sm font-semibold text-primary shadow-xs backdrop-blur">{notice}</button>}
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <button onClick={save} disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow disabled:opacity-60">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {t("settings.save")}
@@ -373,12 +374,15 @@ function FeedbackBox() {
   const { user } = useAuth();
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
-  const [history, setHistory] = useState<{ id: string; message: string; admin_reply: string | null; created_at: string }[]>([]);
+  const [history, setHistory] = useState<{ id: string; message: string; admin_reply: string | null; created_at: string; photo_paths: string[] }[]>([]);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [sending, setSending] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const owner = "info@mascores.live";
   const [showEmail, setShowEmail] = useState(false);
   const loadHistory = async () => {
     if (!user) return;
-    const { data } = await supabase.from("app_feedback").select("id,message,admin_reply,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
+    const { data } = await supabase.from("app_feedback").select("id,message,admin_reply,created_at,photo_paths").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
     setHistory(data ?? []);
   };
   useEffect(() => { void loadHistory(); }, [user?.id]);
@@ -393,13 +397,31 @@ function FeedbackBox() {
         placeholder="Your feedback…"
         className="w-full rounded-2xl border border-border bg-background p-3 text-sm outline-none focus:border-primary"
       />
+      {user ? (
+        <div className="mt-3">
+          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border px-4 text-xs font-semibold">
+            <ImagePlus className="h-4 w-4 text-primary" /> {photos.length > 0 ? `${photos.length} photo${photos.length === 1 ? "" : "s"} attached` : "Add photos"}
+            <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { setPhotos(Array.from(e.target.files ?? []).slice(0, 4)); setPhotoError(""); e.currentTarget.value = ""; }} />
+          </label>
+          {photos.length > 0 && <button type="button" onClick={() => setPhotos([])} className="ms-2 text-xs font-semibold text-muted-foreground">Remove</button>}
+          {photoError && <p className="mt-1 text-xs text-destructive">{photoError}</p>}
+        </div>
+      ) : <p className="mt-2 text-[0.7rem] text-muted-foreground">Sign in to attach photos.</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
-          disabled={!message.trim() || sent}
+          disabled={!message.trim() || sent || sending}
           onClick={async () => {
-            const { data } = await supabase.auth.getUser();
-            await supabase.from("app_feedback").insert({ message, user_id: data.user?.id ?? null, email: data.user?.email ?? null } as never);
-            setSent(true); setMessage(""); void loadHistory();
+            setSending(true); setPhotoError("");
+            try {
+              const { data } = await supabase.auth.getUser();
+              let paths: string[] = [];
+              if (data.user && photos.length > 0) {
+                try { paths = await uploadPrivatePhotos("feedback-photos", data.user.id, photos); }
+                catch { setPhotoError("The photos could not be uploaded. Try again or send without them."); return; }
+              }
+              await supabase.from("app_feedback").insert({ message, user_id: data.user?.id ?? null, email: data.user?.email ?? null, photo_paths: paths } as never);
+              setSent(true); setMessage(""); setPhotos([]); void loadHistory();
+            } finally { setSending(false); }
           }}
           className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60"
         >
@@ -410,7 +432,7 @@ function FeedbackBox() {
       </div>
       {history.length > 0 && <div className="mt-5 space-y-2 border-t border-border pt-4">
         <h3 className="text-xs font-bold">Your feedback and replies</h3>
-        {history.map((item) => <div key={item.id} className="rounded-xl bg-muted/50 p-3 text-xs"><p>{item.message}</p>{item.admin_reply && <div className="mt-2 rounded-lg border border-primary/20 bg-primary/10 p-2"><div className="mb-1 font-bold text-primary">Owner reply</div>{item.admin_reply}</div>}</div>)}
+        {history.map((item) => <div key={item.id} className="rounded-xl bg-muted/50 p-3 text-xs"><p>{item.message}</p><PrivatePhotos bucket="feedback-photos" paths={item.photo_paths} className="mt-2" />{item.admin_reply && <div className="mt-2 rounded-lg border border-primary/20 bg-primary/10 p-2"><div className="mb-1 font-bold text-primary">Owner reply</div>{item.admin_reply}</div>}</div>)}
       </div>}
     </section>
   );

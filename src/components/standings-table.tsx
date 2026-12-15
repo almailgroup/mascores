@@ -125,12 +125,12 @@ export function StandingsTable({ rows: savedRows, labels, highlightTeamId, highl
     queryKey: ["standings-live", savedRows[0]?.competition_id, savedRows[0]?.season],
     refetchInterval: 30_000,
     queryFn: async () => {
-      let q = supabase.from("matches").select("home_team_id,away_team_id,home_score,away_score,round").eq("competition_id", savedRows[0].competition_id).in("status", ["live", "ht"]);
+      let q = supabase.from("matches").select("home_team_id,away_team_id,home_score,away_score,round").eq("competition_id", savedRows[0].competition_id).eq("is_test", false).in("status", ["live", "ht"]);
       if (savedRows[0].season) q = q.eq("season", savedRows[0].season);
       return ((await q).data ?? []) as LiveMatch[];
     },
   });
-  const { rows, moves, liveIds } = applyLiveResults(savedRows, liveQ.data ?? []);
+  const { rows, liveIds } = applyLiveResults(savedRows, liveQ.data ?? []);
   liveTeamIds = [...new Set([...(liveTeamIds ?? []), ...liveIds])];
   const [view, setView] = useState<View>("short");
   const shotRef = useRef<HTMLDivElement>(null);
@@ -226,7 +226,6 @@ export function StandingsTable({ rows: savedRows, labels, highlightTeamId, highl
                 <span className="flex items-center gap-1" title={label ? tx(label.label) : undefined}>
                   <span aria-label={label ? tx(label.label) : undefined} className="h-5 w-1 shrink-0 rounded-full" style={{ backgroundColor: label?.color ?? "transparent" }} />
                   <span className={`grid h-5 min-w-4 place-items-center ${modern ? "" : "rounded-full bg-muted"} text-[0.7rem] font-semibold tabular-nums`}>{num(index + 1)}</span>
-                  {moves.get(row.team_id) ? <span className={`text-[0.6rem] font-black leading-none ${moves.get(row.team_id)! > 0 ? "text-emerald-500" : "text-match-live"}`} aria-label={moves.get(row.team_id)! > 0 ? "Moved up" : "Moved down"}>{moves.get(row.team_id)! > 0 ? "▲" : "▼"}</span> : null}
                 </span>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <TeamCrest name={row.team?.name} logo={row.team?.logo_url ?? null} className={modern && view === "short" ? "h-5 w-5 shrink-0" : "h-6 w-6 shrink-0"} />

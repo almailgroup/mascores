@@ -33,7 +33,7 @@ export function AllMatchesPanel() {
   const dayQ = useQuery({
     queryKey: ["admin", "all-matches-day", dayKey(day)],
     queryFn: async () => {
-      const { data } = await supabase.from("matches").select("*, competitions(id,name,logo_url,sort_order)")
+      const { data } = await supabase.from("matches").select("*, competitions(id,name,logo_url,sort_order)").eq("is_test", false)
         .gte("kickoff_at", day.toISOString()).lt("kickoff_at", addDays(day, 1).toISOString()).order("kickoff_at");
       return (data ?? []) as unknown as Row[];
     },

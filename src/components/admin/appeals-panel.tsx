@@ -1,3 +1,4 @@
+import { PrivatePhotos } from "@/components/private-photos";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -6,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { listModeratedUsers, clearUserSuspension, type ModeratedUser } from "@/lib/moderation.functions";
 import { inputCls, btnGhost } from "./ui";
 
-type Feedback = { id: string; user_id: string | null; email: string | null; message: string; created_at: string; admin_reply: string | null; replied_at: string | null };
+type Feedback = { id: string; user_id: string | null; email: string | null; message: string; created_at: string; admin_reply: string | null; replied_at: string | null; photo_paths?: string[] | null };
 
 /**
  * Appeals and account health: what restricted people wrote back, the state of
@@ -18,7 +19,7 @@ export function FeedbackPanel() {
     queryKey: ["admin-feedback"],
     refetchInterval: 60000,
     queryFn: async () =>
-      ((await supabase.from("app_feedback").select("id,user_id,email,message,created_at,admin_reply,replied_at")
+      ((await supabase.from("app_feedback").select("id,user_id,email,message,created_at,admin_reply,replied_at,photo_paths")
         .order("created_at", { ascending: false }).limit(200)).data ?? []) as Feedback[],
   });
   const items = (feedback.data ?? []).filter((f) => !f.message.startsWith("APPEAL:"));
@@ -38,6 +39,7 @@ export function FeedbackPanel() {
               <span className="ms-auto">{new Date(f.created_at).toLocaleString()}</span>
             </div>
             <p className="mt-2 whitespace-pre-wrap text-sm">{f.message}</p>
+            <PrivatePhotos bucket="feedback-photos" paths={f.photo_paths} className="mt-2" />
             <FeedbackReply feedback={f} onSaved={() => feedback.refetch()} />
           </div>
         ))}
@@ -56,7 +58,7 @@ export function AppealsPanel() {
     queryKey: ["admin-appeals"],
     refetchInterval: 60000,
     queryFn: async () =>
-       ((await supabase.from("app_feedback").select("id,user_id,email,message,created_at,admin_reply,replied_at")
+       ((await supabase.from("app_feedback").select("id,user_id,email,message,created_at,admin_reply,replied_at,photo_paths")
         .order("created_at", { ascending: false }).limit(200)).data ?? []) as Feedback[],
   });
 

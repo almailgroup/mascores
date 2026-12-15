@@ -45,3 +45,8 @@ export function applyOptimisticVote(
     },
   };
 }
+
+/** Predictions can be added, changed or removed only before the match starts. */
+export function isVotingOpen(status: string | null | undefined): boolean {
+  return status === "scheduled" || status === "postponed";
+}

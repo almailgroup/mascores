@@ -11,8 +11,10 @@ import { applyOptimisticVote, type PredictionChoice, type PredictionVoteState } 
 type Choice = PredictionChoice;
 
 /** "Who will win?" poll — every signed-in visitor gets one changeable vote. */
-export function MatchPrediction({ matchId, homeLogo, awayLogo, fallback }: {
+export function MatchPrediction({ matchId, homeLogo, awayLogo, fallback, locked = false }: {
   matchId: string;
+  /** True once the match has started: the result of the vote stays visible but cannot change. */
+  locked?: boolean;
   homeLogo: string | null | undefined;
   awayLogo: string | null | undefined;
   fallback?: { home_percent: number; draw_percent: number; away_percent: number } | null;
@@ -50,7 +52,7 @@ export function MatchPrediction({ matchId, homeLogo, awayLogo, fallback }: {
   };
 
   const vote = (choice: Choice) => {
-    if (!user) return;
+    if (!user || locked) return;
     setError(null);
     void triggerSelectionHaptic();
 
@@ -88,7 +90,7 @@ export function MatchPrediction({ matchId, homeLogo, awayLogo, fallback }: {
   return (
     <div className="rounded-2xl border border-border bg-card p-4" data-no-gesture>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="text-sm font-bold">{tx("Who will win?")}</div>
+        <div className="text-sm font-bold">{tx(locked ? "Fan predictions" : "Who will win?")}</div>
         <div className="rounded-full bg-muted px-2.5 py-0.5 text-[0.68rem] font-semibold tabular-nums text-muted-foreground">{num(total)} {tx("votes")}</div>
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -99,7 +101,7 @@ export function MatchPrediction({ matchId, homeLogo, awayLogo, fallback }: {
             <button
               key={choice}
               type="button"
-              disabled={!user}
+              disabled={!user || locked}
               onClick={() => vote(choice)}
               aria-pressed={active}
               className={`relative overflow-hidden rounded-2xl border p-2.5 text-center transition-all duration-200 ease-out active:scale-[0.96] disabled:cursor-default ${
@@ -130,12 +132,13 @@ export function MatchPrediction({ matchId, homeLogo, awayLogo, fallback }: {
         })}
       </div>
       {error && <p className="mt-2.5 text-xs font-semibold text-destructive">{error}</p>}
-      {!user && (
+      {locked && <p className="mt-3 text-[0.65rem] text-muted-foreground">{tx("Voting closed when the match started.")}</p>}
+      {!user && !locked && (
         <p className="mt-3 text-[0.65rem] text-muted-foreground">
           <Link to="/auth" className="font-semibold text-primary">{tx("Sign in")}</Link> {tx("to add your prediction.")}
         </p>
       )}
-      {user && <p className="mt-3 text-[0.65rem] text-muted-foreground">{mine ? tx("Tap your pick again to remove it.") : tx("Tap a result to predict.")}</p>}
+      {user && !locked && <p className="mt-3 text-[0.65rem] text-muted-foreground">{mine ? tx("Tap your pick again to remove it.") : tx("Tap a result to predict.")}</p>}
     </div>
   );
 }

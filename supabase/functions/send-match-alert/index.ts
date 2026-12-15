@@ -93,6 +93,7 @@ const TITLE_SOUNDS: Record<string, string> = {
   "Goal": "goal", "Goal scorer": "scorer", "Penalty scored": "penalty_goal", "Own goal": "own_goal",
   "Penalty missed": "miss", "Yellow card": "yellow", "Second yellow card": "second_yellow", "Red card": "card",
   "Substitution": "sub", "Injury substitution": "injury",
+  "Penalty awarded": "var_penalty", "Penalty cancelled": "var_penalty", "Goal disallowed": "var_goal", "Red card cancelled": "var_red", "Yellow card cancelled": "var",
   "VAR check": "var", "Goal VAR": "var_goal", "Penalty VAR": "var_penalty", "Red card VAR": "var_red", "Match update": "note",
   "Kick-off": "kickoff", "Half time": "halftime", "Second half": "second_half", "Waiting for extra time": "et_wait",
   "Extra time started": "et_start", "Extra time break": "et_break", "Extra time second half": "et_second",
@@ -171,7 +172,16 @@ async function dispatchQueued(admin: any, queueId: string) {
     .eq("id", queueId).is("sent_at", null).select("*");
   const q = rows?.[0] as Record<string, string> | undefined;
   if (!q) return Response.json({ skipped: true });
-  const { data: m } = await admin.from("matches").select("home_team_id,away_team_id,competition_id").eq("id", q.match_id).single();
+  const { data: m } = await admin.from("matches").select("home_team_id,away_team_id,competition_id,is_test").eq("id", q.match_id).single();
+  // Test-zone matches only ever notify the main admin, whoever follows the clubs.
+  if (m?.is_test) {
+    const { data: owners } = await admin.rpc("main_admin_ids");
+    const ownerIds = ((owners ?? []) as unknown[]).map((o) => (typeof o === "string" ? o : (o as { main_admin_ids: string }).main_admin_ids));
+    const testSound = soundFor(q.category, q.title_en);
+    const testResult = await deliver(admin, ownerIds, q as unknown as Msg, `/matches/${q.match_id}`, q.match_id, testSound, testSound);
+    await admin.from("push_queue").update({ result: testResult }).eq("id", queueId);
+    return Response.json(testResult);
+  }
   const teams = [m?.home_team_id, m?.away_team_id].filter(Boolean) as string[];
   const ors = [`match_notification_ids.cs.{${q.match_id}}`, ...teams.map((t) => `favorite_team_ids.cs.{${t}}`)];
   if (q.player_id) ors.push(`favorite_player_ids.cs.{${q.player_id}}`);

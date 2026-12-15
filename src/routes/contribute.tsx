@@ -1,3 +1,4 @@
+import { SelfieCapture } from "@/components/selfie-capture";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -229,8 +230,8 @@ function ContributePage() {
                 <p className="mt-1 text-xs text-muted-foreground">Private · visible only to you and the main admin. JPG, PNG or WebP, up to 5 MB.</p>
               </div>
               <div>
-                <label htmlFor="selfie-photo" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Verification selfie</label>
-                <input id="selfie-photo" type="file" accept="image/*" capture="user" className={`${inputCls} mt-1`} onChange={(e) => { setSelfieFile(e.target.files?.[0] ?? null); setApplyError(null); }} />
+                <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Verification selfie</label>
+                <SelfieCapture file={selfieFile} onChange={(file) => { setSelfieFile(file); setApplyError(null); }} />
                 <p className="mt-1 text-xs text-muted-foreground">Take a clear photo of your face holding your civil ID. Private · only the main admin sees it.</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">

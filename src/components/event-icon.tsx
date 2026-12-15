@@ -12,7 +12,7 @@ import { eventLabel } from "@/lib/db";
 
 const ART: Record<string, string> = {
   goal: goal.url, penalty_goal: penaltyGoal.url, penalty: penaltyGoal.url,
-  penalty_miss: penaltyMiss.url, missed_penalty: penaltyMiss.url, own_goal: ownGoal.url,
+  penalty_miss: penaltyMiss.url, missed_penalty: penaltyMiss.url, shootout_goal: penaltyGoal.url, shootout_miss: penaltyMiss.url, own_goal: ownGoal.url,
   yellow: yellowCard.url, red: redCard.url, substitution: substitution.url, sub: substitution.url,
   injury_sub: injurySub.url, injury_substitution: injurySub.url,
   var: varArt.url, VAR: varArt.url, goal_disallowed: varArt.url, red_cancelled: varArt.url, yellow_cancelled: varArt.url, penalty_cancelled: varArt.url, penalty_awarded: varArt.url, note: noteArt.url, notes: noteArt.url,

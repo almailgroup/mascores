@@ -9,7 +9,7 @@ import { allowBellOn } from "@/lib/notification-permission";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AppShell, BackButton, EmptyState, LoadingSkeleton, SectionHeader, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { supabase, formatKickoff, type Competition, type Team, type Match, type StandingRow } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
@@ -257,7 +257,7 @@ function CompetitionPage() {
               return <><SectionHeader title={tx("Knockout")} /><KnockoutBracket ties={bracketTies} /></>;
             }
             if (panelTab === "teams" && !friendly) {
-              return <CompetitionTeams teams={teams.data ?? []} standings={standings.data ?? []} titles={compTitles.data ?? []} />;
+              return <CompetitionTeams teams={teams.data ?? []} standings={standings.data ?? []} titles={compTitles.data ?? []} hidePositions={((c.hidden_sections ?? []) as string[]).includes("team_positions")} hideTitles={((c.hidden_sections ?? []) as string[]).includes("most_titles")} />;
             }
             if (panelTab === "awards" && !friendly) {
               return <AwardsBoard awards={seasonAwards} />;
@@ -571,7 +571,9 @@ function CompetitionOverviewInner({ c, season, teams, titleHolder, titles, divis
 }) {
   const tx = useTx();
   const num = useNum();
+  const { lang } = useI18n();
   const logo = useCompetitionLogo()(c);
+  const hiddenSections = new Set((c.hidden_sections ?? []) as string[]);
 
   // Honours (title holder, most titles, title winners) belong to the live/newest season only.
   const isCurrentSeason = !season || !c.season || season === c.season;
@@ -600,11 +602,11 @@ function CompetitionOverviewInner({ c, season, teams, titleHolder, titles, divis
       {/* Season window, straight under the header like the mockup. */}
       <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl bg-muted/60 p-1">
-            {logo ? <img src={logo} alt="" className="h-full w-full object-contain" /> : <Trophy className="h-6 w-6 text-primary" />}
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-muted/60 p-1.5">
+            {logo ? <img src={logo} alt="" className="max-h-full max-w-full object-contain" /> : <Trophy className="h-6 w-6 text-primary" />}
           </span>
           <div className="min-w-0">
-            <div className="truncate text-base font-black leading-tight">{tx(c.name)}</div>
+            <div className="truncate text-base font-black leading-tight">{lang === "ar" && c.name_ar ? c.name_ar : tx(c.name)}</div>
             <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
               {!friendly && <FlagIcon value={c.country_code ?? c.country} />}
               <span className="truncate">{[tx(c.country), tx(c.category)].filter(Boolean).join(" \u00b7 ")}</span>
@@ -647,9 +649,9 @@ function CompetitionOverviewInner({ c, season, teams, titleHolder, titles, divis
         </section>
       )}
 
-      {showHonours && <div className="grid gap-3 sm:grid-cols-2">
-        <TeamCell label={tx("Title holder")} team={titleHolder} />
-        <TeamCell label={tx("Most titles")} team={best?.team ?? null} note={best ? String(best.titles) : null} />
+      {showHonours && !(hiddenSections.has("title_holder") && hiddenSections.has("most_titles")) && <div className="grid gap-3 sm:grid-cols-2">
+        {!hiddenSections.has("title_holder") && <TeamCell label={tx("Title holder")} team={titleHolder} />}
+        {!hiddenSections.has("most_titles") && <TeamCell label={tx("Most titles")} team={best?.team ?? null} note={best ? String(best.titles) : null} />}
       </div>}
 
       {media.length > 0 && (
@@ -743,53 +745,52 @@ const CELL_ICONS: Record<string, typeof Star> = {
   Country: FlagIco,
 };
 
-/** Trophy-style award cards: bigger portrait, gold ribbon and a clear round badge. */
+/** Season award as a spotlight card, then one tidy row per round in round order. */
 function AwardsBoard({ awards }: { awards: { id: string; award_type: string; round_number: number | null; season: string | null; note: string | null; player: { id: string; name: string; photo_url: string | null } | null }[] }) {
   const tx = useTx();
   const num = useNum();
   if (awards.length === 0) return <EmptyState title={tx("No competition awards yet")} />;
   const season = awards.filter((a) => a.award_type !== "player_of_round");
-  const rounds = awards.filter((a) => a.award_type === "player_of_round");
+  // Rounds always read 1, 2, 3… whatever order they were entered in.
+  const rounds = awards.filter((a) => a.award_type === "player_of_round")
+    .sort((x, y) => (x.round_number ?? Number.MAX_SAFE_INTEGER) - (y.round_number ?? Number.MAX_SAFE_INTEGER));
+  const person = (award: (typeof awards)[number], body: ReactNode, className: string) => award.player
+    ? <Link key={award.id} to="/players/$id" params={{ id: award.player.id }} className={className}>{body}</Link>
+    : <div key={award.id} className={className}>{body}</div>;
   return (
-    <div className="space-y-5">
-      {season.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {season.map((award) => (
-            <div key={award.id} className="relative overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-br from-amber-400/20 via-card to-card p-5 shadow-sm">
-              <span className="absolute end-4 top-4 inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-3 py-1 text-[0.6rem] font-black uppercase tracking-widest text-amber-600 dark:text-amber-300">
-                <Medal className="h-3 w-3" /> {tx("Player of the season")}
-              </span>
-              <div className="flex items-center gap-4">
-                <PlayerAvatar src={award.player?.photo_url} name={award.player?.name} className="h-20 w-20 rounded-2xl ring-2 ring-amber-400/60" />
-                <div className="min-w-0">
-                  <div className="truncate text-lg font-black leading-tight">{tx(award.player?.name) ?? tx("Player")}</div>
-                  {award.season && <div className="mt-1 text-xs font-bold text-muted-foreground">{num(award.season)}</div>}
-                  {award.note && <div className="mt-1 text-xs text-muted-foreground">{tx(award.note)}</div>}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+    <div className="space-y-4">
+      {season.map((award) => person(award, (
+        <>
+          <PlayerAvatar src={award.player?.photo_url} name={award.player?.name} className="h-16 w-16 shrink-0 rounded-2xl" />
+          <div className="min-w-0 flex-1">
+            <div className="inline-flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-primary"><Medal className="h-3.5 w-3.5" />{tx("Player of the season")}</div>
+            <div className="mt-1 truncate text-lg font-black leading-tight">{tx(award.player?.name) ?? tx("Player")}</div>
+            {award.note && <div className="mt-0.5 truncate text-xs text-muted-foreground">{tx(award.note)}</div>}
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+        </>
+      ), "flex items-center gap-4 rounded-2xl border border-primary/25 bg-primary/5 p-4 shadow-sm"))}
       {rounds.length > 0 && (
-        <section className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="border-b border-border bg-muted/40 px-4 py-2.5 text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{tx("Player of the round")}</div>
+        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <h2 className="text-sm font-black">{tx("Player of the round")}</h2>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[0.65rem] font-bold tabular-nums text-muted-foreground">{num(rounds.length)}</span>
+          </div>
           <div className="divide-y divide-border">
-            {rounds.map((award) => (
-              <div key={award.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[0.7rem] font-black text-primary">
-                  {award.round_number != null ? num(award.round_number) : "—"}
-                </span>
-                <PlayerAvatar src={award.player?.photo_url} name={award.player?.name} />
+            {rounds.map((award) => person(award, (
+              <>
+                <div className="w-12 shrink-0 text-center">
+                  <div className="text-[0.55rem] font-bold uppercase tracking-wider text-muted-foreground">{tx("Round")}</div>
+                  <div className="text-lg font-black leading-none tabular-nums text-primary">{award.round_number != null ? num(award.round_number) : "—"}</div>
+                </div>
+                <PlayerAvatar src={award.player?.photo_url} name={award.player?.name} className="h-11 w-11 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-bold">{tx(award.player?.name) ?? tx("Player")}</div>
-                  <div className="truncate text-[0.7rem] text-muted-foreground">
-                    {tx("Round")} {award.round_number != null ? num(award.round_number) : "—"}{award.season ? ` · ${num(award.season)}` : ""}
-                  </div>
+                  {award.note && <div className="truncate text-[0.7rem] text-muted-foreground">{tx(award.note)}</div>}
                 </div>
-                <Medal className="h-4 w-4 shrink-0 text-amber-500" />
-              </div>
-            ))}
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+              </>
+            ), "flex items-center gap-3 px-4 py-3 active:bg-muted/60"))}
           </div>
         </section>
       )}

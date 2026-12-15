@@ -135,6 +135,37 @@ export type Database = {
           },
         ]
       }
+      admin_notes: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          done: boolean
+          id: string
+          photo_paths: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          id?: string
+          photo_paths?: string[]
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          id?: string
+          photo_paths?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_unlock_attempts: {
         Row: {
           attempted_at: string
@@ -180,6 +211,7 @@ export type Database = {
           email: string | null
           id: string
           message: string
+          photo_paths: string[]
           replied_at: string | null
           user_id: string | null
         }
@@ -190,6 +222,7 @@ export type Database = {
           email?: string | null
           id?: string
           message: string
+          photo_paths?: string[]
           replied_at?: string | null
           user_id?: string | null
         }
@@ -199,6 +232,7 @@ export type Database = {
           email?: string | null
           id?: string
           message?: string
+          photo_paths?: string[]
           replied_at?: string | null
           user_id?: string | null
         }
@@ -528,7 +562,9 @@ export type Database = {
           featured: boolean
           followers_override: number | null
           format: string
+          half_minutes: number
           has_knockout: boolean
+          hidden_sections: string[]
           hidden_tabs: string[]
           higher_division_id: string | null
           id: string
@@ -564,7 +600,9 @@ export type Database = {
           featured?: boolean
           followers_override?: number | null
           format?: string
+          half_minutes?: number
           has_knockout?: boolean
+          hidden_sections?: string[]
           hidden_tabs?: string[]
           higher_division_id?: string | null
           id?: string
@@ -599,7 +637,9 @@ export type Database = {
           featured?: boolean
           followers_override?: number | null
           format?: string
+          half_minutes?: number
           has_knockout?: boolean
+          hidden_sections?: string[]
           hidden_tabs?: string[]
           higher_division_id?: string | null
           id?: string
@@ -1346,6 +1386,7 @@ export type Database = {
           completed_at: string | null
           created_at: string
           events_ordered: boolean
+          half_minutes: number
           hide_lineups: boolean
           hide_media: boolean
           hide_momentum: boolean
@@ -1357,6 +1398,7 @@ export type Database = {
           home_score: number | null
           home_team_id: string | null
           id: string
+          is_test: boolean
           kickoff_at: string | null
           kickoff_date: string | null
           lineup_mode: string
@@ -1391,6 +1433,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           events_ordered?: boolean
+          half_minutes?: number
           hide_lineups?: boolean
           hide_media?: boolean
           hide_momentum?: boolean
@@ -1402,6 +1445,7 @@ export type Database = {
           home_score?: number | null
           home_team_id?: string | null
           id?: string
+          is_test?: boolean
           kickoff_at?: string | null
           kickoff_date?: string | null
           lineup_mode?: string
@@ -1435,6 +1479,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           events_ordered?: boolean
+          half_minutes?: number
           hide_lineups?: boolean
           hide_media?: boolean
           hide_momentum?: boolean
@@ -1446,6 +1491,7 @@ export type Database = {
           home_score?: number | null
           home_team_id?: string | null
           id?: string
+          is_test?: boolean
           kickoff_at?: string | null
           kickoff_date?: string | null
           lineup_mode?: string
@@ -3841,10 +3887,15 @@ export type Database = {
         Args: { _scope: string; _team?: string; _uid: string }
         Returns: boolean
       }
+      hidden_test_match_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       is_admin: { Args: { _uid: string }; Returns: boolean }
       is_blocked_between: { Args: { _a: string; _b: string }; Returns: boolean }
       is_main_admin: { Args: { _uid: string }; Returns: boolean }
       is_suspended: { Args: { _uid: string }; Returns: boolean }
+      main_admin_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       match_prediction_tally: {
         Args: { _match_id: string }
         Returns: {
@@ -3852,6 +3903,16 @@ export type Database = {
           votes: number
         }[]
       }
+      match_push_score: {
+        Args: {
+          _ar: boolean
+          _match: string
+          _pens?: boolean
+          _scoring_team: string
+        }
+        Returns: string
+      }
+      match_voting_open: { Args: { _match: string }; Returns: boolean }
       merge_records: {
         Args: { _drop: string; _keep: string; _kind: string }
         Returns: undefined

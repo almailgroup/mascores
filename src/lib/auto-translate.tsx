@@ -25,7 +25,9 @@ const Ctx = createContext<{
 });
 
 const AR_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
-const CACHE_KEY = "mas.translations.ar";
+const CACHE_KEY = "mas.translations.ar.v2";
+/** Initials such as "A.A. Doukhi" hide the first name, so a translator can only guess it: never translate them. */
+export const INITIALS_NAME = /^([A-Z]\.)+\s/;
 
 /** Arabic mode shows Arabic-Indic numerals everywhere, including inside translated text. */
 export function toArabicDigits(value: string): string {
@@ -94,7 +96,7 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
     }, 1200);
     // Prewarm the full server-side dictionary once so nothing waits on the AI translator.
     void loadDictionary({ data: { locale: "ar" } })
-      .then((dict) => { if (alive && dict && Object.keys(dict).length > 0) setMap((prev) => ({ ...dict, ...prev })); })
+      .then((dict) => { if (alive && dict && Object.keys(dict).length > 0) setMap((prev) => ({ ...prev, ...dict })); })
       .catch(() => undefined)
       .finally(() => {
         if (!alive) return;
@@ -142,6 +144,7 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
     if (lang === "en" || !value || typeof value !== "string") return value;
     if (!/[A-Za-z]/.test(value)) return toArabicDigits(value) as T;
     const key = value.trim();
+    if (INITIALS_NAME.test(key)) return value;
     const instant = UI_AR[key];
     if (instant) return instant as T;
     const cached = map[key];
@@ -202,6 +205,27 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
 
 export function useTranslationReady() {
   return useContext(Ctx).ready;
+}
+
+type NamedPerson = { name?: string | null; name_ar?: string | null; short_name?: string | null; short_name_ar?: string | null } | null | undefined;
+
+/**
+ * Lineup/timeline player name. English shows the short form ("A. Aziz"); Arabic always
+ * uses the saved Arabic name or the full name's translation, never a translated abbreviation.
+ */
+export function usePlayerName(): (player: NamedPerson) => string {
+  const { lang } = useI18n();
+  const tx = useContext(Ctx).tx;
+  return useCallback((player: NamedPerson) => {
+    if (!player) return "";
+    if (lang === "ar") return player.short_name_ar || player.name_ar || tx(player.name ?? "") || "";
+    const stored = (player.short_name ?? "").trim();
+    if (stored) return stored;
+    const name = (player.name ?? "").trim().replace(/\s+/g, " ");
+    const parts = name.split(" ");
+    if (parts.length < 2 || /[\u0600-\u06FF]/.test(name)) return name;
+    return `${parts.slice(0, -1).map((w) => `${w[0]!.toUpperCase()}.`).join("")} ${parts[parts.length - 1]!}`;
+  }, [lang, tx]);
 }
 
 /** Map an Arabic search term back to the English source terms stored in the database. */

@@ -261,44 +261,52 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
   return (
     <section className={title ? "mb-8 mt-10" : "mb-8"}>
       {title && <SectionHeader title={title} />}
-      <div data-no-gesture className="flex flex-wrap items-center gap-1 border-b border-border pb-3">
-        <Button variant="ghost" size="sm" aria-expanded={filterOpen}
-          onClick={() => setFilterOpen(true)}
-          className="h-9 shrink-0 gap-1.5 rounded-md border px-3 text-xs font-semibold shadow-sm">
-          <ListFilter className="size-4" />
-          {tx("Filter")}
-        </Button>
-        {teamFilters.map((teamFilter, i) => (
-          <span key={teamFilter.id} className="flex items-center gap-1">
-            {i === 1 && <span className="text-[10px] font-bold text-muted-foreground">vs</span>}
-            <button type="button" onClick={() => setTeamFilters((cur) => cur.filter((f) => f.id !== teamFilter.id))} aria-label={tx("Clear team filter")}
-              className="flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2 text-xs font-semibold text-primary">
-              <TeamCrest name={teamFilter.name} logo={teamFilter.logo_url} className="h-5 w-5" rounded="rounded-full" />
-              <span className="max-w-24 truncate">{tx(teamFilter.name)}</span>
-              <X className="size-3.5" />
-            </button>
-          </span>
-        ))}
-        {!hideLive && (
-          <Button variant="ghost" size="sm" aria-pressed={status === "live"}
-            onClick={() => setStatus(status === "live" ? null : "live")}
-            className={`h-9 shrink-0 gap-1.5 rounded-md px-3 text-xs font-semibold transition ${status === "live" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90 hover:text-destructive-foreground" : "bg-transparent text-foreground hover:bg-muted"}`}
-          >
-            <span className={`size-1.5 rounded-full ${status === "live" ? "bg-destructive-foreground" : "bg-destructive"}`} />
-            {t("board.live")}{liveCount > 0 ? ` (${liveCount})` : ""}
+      <div data-no-gesture className="space-y-2 border-b border-border pb-3">
+        {/* Row 1: what to show. Three equal segments across the full width. */}
+        <div role="group" aria-label={tx("Matches")} className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+          {([
+            ["live", `${t("board.live")}${liveCount > 0 ? ` (${liveCount})` : ""}`],
+            ["upcoming", tx("Upcoming")],
+            ["finished", tx("Results")],
+          ] as const).map(([key, label]) => {
+            const on = status === key;
+            return (
+              <button key={key} type="button" aria-pressed={on}
+                onClick={() => setStatus(on && key !== "upcoming" ? null : key)}
+                className={`flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition ${on ? (key === "live" ? "bg-destructive text-destructive-foreground shadow-sm" : "bg-background text-foreground shadow-sm") : "text-muted-foreground"}`}>
+                {key === "live" && <span className={`size-1.5 shrink-0 rounded-full ${on ? "bg-destructive-foreground" : "bg-destructive"}`} />}
+                <span className="truncate">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+        {/* Row 2: filter on one side, the day picker stretched across the rest. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" size="sm" aria-expanded={filterOpen}
+            onClick={() => setFilterOpen(true)}
+            className="h-10 shrink-0 gap-1.5 rounded-xl border px-3 text-xs font-semibold shadow-xs">
+            <ListFilter className="size-4" />
+            {tx("Filter")}
           </Button>
-        )}
-        <Button variant={status === "upcoming" ? "secondary" : "ghost"} size="sm" aria-pressed={status === "upcoming"}
-          onClick={() => { if (status !== "upcoming") setStatus("upcoming"); }}
-          className="h-9 shrink-0 rounded-md px-2 text-xs font-semibold">
-          {tx("Upcoming")}
-        </Button>
-        <div className="ms-auto flex h-9 min-w-0 items-center gap-0">
-          <Button variant="ghost" size="icon" className="size-8 rounded-md text-muted-foreground" onClick={() => { setOffset(offset - 1); setStatus(null); }} aria-label={tx("Previous day")}><ChevronLeft className="size-4" /></Button>
-          <Button variant="ghost" onClick={() => setCalendarOpen(true)} className="h-9 min-w-0 gap-1.5 px-2 text-xs font-semibold"><CalendarDays className="size-3.5 text-muted-foreground" />{status === "upcoming" ? (lang === "ar" ? "التقويم" : "Calendar") : dayLabel}</Button>
-          <Button variant="ghost" size="icon" className="size-8 rounded-md text-muted-foreground" onClick={() => { setOffset(offset + 1); setStatus(null); }} aria-label={tx("Next day")}><ChevronRight className="size-4" /></Button>
+          <div className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-border shadow-xs">
+            <Button variant="ghost" size="icon" className="size-10 shrink-0 rounded-xl text-muted-foreground" onClick={() => { setOffset(offset - 1); setStatus(null); }} aria-label={tx("Previous day")}><ChevronLeft className="size-4" /></Button>
+            <Button variant="ghost" onClick={() => setCalendarOpen(true)} className="h-10 min-w-0 flex-1 gap-1.5 rounded-none px-1 text-xs font-semibold"><CalendarDays className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{status === "upcoming" ? (lang === "ar" ? "التقويم" : "Calendar") : dayLabel}</span></Button>
+            <Button variant="ghost" size="icon" className="size-10 shrink-0 rounded-xl text-muted-foreground" onClick={() => { setOffset(offset + 1); setStatus(null); }} aria-label={tx("Next day")}><ChevronRight className="size-4" /></Button>
+          </div>
+          {teamFilters.map((teamFilter, i) => (
+            <span key={teamFilter.id} className="flex items-center gap-1">
+              {i === 1 && <span className="text-[10px] font-bold text-muted-foreground">vs</span>}
+              <button type="button" onClick={() => setTeamFilters((cur) => cur.filter((f) => f.id !== teamFilter.id))} aria-label={tx("Clear team filter")}
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-2 text-xs font-semibold text-primary">
+                <TeamCrest name={teamFilter.name} logo={teamFilter.logo_url} className="h-5 w-5" rounded="rounded-full" />
+                <span className="max-w-24 truncate">{tx(teamFilter.name)}</span>
+                <X className="size-3.5" />
+              </button>
+            </span>
+          ))}
         </div>
       </div>
+
       {calendarOpen && <MonthCalendar day={day} onPick={(selected) => {
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const pick = new Date(selected); pick.setHours(0, 0, 0, 0);

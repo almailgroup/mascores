@@ -260,6 +260,23 @@ export function CompetitionsPanel({ onOpen }: { onOpen: (c: Competition) => void
                   })}
                 </div>
               </Field></div>
+              <div className="sm:col-span-2"><Field label="Overview details to hide">
+                <div className="flex flex-wrap gap-2">
+                  {([["most_titles", "Most titles"], ["title_holder", "Title holder"], ["team_positions", "Position & points in Teams"]] as const).map(([key, label]) => {
+                    const hidden = (form.hidden_sections ?? []).includes(key);
+                    return (
+                      <button type="button" key={key} onClick={() => setForm({ ...form, hidden_sections: hidden ? (form.hidden_sections ?? []).filter((item) => item !== key) : [...(form.hidden_sections ?? []), key] })}
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${hidden ? "border-destructive bg-destructive/10 text-destructive" : "border-border"}`}>
+                        {label}{hidden ? " · hidden" : ""}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field></div>
+              <Field label="Half length (minutes)">
+                <input type="number" min={1} max={60} className={inputCls} value={form.half_minutes ?? 45}
+                  onChange={(e) => setForm({ ...form, half_minutes: Math.min(60, Math.max(1, Math.round(Number(e.target.value) || 45))) })} />
+              </Field>
               <label className="flex items-start gap-2 rounded-xl border border-border bg-card p-3 text-xs sm:col-span-2">
                 <input type="checkbox" className="mt-0.5 h-4 w-4" checked={form.has_knockout ?? false} onChange={(e) => setForm({ ...form, has_knockout: e.target.checked })} />
                 <span><strong className="block">Has knockout rounds</strong>Adds a Knockout section next to the table, where the ties can be set even before the clubs are known.</span>

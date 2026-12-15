@@ -47,27 +47,41 @@ export function formatClock(seconds: number): string {
   return `${mm}:${String(ss).padStart(2, "0")}`;
 }
 
-const PERIOD_CAP: Record<string, number> = { "1h": 2700, "2h": 5400, et1: 6300, et2: 7200 };
-const PERIOD_START: Record<string, number> = { "1h": 0, "2h": 2700, et1: 5400, et2: 6300 };
+type ClockMatch = { period?: string | null; half_minutes?: number | null };
+
+/** Period boundaries in seconds for a match whose halves last `half_minutes` (45 unless the competition says otherwise). Extra-time halves stay 15 minutes. */
+export function periodBounds(halfMinutes?: number | null) {
+  const half = Math.max(1, Math.round(Number(halfMinutes) || 45)) * 60;
+  const full = half * 2;
+  return {
+    half, full, etBreak: full + 900, etEnd: full + 1800,
+    cap: { "1h": half, "2h": full, et1: full + 900, et2: full + 1800 } as Record<string, number>,
+    start: { "1h": 0, "2h": half, et1: full, et2: full + 900 } as Record<string, number>,
+  };
+}
+
+const PERIODS = ["1h", "2h", "et1", "et2"];
 
 /** Period changes are explicit; an unassigned legacy clock remains in the first half. */
-export function livePeriod(m: { period?: string | null }, _seconds: number): string {
-  if (m.period && m.period in PERIOD_CAP) return m.period;
+export function livePeriod(m: ClockMatch, _seconds: number): string {
+  if (m.period && PERIODS.includes(m.period)) return m.period;
   return "1h";
 }
 
 /** Live clock that stays in its period: past 45:00 in the 1st half shows "45+2'" until the admin starts the next one. */
-export function formatLiveClock(m: { period?: string | null }, seconds: number): string {
+export function formatLiveClock(m: ClockMatch, seconds: number): string {
   const period = livePeriod(m, seconds);
-  const cap = PERIOD_CAP[period];
+  const b = periodBounds(m.half_minutes);
+  const cap = b.cap[period] ?? b.half;
   if (seconds >= cap) return `${cap / 60}+${Math.floor((seconds - cap) / 60) + 1}'`;
-  return formatClock(Math.max(seconds, PERIOD_START[period]));
+  return formatClock(Math.max(seconds, b.start[period] ?? 0));
 }
 
 /** Whole live minute for compact lists, e.g. "45+3'" or "67'". */
-export function liveMinuteLabel(m: { period?: string | null }, seconds: number): string {
+export function liveMinuteLabel(m: ClockMatch, seconds: number): string {
   const period = livePeriod(m, seconds);
-  const cap = PERIOD_CAP[period];
+  const b = periodBounds(m.half_minutes);
+  const cap = b.cap[period] ?? b.half;
   if (seconds >= cap) return `${cap / 60}+${Math.floor((seconds - cap) / 60) + 1}'`;
   return `${Math.floor(seconds / 60) + 1}'`;
 }
@@ -126,6 +140,8 @@ export const EVENT_META: Record<string, { label: string; icon: string }> = {
   yellow_cancelled: { label: "Yellow card cancelled", icon: "↩️" },
   penalty_cancelled: { label: "Penalty cancelled", icon: "🚫" },
   penalty_awarded: { label: "Penalty awarded", icon: "🎯" },
+  shootout_goal: { label: "Shootout penalty scored", icon: "🥅" },
+  shootout_miss: { label: "Shootout penalty missed", icon: "❌" },
   assist: { label: "Assist", icon: "👟" },
   note: { label: "Note", icon: "📝" },
 };

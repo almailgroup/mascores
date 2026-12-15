@@ -49,7 +49,7 @@ export function MatchesPanel({ competitionId, season = null, friendly = false }:
   const matchesQ = useQuery({
     queryKey: ["admin", "matches", competitionId, season],
     queryFn: async () => {
-      let query = supabase.from("matches").select("*").eq("competition_id", competitionId);
+      let query = supabase.from("matches").select("*").eq("competition_id", competitionId).eq("is_test", false);
       if (season) query = query.eq("season", season);
       const { data } = await query.order("kickoff_at", { nullsFirst: false });
       return (data ?? []) as Match[];

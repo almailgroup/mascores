@@ -30,7 +30,8 @@ export async function translateTexts(texts: string[], locale: string): Promise<T
     .in("source_text", unique);
   for (const row of cached ?? []) out[row.source_text] = row.translated_text;
 
-  const missing = unique.filter((t) => !out[t]);
+  // Initials-only names ("A.A. Doukhi") hide the first name; a model would invent one.
+  const missing = unique.filter((t) => !out[t] && !/^([A-Z]\.)+\s/.test(t));
   if (missing.length === 0) return out;
 
   const apiKey = process.env["LOVABLE_API_KEY"];

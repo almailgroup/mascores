@@ -5,7 +5,7 @@ import { readStatsPhoto } from "@/lib/stats-photo.functions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  supabase, STATUS_LABELS, matchClockSeconds, formatClock, formatLiveClock, livePeriod,
+  supabase, STATUS_LABELS, matchClockSeconds, formatClock, formatLiveClock, livePeriod, periodBounds,
   ratingClass, formatRating,
   type Match, type Team, type Player, type MatchEvent, type Lineup,
 } from "@/lib/db";
@@ -47,6 +47,8 @@ export const EVENT_TYPES = [
   { v: "red_cancelled", l: "Red card cancelled" },
   { v: "yellow_cancelled", l: "Yellow card cancelled" },
   { v: "note", l: "Note" },
+  { v: "shootout_goal", l: "Shootout penalty scored" },
+  { v: "shootout_miss", l: "Shootout penalty missed" },
 ];
 
 const GOAL_KINDS = [
@@ -1145,7 +1147,7 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
         {/* Quick event buttons */}
         <h3 className="mb-2 mt-5 text-sm font-bold">Add match event</h3>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {EVENT_TYPES.filter((t) => t.v !== "penalty_goal" && t.v !== "own_goal").map((t) => (
+          {EVENT_TYPES.filter((t) => t.v !== "penalty_goal" && t.v !== "own_goal" && !t.v.startsWith("shootout_")).map((t) => (
             <button key={t.v} className={btnGhost} onClick={() => setComposer({ type: t.v })}><EventIcon type={t.v} className="h-5 w-5" /> {t.l}</button>
           ))}
         </div>
@@ -1447,29 +1449,31 @@ function PeriodBoxes({ match, seconds, patchMatch }: { match: Match; seconds: nu
   const live = match.status === "live";
   const shootout = live && match.home_pen != null;
   const base = match.timer_elapsed_seconds ?? 0;
+  const pb = periodBounds(match.half_minutes);
+  const hm = pb.half / 60;
   const phase = shootout ? "pens"
     : live ? livePeriod(match, seconds)
-    : match.status === "ht" ? (base >= 5400 ? "etht" : "ht") : match.status;
+    : match.status === "ht" ? (base >= pb.full ? "etht" : "ht") : match.status;
   const clock = formatLiveClock(match, seconds);
   const startAt = (from: number, period: string, extra: Partial<Match> = {}) => patchMatch({ status: "live", period, timer_running: true, timer_started_at: now(), timer_elapsed_seconds: from, home_pen: null, away_pen: null, ...extra });
   const keep = (lo: number, k: string) => (phase === k && seconds >= lo ? seconds : lo);
   type B = { key: string; label: string; sub?: string; active: boolean; run: () => Promise<void> | void };
   const main: B[] = [
     { key: "1h", label: "1st half", sub: phase === "1h" ? clock : "-", active: phase === "1h", run: () => startAt(keep(0, "1h"), "1h") },
-    { key: "ht", label: "HT", active: phase === "ht", run: () => patchMatch({ status: "ht", ...stop, timer_elapsed_seconds: 2700, live_minute: 45 }) },
-    { key: "2h", label: "2nd half", sub: phase === "2h" ? clock : "-", active: phase === "2h", run: () => startAt(keep(2700, "2h"), "2h") },
-    { key: "ft", label: "Confirm FT", active: match.status === "ft", run: () => patchMatch({ status: "ft", ...stop, timer_elapsed_seconds: 5400, home_pen: null, away_pen: null }) },
+    { key: "ht", label: "HT", active: phase === "ht", run: () => patchMatch({ status: "ht", ...stop, timer_elapsed_seconds: pb.half, live_minute: hm }) },
+    { key: "2h", label: "2nd half", sub: phase === "2h" ? clock : "-", active: phase === "2h", run: () => startAt(keep(pb.half, "2h"), "2h") },
+    { key: "ft", label: "Confirm FT", active: match.status === "ft", run: () => patchMatch({ status: "ft", ...stop, timer_elapsed_seconds: pb.full, home_pen: null, away_pen: null }) },
   ];
   const et: B[] = [
-    { key: "etwait", label: "Waiting for extra time", active: match.status === "etwait", run: () => patchMatch({ status: "etwait", ...stop, timer_elapsed_seconds: 5400, live_minute: 90, home_pen: null, away_pen: null }) },
-    { key: "et1", label: "Extra time 1st half", sub: phase === "et1" ? clock : "-", active: phase === "et1", run: () => startAt(keep(5400, "et1"), "et1") },
-    { key: "etht", label: "Extra time break", active: phase === "etht", run: () => patchMatch({ status: "ht", ...stop, timer_elapsed_seconds: 6300, live_minute: 105 }) },
-    { key: "et2", label: "Extra time 2nd half", sub: phase === "et2" ? clock : "-", active: phase === "et2", run: () => startAt(keep(6300, "et2"), "et2") },
-    { key: "aet", label: "Confirm FT after ET", active: match.status === "aet", run: () => patchMatch({ status: "aet", ...stop, timer_elapsed_seconds: 7200, home_pen: null, away_pen: null }) },
+    { key: "etwait", label: "Waiting for extra time", active: match.status === "etwait", run: () => patchMatch({ status: "etwait", ...stop, timer_elapsed_seconds: pb.full, live_minute: hm * 2, home_pen: null, away_pen: null }) },
+    { key: "et1", label: "Extra time 1st half", sub: phase === "et1" ? clock : "-", active: phase === "et1", run: () => startAt(keep(pb.full, "et1"), "et1") },
+    { key: "etht", label: "Extra time break", active: phase === "etht", run: () => patchMatch({ status: "ht", ...stop, timer_elapsed_seconds: pb.etBreak, live_minute: hm * 2 + 15 }) },
+    { key: "et2", label: "Extra time 2nd half", sub: phase === "et2" ? clock : "-", active: phase === "et2", run: () => startAt(keep(pb.etBreak, "et2"), "et2") },
+    { key: "aet", label: "Confirm FT after ET", active: match.status === "aet", run: () => patchMatch({ status: "aet", ...stop, timer_elapsed_seconds: pb.etEnd, home_pen: null, away_pen: null }) },
   ];
   const pens: B[] = [
     { key: "pens", label: "Penalties", sub: shootout ? `${match.home_pen}-${match.away_pen}` : "-", active: shootout,
-      run: () => patchMatch({ status: "live", ...stop, timer_elapsed_seconds: Math.max(base, 5400), home_pen: match.home_pen ?? 0, away_pen: match.away_pen ?? 0 }) },
+      run: () => patchMatch({ status: "live", ...stop, timer_elapsed_seconds: Math.max(base, pb.full), home_pen: match.home_pen ?? 0, away_pen: match.away_pen ?? 0 }) },
     { key: "pen", label: "Confirm FT after penalties", active: match.status === "pen", run: () => patchMatch({ status: "pen", ...stop, home_pen: match.home_pen ?? 0, away_pen: match.away_pen ?? 0 }) },
   ];
   const resetToScheduled = async () => {
@@ -1490,16 +1494,42 @@ function PeriodBoxes({ match, seconds, patchMatch }: { match: Match; seconds: nu
       ))}
     </div>
   );
-  const penInput = (side: "home_pen" | "away_pen") => (
-    <div className="flex items-center gap-1">
-      <button type="button" className="h-9 w-9 rounded-md bg-muted text-lg" onClick={() => patchMatch({ [side]: Math.max(0, (match[side] ?? 0) - 1) } as Partial<Match>)}>-</button>
-      <span className="w-8 text-center text-lg font-bold tabular-nums">{match[side] ?? 0}</span>
-      <button type="button" className="h-9 w-9 rounded-md bg-muted text-lg" onClick={() => patchMatch({ [side]: (match[side] ?? 0) + 1 } as Partial<Match>)}>+</button>
+  const qc = useQueryClient();
+  const [kickBusy, setKickBusy] = useState(false);
+  /** Each kick is saved as a match event, so it is announced and can be edited later to add the taker. */
+  const kick = async (teamId: string | null, scored: boolean) => {
+    if (!teamId || kickBusy) return;
+    setKickBusy(true);
+    try {
+      const { error } = await supabase.from("match_events").insert({ match_id: match.id, team_id: teamId, type: scored ? "shootout_goal" : "shootout_miss", minute: null } as never);
+      if (error) { toast.error(error.message); return; }
+      toast.success(scored ? "Penalty scored" : "Penalty missed", { description: "Tap it under Match events to add the taker." });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin", "events", match.id] }),
+        qc.invalidateQueries({ queryKey: ["match-events", match.id] }),
+        qc.invalidateQueries({ queryKey: ["match", match.id] }),
+      ]);
+      await patchMatch({ timer_running: false });
+    } finally { setKickBusy(false); }
+  };
+  const kickRow = (label: string, teamId: string | null, score: number | null) => (
+    <div className="flex items-center gap-2">
+      <span className="min-w-0 flex-1 truncate font-semibold">{label}</span>
+      <span className="w-6 text-center text-lg font-bold tabular-nums">{score ?? 0}</span>
+      <button type="button" disabled={kickBusy} className="h-10 rounded-md bg-success/15 px-3 text-xs font-bold text-success disabled:opacity-50" onClick={() => void kick(teamId, true)}>Scored</button>
+      <button type="button" disabled={kickBusy} className="h-10 rounded-md bg-destructive/10 px-3 text-xs font-bold text-destructive disabled:opacity-50" onClick={() => void kick(teamId, false)}>Missed</button>
     </div>
   );
   return (
     <div className="mt-4 text-left">
       <label className="mb-3 flex items-center justify-center gap-2 text-xs"><input type="checkbox" checked={!!match.alerts_muted} onChange={(e) => patchMatch({ alerts_muted: e.target.checked })} /> Hide notifications for this match</label>
+      <label className="mb-3 flex items-center justify-center gap-2 text-xs">
+        Half length
+        <input type="number" min={1} max={60} defaultValue={match.half_minutes ?? 45} key={match.half_minutes}
+          className="h-9 w-16 rounded-md border border-border bg-background px-2 text-center text-base"
+          onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 60 && v !== (match.half_minutes ?? 45)) void patchMatch({ half_minutes: v } as Partial<Match>); }} />
+        minutes
+      </label>
       <div className="mb-2 text-center text-sm font-bold">Edit period</div>
       {row(main, "grid-cols-4")}
       <div className="mb-1 mt-3 text-[0.7rem] font-semibold uppercase text-muted-foreground">Extra time</div>
@@ -1507,8 +1537,10 @@ function PeriodBoxes({ match, seconds, patchMatch }: { match: Match; seconds: nu
       <div className="mb-1 mt-3 text-[0.7rem] font-semibold uppercase text-muted-foreground">Penalty shootout</div>
       {row(pens, "grid-cols-2")}
       {(shootout || match.status === "pen") && (
-        <div className="mt-2 flex items-center justify-between rounded-lg bg-muted/60 p-2 text-xs">
-          <span className="font-semibold">Home</span>{penInput("home_pen")}<span className="text-muted-foreground">pens</span>{penInput("away_pen")}<span className="font-semibold">Away</span>
+        <div className="mt-2 grid gap-2 rounded-lg bg-muted/60 p-2 text-xs">
+          {kickRow("Home", match.home_team_id, match.home_pen)}
+          {kickRow("Away", match.away_team_id, match.away_pen)}
+          <p className="text-[0.65rem] text-muted-foreground">Every kick sends a notification and is listed under Match events, where you can add the taker or delete it.</p>
         </div>
       )}
       <div className="mt-3 grid grid-cols-5 gap-2">
