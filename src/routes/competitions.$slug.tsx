@@ -1,3 +1,4 @@
+import { MediaCard } from "@/components/media-card";
 import { getSeoInfo, seoHead } from "@/lib/seo-head";
 import { hasStandings } from "@/lib/match-result";
 import { TeamCrest } from "@/components/team-crest";
@@ -31,7 +32,7 @@ import { compareGroupLabels } from "@/lib/group-order";
 import { currentCompetitionRound, compareCompetitionRounds, fixtureTime } from "@/lib/competition-match-order";
 import { mergeKnockoutMatches } from "@/lib/knockout-ties";
 import { mostCompetitionTitle, type CompetitionTitleTotal } from "@/lib/competition-titles";
-import { preserveHeaderOnTabSwitch, scrollPreservingHeader, useCollapsingHeader } from "@/hooks/use-collapsing-header";
+import { scrollPreservingHeader, useCollapsingHeader } from "@/hooks/use-collapsing-header";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { Button } from "@/components/ui/button";
 import { CompetitionRoundTeam } from "@/components/competition-round-team";
@@ -208,7 +209,6 @@ function CompetitionPage() {
   const activeTab: CompTab = tabs.includes(tab) ? tab : "overview";
   const handleTabChange = (next: CompTab) => {
     if (next === activeTab) return;
-    preserveHeaderOnTabSwitch();
     setTab(next);
   };
   const theme = competitionTheme({ slug: c.slug, name: c.name });
@@ -263,7 +263,7 @@ function CompetitionPage() {
               return <AwardsBoard awards={seasonAwards} />;
             }
             if (panelTab === "media") {
-              return media.data && media.data.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{media.data.map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="rounded-lg border border-border bg-card p-4 hover:border-primary"><div className="text-xs font-bold uppercase text-primary">{item.source}</div><div className="mt-1 font-semibold">{tx(item.title) || tx("Open media")}</div><div className="mt-1 truncate text-xs text-muted-foreground">{item.url}</div></a>)}</div> : <EmptyState title={tx("No competition media yet")} />;
+              return media.data && media.data.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{media.data.map((item) => <MediaCard key={item.id} url={item.url} title={tx(item.title) || tx("Open media")} source={item.source} logo={c.logo_url} />)}</div> : <EmptyState title={tx("No competition media yet")} />;
             }
             if (panelTab === "news") return <LinkedNews kind="competition" id={c.id} />;
             return null;

@@ -1,6 +1,6 @@
 import { getSeoInfo, seoHead } from "@/lib/seo-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MediaGallery } from "@/components/media-gallery";
 import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
@@ -627,6 +627,14 @@ function TeamMatches({ data, teamId, nextId, active = true }: { data: MatchWithT
     resetPosition.current = window.scrollY;
     setShowToday(false);
   };
+  // Marks the fixture the tab opens on, so the tab glides in already resting on it.
+  useLayoutEffect(() => {
+    const nodes = Array.from(top.current?.querySelectorAll<HTMLElement>("[data-fixture-id]") ?? []);
+    for (const node of nodes) {
+      if (node.dataset.fixtureId === targetId) node.setAttribute("data-tab-focus", "");
+      else node.removeAttribute("data-tab-focus");
+    }
+  });
   useEffect(() => {
     if (!active) return;
     let secondFrame = 0;

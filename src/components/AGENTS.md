@@ -14,3 +14,4 @@
 - Tabbed views share SwipeTabGroup, SwipeTabs and SwipeTabPanels with a stable gesture controller and background pre-mounted panels so swipes and gliding underlines stay synchronized in LTR and RTL without mid-swipe mounting, scroll jumps, or blocking nested scrollers/edge-back gestures.
 - Knockout brackets merge fixture-backed ties with manual placeholders; linked matches own the round, teams and scores in admin and public views.
 - Competition title totals combine saved competition-team rows, every title-history winner and manually picked teams; saving totals never edits season winners, and the public overview shows only Most titles without a separate Title winners list.
+- Tab panels mark their opening card with `data-tab-focus`; the pager glides in resting on it and scrolls once at handover, so pages never scroll after the animation.

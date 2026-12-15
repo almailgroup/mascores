@@ -12,7 +12,9 @@ import {
 } from "react";
 import { ChevronRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { preserveHeaderOnTabSwitch } from "@/hooks/use-collapsing-header";
+import { preserveHeaderOnTabSwitch, scrollPreservingHeader } from "@/hooks/use-collapsing-header";
+
+const COLLAPSING_HEADER_SELECTOR = "[data-refresh-header], .match-hero, .club-profile-header, .collapsing-comp-header";
 import {
   clamp,
   continuousDragPos,
@@ -543,6 +545,7 @@ export function SwipeTabPanels<T extends string>({
   }, []);
 
   const focusOffsetsRef = useRef<number[]>([]);
+  const tapFocusRef = useRef(0);
 
   const applyMotionFrame = useCallback(
     (frame: PanelMotionFrame | null) => {
@@ -551,6 +554,10 @@ export function SwipeTabPanels<T extends string>({
       if (!frame) {
         focusOffsetsRef.current = [];
         applyIdleStyles(state.activeIndex);
+        const settleFocus = tapFocusRef.current;
+        tapFocusRef.current = 0;
+        // Same frame as the handover, so the focus card stays exactly where the glide left it.
+        if (settleFocus > 0) scrollPreservingHeader(window.scrollY + settleFocus);
         return;
       }
       const container = containerRef.current;
@@ -594,6 +601,27 @@ export function SwipeTabPanels<T extends string>({
 
       // Direct tap glide: animate only the leaving tab and destination tab (never intermediate tabs).
       const sign = frame.toIndex >= frame.fromIndex ? 1 : -1;
+      if (frame.t === 0) {
+        // Put the page back under its sticky header once, at the very start, so nothing moves after the glide.
+        tapFocusRef.current = 0;
+        if (document.querySelector(COLLAPSING_HEADER_SELECTOR)) preserveHeaderOnTabSwitch();
+      }
+      // The destination glides in already resting on its focus card (current round, next fixture),
+      // so the page never drops to it after the animation has finished.
+      const toNode = slotRefs.current[frame.toIndex];
+      let tapFocus = 0;
+      if (toNode && container) {
+        const focusTarget = toNode.querySelector<HTMLElement>("[data-tab-focus]");
+        if (focusTarget) {
+          const containerRect = container.getBoundingClientRect();
+          const refreshHeader = document.querySelector<HTMLElement>("[data-refresh-header]");
+          const stickyBottom = refreshHeader ? refreshHeader.getBoundingClientRect().bottom : containerRect.top + measureIncomingTop(container);
+          const untransformedTop = focusTarget.getBoundingClientRect().top + tapFocusRef.current;
+          const room = containerRect.top + toNode.offsetHeight - window.innerHeight;
+          tapFocus = Math.max(0, Math.min(Math.round(untransformedTop - stickyBottom - 12), Math.round(room)));
+        }
+      }
+      tapFocusRef.current = tapFocus;
       const outgoingTop = Math.round(window.scrollY - frame.fromScrollY);
       slotRefs.current.forEach((node, idx) => {
         if (!node) return;
@@ -611,9 +639,9 @@ export function SwipeTabPanels<T extends string>({
           node.style.overflow = "";
           node.style.visibility = "visible";
           node.style.pointerEvents = "none";
-          node.style.transform = `translate3d(${offsetPx}px, 0, 0)`;
+          node.style.transform = `translate3d(${offsetPx}px, ${isTo ? -tapFocus : 0}px, 0)`;
           node.style.willChange = "transform";
-          node.style.clipPath = isFrom && outgoingTop < 0 ? `inset(${-outgoingTop}px 0px 0px 0px)` : "";
+          node.style.clipPath = isFrom && outgoingTop < 0 ? `inset(${-outgoingTop}px 0px 0px 0px)` : isTo && tapFocus > 0 ? `inset(${tapFocus}px 0px 0px 0px)` : "";
         } else {
           node.style.top = "0px";
           node.style.height = "0px";
@@ -651,9 +679,7 @@ export function SwipeTabPanels<T extends string>({
       pendingCommitRef.current = null;
       applyIdleStyles(activeIdx);
       if (pending.incomingTop > 0 && Math.abs(window.scrollY - pending.scrollY) < 2) {
-        const hasCollapsingHeader = Boolean(
-          document.querySelector("[data-refresh-header], .match-hero, .club-profile-header, .collapsing-comp-header"),
-        );
+        const hasCollapsingHeader = Boolean(document.querySelector(COLLAPSING_HEADER_SELECTOR));
         if (hasCollapsingHeader) preserveHeaderOnTabSwitch();
         else window.scrollTo({ top: Math.max(0, pending.scrollY - pending.incomingTop), behavior: "instant" });
       }

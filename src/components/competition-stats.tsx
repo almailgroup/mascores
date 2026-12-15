@@ -121,45 +121,35 @@ function TeamStats({ rows }: { rows: TeamStat[] }) {
   const tx = useTx();
   const num = useNum();
   const sorted = [...rows].sort((a, b) => (b.avg_rating ?? 0) - (a.avg_rating ?? 0) || b.goals_for - a.goals_for);
+  const stat = (label: string, value: React.ReactNode) => (
+    <div className="rounded-xl bg-muted/50 px-2 py-2 text-center">
+      <div className="text-sm font-bold tabular-nums">{value}</div>
+      <div className="mt-0.5 truncate text-[0.6rem] font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+    </div>
+  );
   return (
-    <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead className="bg-muted/50 text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
-          <tr>
-            <th className="py-2.5 ps-4 text-start">{tx("Team")}</th>
-            <th className="w-10 py-2.5 text-center">P</th>
-            <th className="w-16 py-2.5 text-center">{tx("Rating")}</th>
-            <th className="w-14 py-2.5 text-center">{tx("Goals")}</th>
-            <th className="w-16 py-2.5 text-center">{tx("Per match")}</th>
-            <th className="w-16 py-2.5 text-center">{tx("Conceded")}</th>
-            <th className="w-20 py-2.5 text-center">{tx("Possession")}</th>
-            <th className="w-14 py-2.5 text-center">{tx("Shots")}</th>
-            <th className="w-16 py-2.5 pe-4 text-center">{tx("Cards")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((t) => (
-            <tr key={t.team_id} className="border-t border-border">
-              <td className="py-2.5 ps-4">
-                <Link to="/teams/$id" params={{ id: t.team_id }} className="flex min-w-0 items-center gap-2 font-medium hover:text-primary">
-                  <TeamCrest name={t.name} logo={t.logo_url} className="h-5 w-5 shrink-0" />
-                  <span className="truncate">{tx(t.name)}</span>
-                </Link>
-              </td>
-              <td className="py-2.5 text-center tabular-nums">{num(t.played)}</td>
-              <td className="py-2.5 text-center">
-                {t.avg_rating == null ? "—" : <span className={`rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums ${ratingClass(t.avg_rating)}`}>{num(t.avg_rating.toFixed(2))}</span>}
-              </td>
-              <td className="py-2.5 text-center font-semibold tabular-nums">{num(t.goals_for)}</td>
-              <td className="py-2.5 text-center tabular-nums">{num(t.goals_per_match.toFixed(2))}</td>
-              <td className="py-2.5 text-center tabular-nums">{num(t.goals_against)}</td>
-              <td className="py-2.5 text-center tabular-nums">{t.avg_possession == null ? "—" : `${num(Math.round(t.avg_possession))}%`}</td>
-              <td className="py-2.5 text-center tabular-nums">{t.avg_shots == null ? "—" : num(t.avg_shots.toFixed(1))}</td>
-              <td className="py-2.5 pe-4 text-xs tabular-nums"><span className="flex items-center justify-center gap-1"><EventIcon type="yellow" className="h-4 w-4" />{num(t.yellow)}<EventIcon type="red" className="h-4 w-4" />{num(t.red)}</span></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="grid gap-3 lg:grid-cols-2">
+      {sorted.map((t, index) => (
+        <section key={t.team_id} className="rounded-2xl border border-border bg-card p-3.5">
+          <Link to="/teams/$id" params={{ id: t.team_id }} className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-3 hover:text-primary">
+            <span className="w-5 text-center text-xs font-bold tabular-nums text-muted-foreground">{num(index + 1)}</span>
+            <TeamCrest name={t.name} logo={t.logo_url} className="h-9 w-9 shrink-0" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-bold">{tx(t.name)}</span>
+              <span className="block text-[0.7rem] text-muted-foreground">{num(t.played)} {tx("played")}</span>
+            </span>
+            {t.avg_rating != null && <span className={`rounded-lg px-2 py-1 text-xs font-bold tabular-nums ${ratingClass(t.avg_rating)}`}>{num(t.avg_rating.toFixed(2))}</span>}
+          </Link>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {stat(tx("Goals"), num(t.goals_for))}
+            {stat(tx("Per match"), num(t.goals_per_match.toFixed(2)))}
+            {stat(tx("Conceded"), num(t.goals_against))}
+            {stat(tx("Possession"), t.avg_possession == null ? "—" : `${num(Math.round(t.avg_possession))}%`)}
+            {stat(tx("Shots"), t.avg_shots == null ? "—" : num(t.avg_shots.toFixed(1)))}
+            {stat(tx("Cards"), <span className="flex items-center justify-center gap-1"><EventIcon type="yellow" className="h-3.5 w-3.5" />{num(t.yellow)}<EventIcon type="red" className="h-3.5 w-3.5" />{num(t.red)}</span>)}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

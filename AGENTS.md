@@ -76,3 +76,7 @@
 - Tab indices stay logical with explicit RTL; shared rows own content swipes while excluding edges and scrolling controls.
 - Club totals and fixtures share season normalization; grant uniqueness treats null targets equally and reconciliation compares scope/club tuples.
 - Group tables count only same-group, non-knockout games (SQL, live, form).
+- Test matches (`is_test`) are main-admin-only via restrictive policies; exclude them from admin lists and standings.
+- Clock/alert phases use `periodBounds(half_minutes)`; never hard-code 45-minute seconds.
+- Shootout kicks are `shootout_goal`/`shootout_miss` events; a trigger owns `home_pen`/`away_pen`.
+- Typed `name_ar` syncs to `translations` by trigger and beats machine translation; initials names are never translated.

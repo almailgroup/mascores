@@ -1,3 +1,4 @@
+import { MediaCard } from "@/components/media-card";
 import { isVotingOpen } from "@/lib/prediction-vote";
 import { getSeoInfo, seoHead } from "@/lib/seo-head";
 import { possibleLineupWindow } from "@/lib/possible-lineup";
@@ -33,7 +34,6 @@ import { useLogoAccent } from "@/lib/logo-accent";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { StandingsTable, type PublicStandingRow } from "@/components/standings-table";
 import { MatchShare } from "@/components/match-share";
-import { MatchVideoThumb } from "@/components/match-video-thumb";
 import { MatchHighlightCard } from "@/components/match-highlight-card";
 import { FavoriteButton, MatchNotificationButton, useFavorites } from "@/hooks/use-favorites";
 import { useCollapsingHeader } from "@/hooks/use-collapsing-header";
@@ -870,7 +870,7 @@ function MatchPage() {
           if (panelTab === "stats" && !match.hide_stats) return <MatchStatsPanel rows={stats.data ?? []} status={match.status} home={match.home} away={match.away} />;
           if (panelTab === "previous") return <PreviousMatches home={match.home} away={match.away} currentId={match.id} />;
           if (panelTab === "standings" && hasStandings(match.competition)) return <MatchStandings competitionId={match.competition_id} season={match.season} liveTeamIds={isLive ? [match.home_team_id, match.away_team_id].filter(Boolean) as string[] : []} highlightIds={[match.home_team_id, match.away_team_id].filter(Boolean) as string[]} />;
-          if (panelTab === "media" && !match.hide_media) return <div><h3 className="mb-3 font-bold">{tx("Videos & media")}</h3><div className="grid gap-2">{media.data?.map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border border-border bg-card hover:border-primary">{<MatchVideoThumb background={match.competition?.video_thumbnail_url} leagueLogo={match.competition?.logo_url} homeLogo={match.home?.logo_url} awayLogo={match.away?.logo_url} score={match.home_score != null && match.away_score != null ? `${match.home_score} - ${match.away_score}` : "VS"} />}<div className="p-4"><div className="text-xs font-bold uppercase text-primary">{item.source}</div><div className="mt-1 font-semibold">{tx(item.title) || tx("Open media")}</div></div></a>)}{media.data?.length === 0 && <p className="text-sm text-muted-foreground">{tx("No media posted.")}</p>}</div></div>;
+          if (panelTab === "media" && !match.hide_media) return <div><h3 className="mb-3 font-bold">{tx("Videos & media")}</h3><div className="grid gap-3 sm:grid-cols-2">{media.data?.map((item) => <MediaCard key={item.id} url={item.url} title={tx(item.title) || tx("Open media")} source={item.source} home={{ name: match.home?.name, logo: match.home?.logo_url }} away={{ name: match.away?.name, logo: match.away?.logo_url }} score={match.home_score != null && match.away_score != null ? `${match.home_score} - ${match.away_score}` : null} />)}{media.data?.length === 0 && <p className="text-sm text-muted-foreground">{tx("No media posted.")}</p>}</div></div>;
           return null;
         }}
       />
