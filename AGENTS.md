@@ -78,6 +78,4 @@
 - Group tables count only same-group, non-knockout games (SQL, live, form).
 - Test matches (`is_test`) are main-admin-only; clock phases use `periodBounds(half_minutes)`.
 - Child-row triggers return early when their match is gone, so cascade deletes are never blocked.
-- New alert sounds: CAF in ios Sounds + project.pbxproj, MP3 in public/sounds, title in TITLE_SOUNDS; heard only after a new iPhone build.
-- After each AFC CL2 import run scripts/afc-cl2-temporary-players.sql (owner's temporary-player rule).
 
