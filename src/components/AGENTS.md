@@ -15,3 +15,4 @@
 - Knockout brackets merge fixture-backed ties with manual placeholders; linked matches own the round, teams and scores in admin and public views.
 - Competition title totals combine saved competition-team rows, every title-history winner and manually picked teams; saving totals never edits season winners, and the public overview shows only Most titles without a separate Title winners list.
 - Tab panels mark their opening card with `data-tab-focus`; the pager glides in resting on it and scrolls once at handover, so pages never scroll after the animation.
+- The tab pager measures a panel's focus offset once per switch and makes the only scroll at handover; panels never scroll themselves on activation, so tap and swipe land identically.
