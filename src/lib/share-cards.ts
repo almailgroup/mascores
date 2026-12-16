@@ -1096,7 +1096,9 @@ export async function drawTeamLineupListCard(input: {
     // Fixed right columns: marks band, then the rating column at a constant x
     const RATING_W = 74;
     const ratingX = W - 88 - RATING_W;
-    let rightX = ratingX - 16;
+    // No dash column at all until at least one player in the list has a rating.
+    const anyRating = starters.some((p) => p.rating != null && Number.isFinite(p.rating));
+    let rightX = anyRating ? ratingX - 16 : W - 88;
 
     if (player.rating != null && Number.isFinite(player.rating)) {
       const rc = ratingBadgeColors(player.rating);
@@ -1107,7 +1109,7 @@ export async function drawTeamLineupListCard(input: {
       ctx.fillStyle = rc.fg;
       ctx.font = `900 23px ${FONT}`;
       ctx.fillText(player.rating.toFixed(1), ratingX + RATING_W / 2, midY + 8);
-    } else {
+    } else if (anyRating) {
       ctx.fillStyle = "rgba(255,255,255,0.08)";
       roundRect(ctx, ratingX, midY - 20, RATING_W, 40, 11);
       ctx.fill();

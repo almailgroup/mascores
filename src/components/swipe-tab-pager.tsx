@@ -93,13 +93,39 @@ function measureIncomingTop(el: HTMLElement): number {
   return Math.max(0, Math.round(stickyBottom - el.getBoundingClientRect().top));
 }
 
-/** Measures how far down a panel's preferred focus card (e.g. current competition round) sits inside its slot. */
-function measurePanelFocusOffset(slot: HTMLElement): number {
+function shellHeaderHeight(): number {
+  const shellHeader = document.querySelector<HTMLElement>("[data-shell-header]");
+  return shellHeader && getComputedStyle(shellHeader).display !== "none" ? Math.round(shellHeader.getBoundingClientRect().height) : 0;
+}
+
+/**
+ * How far the page moves back up when a tab switch settles, which is also where an
+ * incoming panel must sit while it is dragged in so it lands exactly where it was shown.
+ */
+function measureSettleOffset(el: HTMLElement): number {
+  const scrollY = window.scrollY;
+  if (document.querySelector(COLLAPSING_HEADER_SELECTOR)) return Math.max(0, Math.round(scrollY - Math.min(scrollY, shellHeaderHeight())));
+  return Math.min(Math.round(scrollY), measureIncomingTop(el));
+}
+
+/**
+ * How far the page must scroll, once a panel has taken over, for its focus card
+ * (current round, next fixture) to rest under the sticky header. Measured once per
+ * switch, before anything moves, and capped by how far the page will be able to scroll,
+ * so the glide and the final scroll always agree and nothing moves afterwards.
+ */
+function measurePanelFocus(container: HTMLElement, slot: HTMLElement, incomingTop: number): number {
   const target = slot.querySelector<HTMLElement>("[data-tab-focus]");
   if (!target) return 0;
-  const slotTop = slot.getBoundingClientRect().top;
-  const targetTop = target.getBoundingClientRect().top;
-  return Math.max(0, Math.round(targetTop - slotTop - 12));
+  const offset = target.getBoundingClientRect().top - slot.getBoundingClientRect().top - 12;
+  if (offset <= 0) return 0;
+  const scrollY = window.scrollY;
+  const collapsing = Boolean(document.querySelector(COLLAPSING_HEADER_SELECTOR));
+  const settledScrollY = collapsing ? Math.min(scrollY, shellHeaderHeight()) : Math.max(0, scrollY - incomingTop);
+  const containerDocTop = container.getBoundingClientRect().top + scrollY;
+  const below = Math.max(0, document.documentElement.scrollHeight - (containerDocTop + container.offsetHeight));
+  const room = containerDocTop + slot.scrollHeight + below - window.innerHeight - settledScrollY;
+  return Math.max(0, Math.round(Math.min(offset, room)));
 }
 
 export function SwipeTabGroup<T extends string>({
@@ -229,6 +255,9 @@ export function SwipeTabGroup<T extends string>({
     if (prefersReducedMotion() || prev.tab === value || fromIndex < 0 || fromIndex === targetPos) {
       motionActiveRef.current = false;
       emitIndicator(targetPos);
+      if (fromIndex >= 0 && fromIndex !== targetPos) {
+        emitPanel({ mode: "tap", fromIndex, toIndex: targetPos, t: 1, width: 1, fromScrollY: window.scrollY });
+      }
       emitPanel(null);
       notifySettle(targetPos);
       return;
@@ -510,7 +539,7 @@ export function SwipeTabPanels<T extends string>({
   // remaining tab in the background on the next animation frame so swipes never load or lag.
   const [backgroundReady, setBackgroundReady] = useState(false);
   const backgroundReadyRef = useRef(false);
-  const pendingCommitRef = useRef<{ incomingTop: number; scrollY: number; fallbackTimer: number | null } | null>(null);
+  const pendingCommitRef = useRef<{ incomingTop: number; scrollY: number; focus: number; fallbackTimer: number | null } | null>(null);
 
   const ensureBackgroundMounted = useCallback(() => {
     if (backgroundReadyRef.current) return;
@@ -546,6 +575,7 @@ export function SwipeTabPanels<T extends string>({
 
   const focusOffsetsRef = useRef<number[]>([]);
   const tapFocusRef = useRef(0);
+  const tapKeyRef = useRef("");
 
   const applyMotionFrame = useCallback(
     (frame: PanelMotionFrame | null) => {
@@ -556,6 +586,7 @@ export function SwipeTabPanels<T extends string>({
         applyIdleStyles(state.activeIndex);
         const settleFocus = tapFocusRef.current;
         tapFocusRef.current = 0;
+        tapKeyRef.current = "";
         // Same frame as the handover, so the focus card stays exactly where the glide left it.
         if (settleFocus > 0) scrollPreservingHeader(window.scrollY + settleFocus);
         return;
@@ -601,27 +632,16 @@ export function SwipeTabPanels<T extends string>({
 
       // Direct tap glide: animate only the leaving tab and destination tab (never intermediate tabs).
       const sign = frame.toIndex >= frame.fromIndex ? 1 : -1;
-      if (frame.t === 0) {
-        // Put the page back under its sticky header once, at the very start, so nothing moves after the glide.
-        tapFocusRef.current = 0;
+      const tapKey = `${frame.fromIndex}>${frame.toIndex}@${frame.fromScrollY}`;
+      if (tapKeyRef.current !== tapKey) {
+        // Once per switch, before anything moves: where the destination will rest, then
+        // put the page back under its sticky header so nothing moves after the glide.
+        tapKeyRef.current = tapKey;
+        const toSlot = slotRefs.current[frame.toIndex];
+        tapFocusRef.current = toSlot && container ? measurePanelFocus(container, toSlot, measureIncomingTop(container)) : 0;
         if (document.querySelector(COLLAPSING_HEADER_SELECTOR)) preserveHeaderOnTabSwitch();
       }
-      // The destination glides in already resting on its focus card (current round, next fixture),
-      // so the page never drops to it after the animation has finished.
-      const toNode = slotRefs.current[frame.toIndex];
-      let tapFocus = 0;
-      if (toNode && container) {
-        const focusTarget = toNode.querySelector<HTMLElement>("[data-tab-focus]");
-        if (focusTarget) {
-          const containerRect = container.getBoundingClientRect();
-          const refreshHeader = document.querySelector<HTMLElement>("[data-refresh-header]");
-          const stickyBottom = refreshHeader ? refreshHeader.getBoundingClientRect().bottom : containerRect.top + measureIncomingTop(container);
-          const untransformedTop = focusTarget.getBoundingClientRect().top + tapFocusRef.current;
-          const room = containerRect.top + toNode.offsetHeight - window.innerHeight;
-          tapFocus = Math.max(0, Math.min(Math.round(untransformedTop - stickyBottom - 12), Math.round(room)));
-        }
-      }
-      tapFocusRef.current = tapFocus;
+      const tapFocus = tapFocusRef.current;
       const outgoingTop = Math.round(window.scrollY - frame.fromScrollY);
       slotRefs.current.forEach((node, idx) => {
         if (!node) return;
@@ -678,11 +698,13 @@ export function SwipeTabPanels<T extends string>({
       if (pending.fallbackTimer != null) window.clearTimeout(pending.fallbackTimer);
       pendingCommitRef.current = null;
       applyIdleStyles(activeIdx);
-      if (pending.incomingTop > 0 && Math.abs(window.scrollY - pending.scrollY) < 2) {
+      if (pending.incomingTop > 0) {
         const hasCollapsingHeader = Boolean(document.querySelector(COLLAPSING_HEADER_SELECTOR));
         if (hasCollapsingHeader) preserveHeaderOnTabSwitch();
         else window.scrollTo({ top: Math.max(0, pending.scrollY - pending.incomingTop), behavior: "instant" });
       }
+      // Same frame as the handover: the panel was dragged in resting on its focus card.
+      if (pending.focus > 0) scrollPreservingHeader(window.scrollY + pending.focus);
       return;
     }
     if (!controller?.isMotionActive()) {
@@ -744,7 +766,7 @@ export function SwipeTabPanels<T extends string>({
         width,
         startPos: controller.isMotionActive() ? controller.getPosition() : state.activeIndex,
         anchorIndex: state.activeIndex,
-        incomingTop: measureIncomingTop(el),
+        incomingTop: measureSettleOffset(el),
         lastX: touch.clientX,
         lastTime: now,
         velocity: 0,
@@ -773,9 +795,10 @@ export function SwipeTabPanels<T extends string>({
         controller.setMotionActive(true);
         start.startPos = livePos;
         start.anchorIndex = state.activeIndex;
-        start.incomingTop = measureIncomingTop(el);
+        start.incomingTop = measureSettleOffset(el);
+        const incomingTop = start.incomingTop;
         focusOffsetsRef.current = slotRefs.current.map((slot, idx) =>
-          slot && idx !== state.activeIndex ? measurePanelFocusOffset(slot) : 0,
+          slot && idx !== state.activeIndex ? measurePanelFocus(el, slot, incomingTop) : 0,
         );
       }
       if (event.cancelable) event.preventDefault();
@@ -833,6 +856,7 @@ export function SwipeTabPanels<T extends string>({
           pendingCommitRef.current = {
             incomingTop: activeStart.incomingTop,
             scrollY: window.scrollY,
+            focus: focusOffsetsRef.current[targetIndex] ?? 0,
             fallbackTimer,
           };
           controller.skipNextTapAnim(targetTab);

@@ -1,7 +1,7 @@
 import { TeamCrest } from "@/components/team-crest";
 import { KuwaitAirways } from "@/components/kuwait-airways";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 const H2H_NOTICE_KEY = "mascores:h2h-filter-notice-dismissed";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +21,7 @@ import { ar, enGB } from "date-fns/locale";
 import { visibleWelcomeTeams } from "@/lib/welcome-teams";
 import { DEFAULT_MATCH_VIEW, matchDateKey, matchDates, upcomingStart } from "@/lib/match-calendar";
 import { scheduleTime } from "@/lib/fixture-schedule";
+import { useFullScreenOverlay } from "@/lib/overlay-store";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -191,8 +192,19 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
     return d;
   }, [offset]);
 
+  // Live is always today; Upcoming only looks forward and Results only looks back.
+  const pickStatus = (next: "live" | "finished" | "upcoming") => {
+    setStatus(next);
+    setOffset((cur) => (next === "live" ? 0 : next === "upcoming" ? Math.max(0, cur) : Math.min(0, cur)));
+    if (next === "live") setCalendarOpen(false);
+  };
+  const canGoBack = status === "finished" || (status === "upcoming" && offset > 0) || status === null;
+  const canGoForward = status === "upcoming" || (status === "finished" && offset < 0) || status === null;
+  // Upcoming on today lists everything still to come; a later day lists that day only.
+  const upcomingList = status === "upcoming" && offset === 0;
+
   const dayQ = useQuery({
-    enabled: status !== "upcoming",
+    enabled: !upcomingList,
     queryKey: ["board", day.toISOString()],
     queryFn: async () => {
       const start = new Date(day);
@@ -203,7 +215,8 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
         .select("*, home:home_team_id(id,name,logo_url,short_name), away:away_team_id(id,name,logo_url,short_name), competition:competition_id(slug,name,logo_url,country,country_code)")
         .or(`and(kickoff_at.gte.${start.toISOString()},kickoff_at.lt.${end.toISOString()}),and(kickoff_at.is.null,kickoff_date.eq.${matchDateKey(day)})`)
         .order("kickoff_at");
-      return ((data ?? []) as unknown as MatchWithTeams[]).sort((a, b) => scheduleTime(a) - scheduleTime(b));
+      // A postponed or cancelled fixture with no kickoff time is not being played on this day.
+      return ((data ?? []) as unknown as MatchWithTeams[]).filter((m) => m.kickoff_at || !["postponed", "cancelled"].includes(m.status)).sort((a, b) => scheduleTime(a) - scheduleTime(b));
     },
     refetchInterval: 60_000,
   });
@@ -212,7 +225,7 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
   const [showUpcoming, setShowUpcoming] = useState(false);
   const upcomingKey = matchDateKey(day);
   const upcomingQ = useQuery({
-    enabled: status === "upcoming" || (!dayQ.isLoading && (dayQ.data ?? []).length === 0),
+    enabled: upcomingList || (!dayQ.isLoading && (dayQ.data ?? []).length === 0),
     queryKey: ["board", "upcoming", upcomingKey],
     queryFn: async () => {
       const { data } = await supabase
@@ -226,7 +239,7 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
   });
 
 
-  const activeQ = status === "upcoming" ? upcomingQ : dayQ;
+  const activeQ = upcomingList ? upcomingQ : dayQ;
   const rows = (activeQ.data ?? []).filter((m) => {
     if (scope === "favourites") {
       const favTeam = favorites.team.includes(m.home_team_id ?? "") || favorites.team.includes(m.away_team_id ?? "");
@@ -272,7 +285,7 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
             const on = status === key;
             return (
               <button key={key} type="button" aria-pressed={on}
-                onClick={() => setStatus(on && key !== "upcoming" ? null : key)}
+                onClick={() => pickStatus(key)}
                 className={`flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition ${on ? (key === "live" ? "bg-destructive text-destructive-foreground shadow-sm" : "bg-background text-foreground shadow-sm") : "text-muted-foreground"}`}>
                 {key === "live" && <span className={`size-1.5 shrink-0 rounded-full ${on ? "bg-destructive-foreground" : "bg-destructive"}`} />}
                 <span className="truncate">{label}</span>
@@ -288,11 +301,18 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
             <ListFilter className="size-4" />
             {tx("Filter")}
           </Button>
-          <div className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-border shadow-xs">
-            <Button variant="ghost" size="icon" className="size-10 shrink-0 rounded-xl text-muted-foreground" onClick={() => { setOffset(offset - 1); setStatus(null); }} aria-label={tx("Previous day")}><ChevronLeft className="size-4" /></Button>
-            <Button variant="ghost" onClick={() => setCalendarOpen(true)} className="h-10 min-w-0 flex-1 gap-1.5 rounded-none px-1 text-xs font-semibold"><CalendarDays className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{status === "upcoming" ? (lang === "ar" ? "التقويم" : "Calendar") : dayLabel}</span></Button>
-            <Button variant="ghost" size="icon" className="size-10 shrink-0 rounded-xl text-muted-foreground" onClick={() => { setOffset(offset + 1); setStatus(null); }} aria-label={tx("Next day")}><ChevronRight className="size-4" /></Button>
-          </div>
+          {status === "live" ? (
+            <div className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border text-xs font-semibold shadow-xs">
+              <span className="size-1.5 shrink-0 rounded-full bg-destructive" />
+              <span className="truncate">{t("board.today")}</span>
+            </div>
+          ) : (
+            <div className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-border shadow-xs">
+              <Button variant="ghost" size="icon" disabled={!canGoBack} className="size-10 shrink-0 rounded-xl text-muted-foreground disabled:opacity-25" onClick={() => setOffset(offset - 1)} aria-label={tx("Previous day")}><ChevronLeft className="size-4 rtl:rotate-180" /></Button>
+              <Button variant="ghost" onClick={() => setCalendarOpen(true)} className="h-10 min-w-0 flex-1 gap-1.5 rounded-none px-1 text-xs font-semibold"><CalendarDays className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{dayLabel}</span></Button>
+              <Button variant="ghost" size="icon" disabled={!canGoForward} className="size-10 shrink-0 rounded-xl text-muted-foreground disabled:opacity-25" onClick={() => setOffset(offset + 1)} aria-label={tx("Next day")}><ChevronRight className="size-4 rtl:rotate-180" /></Button>
+            </div>
+          )}
           {teamFilters.map((teamFilter, i) => (
             <span key={teamFilter.id} className="flex items-center gap-1">
               {i === 1 && <span className="text-[10px] font-bold text-muted-foreground">vs</span>}
@@ -307,11 +327,11 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
         </div>
       </div>
 
-      {calendarOpen && <MonthCalendar day={day} onPick={(selected) => {
+      {calendarOpen && <MonthCalendar day={day} range={status === "upcoming" ? "future" : status === "finished" ? "past" : "any"} onPick={(selected) => {
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const pick = new Date(selected); pick.setHours(0, 0, 0, 0);
-        setOffset(Math.round((pick.getTime() - today.getTime()) / 86400000));
-        setStatus(null);
+        const next = Math.round((pick.getTime() - today.getTime()) / 86400000);
+        setOffset(status === "upcoming" ? Math.max(0, next) : status === "finished" ? Math.min(0, next) : next);
         setCalendarOpen(false);
       }} onClose={() => setCalendarOpen(false)} />}
       {!title && <KuwaitAirways />}
@@ -348,7 +368,7 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
       <div className="mt-4">
         {activeQ.isLoading ? (
           <LoadingSkeleton count={3} className="h-16" />
-        ) : status !== "upcoming" && rows.length === 0 && (dayQ.data ?? []).length === 0 && (upcomingQ.data?.length ?? 0) > 0 ? (
+        ) : status === null && rows.length === 0 && (dayQ.data ?? []).length === 0 && (upcomingQ.data?.length ?? 0) > 0 ? (
           <div className="rounded-2xl border border-border bg-card py-6 text-center text-sm text-muted-foreground">
             {t("board.none")}
             <Button variant="outline" size="sm" aria-expanded={showUpcoming} onClick={() => setShowUpcoming((v) => !v)}
@@ -599,45 +619,74 @@ function LiveSection({ live }: { live: MatchWithTeams[] | undefined }) {
   );
 }
 
-/** Match dots are loaded for the visible month, including adjacent calendar days. */
-function MonthCalendar({ day, onPick, onClose }: { day: Date; onPick: (d: Date) => void; onClose: () => void }) {
+/** Day picker as a centred glass sheet. Match dots are loaded for the visible month, including adjacent calendar days. */
+function MonthCalendar({ day, range, onPick, onClose }: { day: Date; range: "any" | "future" | "past"; onPick: (d: Date) => void; onClose: () => void }) {
   const tx = useTx();
   const { lang } = useI18n();
   const [month, setMonth] = useState(() => new Date(day.getFullYear(), day.getMonth(), 1));
+  const [closing, setClosing] = useState(false);
+  useFullScreenOverlay(true);
+  const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const fixtures = useQuery({
     queryKey: ["board", "calendar", month.getFullYear(), month.getMonth()],
     queryFn: async () => {
       const start = new Date(month.getFullYear(), month.getMonth(), -6);
       const end = new Date(month.getFullYear(), month.getMonth() + 1, 8);
-      const { data, error } = await supabase.from("matches").select("kickoff_at,kickoff_date")
+      const { data, error } = await supabase.from("matches").select("kickoff_at,kickoff_date,status")
         .or(`and(kickoff_at.gte.${start.toISOString()},kickoff_at.lt.${end.toISOString()}),and(kickoff_at.is.null,kickoff_date.gte.${matchDateKey(start)},kickoff_date.lt.${matchDateKey(end)})`);
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []).filter((m) => m.kickoff_at || !["postponed", "cancelled"].includes(m.status));
     },
   });
   const marked = matchDates(fixtures.data ?? []);
-  return (
-    <div data-no-gesture className="pointer-events-auto border-b border-border bg-muted/30 px-3 py-3">
-      <Calendar mode="single" selected={day} onSelect={(date) => { if (date) onPick(date); }}
-        month={month} onMonthChange={setMonth} locale={lang === "ar" ? ar : enGB}
-        className="pointer-events-auto mx-auto w-full bg-transparent"
-        classNames={{
-          root: "w-full",
-          month: "flex w-full flex-col gap-3",
-          table: "block w-full [&_tbody]:block",
-          weekdays: "grid grid-cols-7",
-          week: "mt-1 grid h-11 grid-cols-7",
-          day: "relative block h-11 w-full aspect-auto [&_button]:h-11 [&_button]:min-w-0 [&_button]:aspect-auto",
-        }}
-        modifiers={{ hasMatch: (date) => marked.has(matchDateKey(date)) }}
-        modifiersClassNames={{ hasMatch: "after:pointer-events-none after:absolute after:bottom-1 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-primary [&:has([data-selected-single=true])]:after:bg-primary-foreground" }}
-      />
-      <div className="mt-2 flex justify-between">
-        <Button variant="ghost" size="sm" onClick={() => onPick(new Date())} className="text-xs font-bold text-primary">{tx("Today")}</Button>
-        <Button variant="ghost" size="sm" onClick={onClose} className="text-xs text-muted-foreground">{tx("Close")}</Button>
+  // Let the sheet animate out before it leaves the page.
+  const leave = (after: () => void) => {
+    if (closing) return;
+    setClosing(true);
+    window.setTimeout(after, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 170);
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") leave(onClose); };
+    window.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const disabled = range === "future" ? { before: today } : range === "past" ? { after: today } : undefined;
+  return createPortal(
+    <div data-no-gesture role="dialog" aria-modal="true" aria-label={tx("Choose a day")}
+      className={`calendar-sheet-backdrop fixed inset-0 z-[130] flex items-end justify-center p-3 pb-[calc(var(--sa-bottom,0px)+0.75rem)] sm:items-center ${closing ? "is-closing" : ""}`}
+      onClick={() => leave(onClose)}>
+      <div className={`calendar-sheet glass-picker glass-picker-menu w-full max-w-sm rounded-3xl p-4 text-popover-foreground ${closing ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-foreground/15 sm:hidden" />
+        <div className="mb-2 flex items-center justify-between gap-2 px-1">
+          <div>
+            <div className="text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">{tx(range === "future" ? "Upcoming" : range === "past" ? "Results" : "Matches")}</div>
+            <div className="text-base font-black">{day.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>
+          </div>
+          <Button variant="ghost" size="icon" onClick={() => leave(onClose)} aria-label={tx("Close")} className="size-9 shrink-0 rounded-full bg-foreground/5"><X className="size-4" /></Button>
+        </div>
+        <Calendar mode="single" selected={day} onSelect={(date) => { if (date) leave(() => onPick(date)); }}
+          month={month} onMonthChange={setMonth} locale={lang === "ar" ? ar : enGB} {...(disabled ? { disabled } : {})}
+          className="pointer-events-auto mx-auto w-full bg-transparent p-0"
+          classNames={{
+            root: "w-full",
+            month: "flex w-full flex-col gap-3",
+            table: "block w-full [&_tbody]:block",
+            weekdays: "grid grid-cols-7",
+            week: "mt-1 grid h-11 grid-cols-7",
+            day: "relative block h-11 w-full aspect-auto [&_button]:h-11 [&_button]:min-w-0 [&_button]:aspect-auto [&_button]:rounded-xl",
+          }}
+          modifiers={{ hasMatch: (date) => marked.has(matchDateKey(date)) }}
+          modifiersClassNames={{ hasMatch: "after:pointer-events-none after:absolute after:bottom-1 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-primary [&:has([data-selected-single=true])]:after:bg-primary-foreground" }}
+        />
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+          <span className="flex items-center gap-1.5 text-[0.7rem] text-muted-foreground"><span className="size-1.5 rounded-full bg-primary" />{tx("Match day")}</span>
+          <Button size="sm" onClick={() => leave(() => onPick(new Date()))} className="h-9 rounded-full px-5 text-xs font-bold">{tx("Today")}</Button>
+        </div>
       </div>
-    </div>
-  );
+    </div>, document.body);
 }
 
 function CompLogo({ logo }: { logo: string | null }) {

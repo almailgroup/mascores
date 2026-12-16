@@ -34,6 +34,7 @@ import { useLogoAccent } from "@/lib/logo-accent";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { StandingsTable, type PublicStandingRow } from "@/components/standings-table";
 import { MatchShare } from "@/components/match-share";
+import { PenaltyShootout } from "@/components/penalty-shootout";
 import { MatchHighlightCard } from "@/components/match-highlight-card";
 import { FavoriteButton, MatchNotificationButton, useFavorites } from "@/hooks/use-favorites";
 import { useCollapsingHeader } from "@/hooks/use-collapsing-header";
@@ -443,6 +444,20 @@ function MatchPage() {
                     <li key={entry.key} className="flex items-center justify-center gap-2 bg-muted/40 px-4 py-1.5 text-[0.6rem] font-bold uppercase tracking-widest text-muted-foreground">
                       {tx(entry.label)}{entry.score ? <span className="tabular-nums">{num(entry.score)}</span> : null}
                     </li>
+                  ) : entry.kind === "shootout" ? (
+                    <PenaltyShootout key={entry.key}
+                      home={{ id: match.home_team_id, name: match.home?.name, logo: match.home?.logo_url }}
+                      away={{ id: match.away_team_id, name: match.away?.name, logo: match.away?.logo_url }}
+                      kicks={entry.kicks.map((kick) => {
+                        const only = eventPlayers(kick)[0];
+                        return {
+                          id: kick.id,
+                          scored: kick.type === "shootout_goal",
+                          side: kick.team_id && kick.team_id !== match.home_team_id ? "away" as const : "home" as const,
+                          name: kick.player ? pn(kick.player) : null,
+                          onOpen: only ? () => { if (only.player.is_temporary) setTempPlayer(only.player); else void navigate({ to: "/players/$id", params: { id: only.player.id } }); } : undefined,
+                        };
+                      })} />
                   ) : (() => {
                     const keyMoment = isKeyType(entry.event.type);
                     const goalMoment = isGoalType(entry.event.type);
@@ -1080,6 +1095,7 @@ function EventIcon({ type }: { type: string }) {
 type TimelineEvent = MatchEvent & { player: Player | null; team: Team | null; sub_out: { id: string; name: string } | null; assister?: { id: string; name: string; photo_url: string | null } | null };
 type TimelineEntry =
   | { kind: "divider"; key: string; label: string; score?: string }
+  | { kind: "shootout"; key: string; kicks: TimelineEvent[] }
   | { kind: "event"; event: TimelineEvent; side: "home" | "away" };
 
 /** Insert half-time and full-time dividers into an ordered event list. */
@@ -1098,10 +1114,7 @@ function timelineWithBreaks(events: TimelineEvent[], status: string, homeTeamId:
   }
   // Shootout kicks sit in their own block after open play, in the order they were taken.
   const kicks = events.filter((event) => isShootout(event.type)).sort((x, y) => x.created_at.localeCompare(y.created_at));
-  if (kicks.length > 0) {
-    out.push({ kind: "divider", key: "pens", label: "Penalty shootout" });
-    for (const event of kicks) out.push({ kind: "event", event, side: sideOf(event) });
-  }
+  if (kicks.length > 0) out.push({ kind: "shootout", key: "pens", kicks });
   if (!["scheduled", "live", "ht"].includes(status)) out.push({ kind: "divider", key: "ft", label: "FT" });
   return out;
 }

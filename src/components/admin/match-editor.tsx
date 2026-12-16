@@ -2,6 +2,7 @@ import { MatchMissingPlayers } from "@/components/match-missing-players";
 import { Button } from "@/components/ui/button";
 import { useServerFn } from "@tanstack/react-start";
 import { readStatsPhoto } from "@/lib/stats-photo.functions";
+import { isPossessionStat, possessionPair, possessionValue, stepStat } from "@/lib/stat-stepper";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -11,7 +12,7 @@ import {
 } from "@/lib/db";
 import { Field, Modal, inputCls, btnPrimary, btnGhost, btnDanger } from "./ui";
 import { VenueSelect } from "./venue-select";
-import { Play, Pause, Plus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv } from "lucide-react";
+import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv } from "lucide-react";
 import { TeamCrest } from "@/components/team-crest";
 import { MatchBroadcastModal } from "./match-broadcast-panel";
 import { EventIcon, hasEventArt } from "@/components/event-icon";
@@ -181,17 +182,6 @@ const STAT_PRESETS: { label: string; max: number; suffix?: string; step?: number
   { label: "Tackles", max: 50 },
 ];
 
-function NumberPicker({ value, onChange, max, step = 1, suffix }: { value: string; onChange: (v: string) => void; max: number; step?: number; suffix?: string }) {
-  const options: number[] = [];
-  for (let n = 0; n <= max; n += step) options.push(n);
-  return (
-    <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">—</option>
-      {options.map((n) => <option key={n} value={suffix ? `${n}${suffix}` : String(n)}>{n}{suffix ?? ""}</option>)}
-    </select>
-  );
-}
-
 async function shrinkImage(file: File): Promise<string> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
@@ -204,19 +194,24 @@ async function shrinkImage(file: File): Promise<string> {
 function MatchStatsEditor({ match, teams }: { match: Match; teams: Team[] }) {
   const qc = useQueryClient();
   const [label, setLabel] = useState(STAT_PRESETS[0].label);
-  const [home, setHome] = useState("");
-  const [away, setAway] = useState("");
-  const preset = STAT_PRESETS.find((p) => p.label === label) ?? STAT_PRESETS[0];
+  const [dragging, setDragging] = useState<{ id: string; value: number } | null>(null);
   const statsQ = useQuery({ queryKey: ["admin", "match-stats", match.id], queryFn: async () => (await supabase.from("match_stats").select("*").eq("match_id", match.id).order("sort_order")).data as MatchStat[] ?? [] });
   const homeName = teams.find((team) => team.id === match.home_team_id)?.name ?? "Home";
   const awayName = teams.find((team) => team.id === match.away_team_id)?.name ?? "Away";
+  const statsKey = ["admin", "match-stats", match.id];
+  // Taps show at once; quick taps build on the value already on screen, then the saved rows are re-read.
+  const saveStat = async (id: string, homeValue: string, awayValue: string) => {
+    await qc.cancelQueries({ queryKey: statsKey });
+    qc.setQueryData<MatchStat[]>(statsKey, (rows) => (rows ?? []).map((row) => (row.id === id ? { ...row, home_value: homeValue, away_value: awayValue } : row)));
+    const { error } = await supabase.from("match_stats").update({ home_value: homeValue, away_value: awayValue }).eq("id", id);
+    if (error) { toast.error("Could not save that statistic"); void qc.invalidateQueries({ queryKey: statsKey }); return; }
+    void qc.invalidateQueries({ queryKey: ["match-stats", match.id] });
+  };
   const add = async () => {
-    if (!label || (home === "" && away === "")) return;
-    const existing = statsQ.data?.find((s) => s.label === label);
-    if (existing) await supabase.from("match_stats").update({ home_value: home, away_value: away }).eq("id", existing.id);
-    else await supabase.from("match_stats").insert({ label, home_value: home, away_value: away, match_id: match.id, sort_order: statsQ.data?.length ?? 0 } as never);
-    setHome(""); setAway("");
-    qc.invalidateQueries({ queryKey: ["admin", "match-stats", match.id] });
+    if (!label || statsQ.data?.some((s) => s.label === label)) return;
+    const start = isPossessionStat(label) ? possessionPair(50) : { home: label.includes("accuracy") ? "0%" : "0", away: label.includes("accuracy") ? "0%" : "0" };
+    await supabase.from("match_stats").insert({ label, home_value: start.home, away_value: start.away, match_id: match.id, sort_order: statsQ.data?.length ?? 0 } as never);
+    qc.invalidateQueries({ queryKey: statsKey });
   };
   const readPhoto = useServerFn(readStatsPhoto);
   const [reading, setReading] = useState(false);
@@ -246,26 +241,65 @@ function MatchStatsEditor({ match, teams }: { match: Match; teams: Team[] }) {
         </label>
       </div>
       <div className="grid gap-2">
-        {statsQ.data?.map((item) => (
-          <div key={item.id} className="grid grid-cols-[1fr_2fr_1fr_auto] items-center gap-2 rounded-lg border border-border p-2 text-sm">
-            <input key={`h-${item.home_value}`} defaultValue={item.home_value ?? ""} aria-label={`${item.label} home`} className="w-full rounded-md border border-border bg-background px-1 py-1 text-center text-base font-bold"
-              onBlur={async (e) => { if (e.target.value === (item.home_value ?? "")) return; await supabase.from("match_stats").update({ home_value: e.target.value }).eq("id", item.id); qc.invalidateQueries({ queryKey: ["admin", "match-stats", match.id] }); }} />
-            <span className="text-center text-muted-foreground">{item.label}</span>
-            <input key={`a-${item.away_value}`} defaultValue={item.away_value ?? ""} aria-label={`${item.label} away`} className="w-full rounded-md border border-border bg-background px-1 py-1 text-center text-base font-bold"
-              onBlur={async (e) => { if (e.target.value === (item.away_value ?? "")) return; await supabase.from("match_stats").update({ away_value: e.target.value }).eq("id", item.id); qc.invalidateQueries({ queryKey: ["admin", "match-stats", match.id] }); }} />
-            <button className="text-destructive" onClick={async () => { await supabase.from("match_stats").delete().eq("id", item.id); qc.invalidateQueries({ queryKey: ["admin", "match-stats", match.id] }); }}><Trash2 className="h-4 w-4" /></button>
-          </div>
-        ))}
+        {statsQ.data?.map((item) => {
+          const itemPreset = STAT_PRESETS.find((p) => p.label.toLowerCase() === item.label.toLowerCase());
+          const remove = <button aria-label={`Remove ${item.label}`} className="text-destructive" onClick={async () => { await supabase.from("match_stats").delete().eq("id", item.id); qc.invalidateQueries({ queryKey: ["admin", "match-stats", match.id] }); }}><Trash2 className="h-4 w-4" /></button>;
+          if (isPossessionStat(item.label)) {
+            const shown = dragging?.id === item.id ? dragging.value : possessionValue(item.home_value);
+            const commit = () => { if (dragging?.id === item.id) { void saveStat(item.id, possessionPair(dragging.value).home, possessionPair(dragging.value).away); setDragging(null); } };
+            return (
+              <div key={item.id} className="rounded-lg border border-border p-3 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="w-14 text-start text-lg font-black tabular-nums">{shown}%</span>
+                  <span className="min-w-0 flex-1 truncate text-center text-muted-foreground">{item.label}</span>
+                  <span className="w-14 text-end text-lg font-black tabular-nums">{100 - shown}%</span>
+                  {remove}
+                </div>
+                <input type="range" min={0} max={100} step={1} value={shown} aria-label={`${item.label} ${homeName}`} dir="ltr"
+                  className="mt-2 h-8 w-full accent-primary"
+                  onChange={(e) => setDragging({ id: item.id, value: Number(e.target.value) })}
+                  onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+                <div className="flex justify-between text-[0.7rem] text-muted-foreground"><span className="truncate">{homeName}</span><span className="truncate">{awayName}</span></div>
+              </div>
+            );
+          }
+          const stepper = (side: "home" | "away") => {
+            const value = side === "home" ? item.home_value : item.away_value;
+            const move = (direction: 1 | -1) => {
+              const next = stepStat(value, direction, itemPreset?.step ?? 1, itemPreset?.max);
+              if (next == null) return;
+              void saveStat(item.id, side === "home" ? next : (item.home_value ?? ""), side === "away" ? next : (item.away_value ?? ""));
+            };
+            // Free text (not a number) keeps its typing field so nothing already saved is lost.
+            if (stepStat(value, 1) == null) {
+              return <input key={`${side}-${value}`} defaultValue={value ?? ""} aria-label={`${item.label} ${side}`} className="w-full rounded-md border border-border bg-background px-1 py-1 text-center text-base font-bold"
+                onBlur={(e) => { if (e.target.value !== (value ?? "")) void saveStat(item.id, side === "home" ? e.target.value : (item.home_value ?? ""), side === "away" ? e.target.value : (item.away_value ?? "")); }} />;
+            }
+            return (
+              <div className="flex items-center justify-center gap-1">
+                <button type="button" aria-label={`${item.label} ${side} minus`} onClick={() => move(-1)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-background active:bg-muted"><Minus className="h-4 w-4" /></button>
+                <span className="min-w-9 text-center text-base font-black tabular-nums">{value || "0"}</span>
+                <button type="button" aria-label={`${item.label} ${side} plus`} onClick={() => move(1)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground active:opacity-80"><Plus className="h-4 w-4" /></button>
+              </div>
+            );
+          };
+          return (
+            <div key={item.id} className="rounded-lg border border-border p-2 text-sm">
+              <div className="mb-1.5 flex items-center justify-between gap-2"><span className="min-w-0 flex-1 truncate text-center font-semibold text-muted-foreground">{item.label}</span>{remove}</div>
+              <div className="grid grid-cols-2 gap-2">{stepper("home")}{stepper("away")}</div>
+            </div>
+          );
+        })}
       </div>
-      <div className="mt-2 grid gap-2 sm:grid-cols-4">
-        <Field label="Statistic">
-          <select className={inputCls} value={label} onChange={(e) => { setLabel(e.target.value); setHome(""); setAway(""); }}>
-            {STAT_PRESETS.map((p) => <option key={p.label} value={p.label}>{p.label}</option>)}
-          </select>
-        </Field>
-        <Field label={homeName}><NumberPicker value={home} onChange={setHome} max={preset.max} step={preset.step} suffix={preset.suffix} /></Field>
-        <Field label={awayName}><NumberPicker value={away} onChange={setAway} max={preset.max} step={preset.step} suffix={preset.suffix} /></Field>
-        <div className="flex items-end"><button className={btnPrimary} onClick={add}><Plus className="h-4 w-4" /> Save stat</button></div>
+      <div className="mt-2 flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <Field label="Add a statistic">
+            <select className={inputCls} value={label} onChange={(e) => setLabel(e.target.value)}>
+              {STAT_PRESETS.map((p) => <option key={p.label} value={p.label}>{p.label}</option>)}
+            </select>
+          </Field>
+        </div>
+        <button className={btnPrimary} onClick={add} disabled={Boolean(statsQ.data?.some((s) => s.label === label))}><Plus className="h-4 w-4" /> Add</button>
       </div>
     </section>
   );

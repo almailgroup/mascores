@@ -51,6 +51,16 @@
 		A1B2C3D50000000000000039 /* var_red.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D50000000000000038 /* var_red.caf */; };
 		A1B2C3D5000000000000003B /* voice.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D5000000000000003A /* voice.caf */; };
 		A1B2C3D5000000000000003D /* yellow.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D5000000000000003C /* yellow.caf */; };
+		A1B2C3D60000000000000001 /* penalty_awarded.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D60000000000000000 /* penalty_awarded.caf */; };
+		A1B2C3D60000000000000003 /* penalty_cancelled.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D60000000000000002 /* penalty_cancelled.caf */; };
+		A1B2C3D60000000000000005 /* goal_disallowed.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D60000000000000004 /* goal_disallowed.caf */; };
+		A1B2C3D60000000000000007 /* red_cancelled.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D60000000000000006 /* red_cancelled.caf */; };
+		A1B2C3D60000000000000009 /* yellow_cancelled.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D60000000000000008 /* yellow_cancelled.caf */; };
+		A1B2C3D6000000000000000B /* assist.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D6000000000000000A /* assist.caf */; };
+		A1B2C3D6000000000000000D /* postponed.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D6000000000000000C /* postponed.caf */; };
+		A1B2C3D6000000000000000F /* cancelled.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D6000000000000000E /* cancelled.caf */; };
+		A1B2C3D60000000000000011 /* interrupted.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D60000000000000010 /* interrupted.caf */; };
+		A1B2C3D60000000000000013 /* awarded.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D60000000000000012 /* awarded.caf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -101,6 +111,16 @@
 		A1B2C3D50000000000000038 /* var_red.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/var_red.caf; sourceTree = "<group>"; };
 		A1B2C3D5000000000000003A /* voice.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/voice.caf; sourceTree = "<group>"; };
 		A1B2C3D5000000000000003C /* yellow.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/yellow.caf; sourceTree = "<group>"; };
+		A1B2C3D60000000000000000 /* penalty_awarded.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/penalty_awarded.caf; sourceTree = "<group>"; };
+		A1B2C3D60000000000000002 /* penalty_cancelled.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/penalty_cancelled.caf; sourceTree = "<group>"; };
+		A1B2C3D60000000000000004 /* goal_disallowed.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/goal_disallowed.caf; sourceTree = "<group>"; };
+		A1B2C3D60000000000000006 /* red_cancelled.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/red_cancelled.caf; sourceTree = "<group>"; };
+		A1B2C3D60000000000000008 /* yellow_cancelled.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/yellow_cancelled.caf; sourceTree = "<group>"; };
+		A1B2C3D6000000000000000A /* assist.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/assist.caf; sourceTree = "<group>"; };
+		A1B2C3D6000000000000000C /* postponed.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/postponed.caf; sourceTree = "<group>"; };
+		A1B2C3D6000000000000000E /* cancelled.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/cancelled.caf; sourceTree = "<group>"; };
+		A1B2C3D60000000000000010 /* interrupted.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/interrupted.caf; sourceTree = "<group>"; };
+		A1B2C3D60000000000000012 /* awarded.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Sounds/awarded.caf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -180,6 +200,16 @@
 				A1B2C3D50000000000000038 /* var_red.caf */,
 				A1B2C3D5000000000000003A /* voice.caf */,
 				A1B2C3D5000000000000003C /* yellow.caf */,
+				A1B2C3D60000000000000000 /* penalty_awarded.caf */,
+				A1B2C3D60000000000000002 /* penalty_cancelled.caf */,
+				A1B2C3D60000000000000004 /* goal_disallowed.caf */,
+				A1B2C3D60000000000000006 /* red_cancelled.caf */,
+				A1B2C3D60000000000000008 /* yellow_cancelled.caf */,
+				A1B2C3D6000000000000000A /* assist.caf */,
+				A1B2C3D6000000000000000C /* postponed.caf */,
+				A1B2C3D6000000000000000E /* cancelled.caf */,
+				A1B2C3D60000000000000010 /* interrupted.caf */,
+				A1B2C3D60000000000000012 /* awarded.caf */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -285,6 +315,16 @@
 				A1B2C3D50000000000000039 /* var_red.caf in Resources */,
 				A1B2C3D5000000000000003B /* voice.caf in Resources */,
 				A1B2C3D5000000000000003D /* yellow.caf in Resources */,
+				A1B2C3D60000000000000001 /* penalty_awarded.caf in Resources */,
+				A1B2C3D60000000000000003 /* penalty_cancelled.caf in Resources */,
+				A1B2C3D60000000000000005 /* goal_disallowed.caf in Resources */,
+				A1B2C3D60000000000000007 /* red_cancelled.caf in Resources */,
+				A1B2C3D60000000000000009 /* yellow_cancelled.caf in Resources */,
+				A1B2C3D6000000000000000B /* assist.caf in Resources */,
+				A1B2C3D6000000000000000D /* postponed.caf in Resources */,
+				A1B2C3D6000000000000000F /* cancelled.caf in Resources */,
+				A1B2C3D60000000000000011 /* interrupted.caf in Resources */,
+				A1B2C3D60000000000000013 /* awarded.caf in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,

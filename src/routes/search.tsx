@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import logoLight from "@/assets/logo-mark-v2.png.asset.json";
 import logoDark from "@/assets/logo-mark-dark.png";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -49,6 +49,26 @@ function SearchPage() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [history, setHistory] = useState<Visited[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Swiping the results puts the keyboard away; it comes back when the field is tapped again.
+  useEffect(() => {
+    let startY: number | null = null;
+    const onStart = (event: TouchEvent) => { startY = event.touches[0]?.clientY ?? null; };
+    const onMove = (event: TouchEvent) => {
+      const y = event.touches[0]?.clientY;
+      if (startY == null || y == null || Math.abs(y - startY) < 12) return;
+      if (document.activeElement === inputRef.current) inputRef.current?.blur();
+    };
+    const onScroll = () => { if (window.scrollY > 24 && document.activeElement === inputRef.current) inputRef.current?.blur(); };
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
   useEffect(() => { setHistory(readHistory()); }, []);
   const writeHistory = (next: Visited[]) => {
     setHistory(next);
@@ -133,16 +153,16 @@ function SearchPage() {
           <BackButton iconOnly fallbackTo="/" className="h-9 w-9 shrink-0" />
           <div className="mas-search-field search-field-enter flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-card px-4 text-foreground shadow-sm focus-within:border-primary/50">
             <SearchIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <input autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off" autoFocus value={q} onChange={(e) => setQ(e.target.value)}
+            <input ref={inputRef} autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off" autoFocus value={q} onChange={(e) => setQ(e.target.value)}
               placeholder="Search MaScores"
               className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-sm" />
             {q && <button aria-label={tx("Clear")} onClick={() => setQ("")} className="text-muted-foreground"><X className="h-4 w-4" /></button>}
           </div>
         </div>
         <div className="relative mt-3 flex flex-wrap gap-2 text-xs">
-          {FILTERS.map((f) => (
-            <button key={f.key} onClick={() => setFilter(f.key)}
-              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 font-bold transition ${filter === f.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+          {FILTERS.map((f, index) => (
+            <button key={f.key} onClick={() => setFilter(f.key)} style={{ animationDelay: `${90 + index * 35}ms` }}
+              className={`search-chip-enter whitespace-nowrap rounded-full px-3.5 py-1.5 font-bold transition ${filter === f.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
               {tx(f.label)}
             </button>
           ))}
@@ -151,7 +171,7 @@ function SearchPage() {
 
 
       {history.length > 0 && q.length < 2 && (
-        <div className="mb-5">
+        <div className="search-body-enter mb-5">
           <div className="mb-2 flex items-center justify-between text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> {tx("Recently viewed")}</span>
             <button className="text-destructive" onClick={() => writeHistory([])}>{tx("Clear all")}</button>

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 URL = os.environ["SUPABASE_URL"] + "/rest/v1/"
 KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-H = {"apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json", "Prefer": "return=minimal"}
+H = {"apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json", "Prefer": "return=minimal", "User-Agent": "mascores-import/1.0"}
 
 def req(method, path, body=None, extra=None):
     h = dict(H); h.update(extra or {})

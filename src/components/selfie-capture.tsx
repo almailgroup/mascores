@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useFullScreenOverlay } from "@/lib/overlay-store";
 
 /**
  * In-app selfie camera. The system camera sheet can reload the app on phones, losing
@@ -14,6 +15,8 @@ export function SelfieCapture({ file, onChange }: { file: File | null; onChange:
   const [preview, setPreview] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  // The iPhone app draws its bottom bar above the page, which would sit on top of the shutter button.
+  useFullScreenOverlay(open);
 
   useEffect(() => {
     if (!file) { setPreview(null); return; }

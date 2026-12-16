@@ -4,7 +4,7 @@
 - [x] Zain First Division & U17 2026/27 results and confirmed kickoff times (Sportscorner)
 - [x] ACL2 Round 6 results
 - [x] Kuwaiti football news posts with photos (no author)
-- [ ] ACL2 Round 6 lineups/events/stats (generator ready: scripts/afc_cl2_espn_round.py)
+- [x] ACL2 Round 6 lineups/events/stats (Khaldiya–Kuwait SC kept as entered live by the owner)
 - [ ] ZPL 1997/1998 (no source found: mfsoccer only covers 2026/27)
 - [ ] ZPL 1998/1999 & 1999/2000 undated matches (no source with dates found)
 - [ ] First Division: Police Union fixtures from Round 6 missing from Sportscorner — confirm with owner
@@ -48,3 +48,17 @@
 - [x] 31 Main-admin testing zone
 
 - [ ] Dec 16 list: owner to confirm on iPhone — notifications (goal score bracket, penalty events, result-only full time), selfie camera, Notes and Test zone (owner-only screens could not be opened from the sandbox)
+
+## Dec 16 second list
+- [x] Tab tap/swipe glitches on club and competition pages; Jabriya logo in its box
+- [x] Season menu closes on scroll
+- [x] Home: Live fixed on Today, Upcoming forward-only, Results back-only; calendar sheet; no date-only postponed fixtures on a day
+- [x] Featured match only from the newest season
+- [x] Shared list lineup without the dash; penalty shootout block
+- [x] Search opening animation; keyboard goes away on swipe
+- [x] Goal alert without repeated club name; postponed/cancelled/interrupted/awarded alerts
+- [x] Separate alert sounds + calmer full time (bundled; needs a new iPhone build to be heard)
+- [x] Match statistics plus/minus and possession slider
+- [x] Deleting matches with cards (test match)
+- [x] ACL2 Round 6 data; ACL2 players temporary except Kuwait SC and national-team players
+- [ ] Owner to confirm on iPhone: selfie camera (bottom bar no longer covers the shutter), new sounds after the next iPhone build, statistics controls in admin

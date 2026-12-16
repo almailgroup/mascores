@@ -10,7 +10,7 @@ import { allowBellOn } from "@/lib/notification-permission";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppShell, BackButton, EmptyState, LoadingSkeleton, SectionHeader, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { supabase, formatKickoff, type Competition, type Team, type Match, type StandingRow } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
@@ -32,7 +32,8 @@ import { compareGroupLabels } from "@/lib/group-order";
 import { currentCompetitionRound, compareCompetitionRounds, fixtureTime } from "@/lib/competition-match-order";
 import { mergeKnockoutMatches } from "@/lib/knockout-ties";
 import { mostCompetitionTitle, type CompetitionTitleTotal } from "@/lib/competition-titles";
-import { scrollPreservingHeader, useCollapsingHeader } from "@/hooks/use-collapsing-header";
+import { featuredMatch } from "@/lib/featured-match";
+import { useCollapsingHeader } from "@/hooks/use-collapsing-header";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { Button } from "@/components/ui/button";
 import { CompetitionRoundTeam } from "@/components/competition-round-team";
@@ -523,18 +524,6 @@ function CompetitionMatches({ data, active = true }: { data: MatchWithTeams[]; a
   // Open on the round currently being played or the upcoming round, keeping the header size untouched.
   const currentKey = currentCompetitionRound(list)?.key;
   const listRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (!active || !currentKey) return;
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      const el = listRef.current?.querySelector<HTMLElement>(`[data-round-key="${CSS.escape(currentKey)}"]`);
-      const header = document.querySelector<HTMLElement>("[data-refresh-header]");
-      if (!el || !header) return;
-      scrollPreservingHeader(window.scrollY + el.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 12);
-    });
-    return () => { cancelled = true; };
-  }, [active, currentKey]);
   return (
     <div ref={listRef} className="space-y-3">
       {list.map((bucket) => (
@@ -583,7 +572,8 @@ function CompetitionOverviewInner({ c, season, teams, titleHolder, titles, divis
   const lower = divisions.find((d) => d.id === c.lower_division_id);
   const youth = divisions.filter((d) => (c.youth_competition_ids ?? []).includes(d.id));
 
-  const featured = matches.find((match) => ["live", "ht"].includes(match.status)) ?? matches.find((match) => match.status === "scheduled") ?? matches.at(-1);
+  // Only the newest season puts a match forward; a past season's overview has none.
+  const featured = isCurrentSeason ? featuredMatch(matches) : null;
   const played = matches.filter((m) => ["ft", "aet", "pen", "awarded"].includes(m.status)).length;
   const cells: [string, string][] = friendly ? [
     ["Season", season ?? c.season ?? "—"],
@@ -602,8 +592,8 @@ function CompetitionOverviewInner({ c, season, teams, titleHolder, titles, divis
       {/* Season window, straight under the header like the mockup. */}
       <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-muted/60 p-1.5">
-            {logo ? <img src={logo} alt="" className="max-h-full max-w-full object-contain" /> : <Trophy className="h-6 w-6 text-primary" />}
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted/60 p-1.5">
+            {logo ? <img src={logo} alt="" className="block h-full w-full min-h-0 min-w-0 object-contain" /> : <Trophy className="h-6 w-6 text-primary" />}
           </span>
           <div className="min-w-0">
             <div className="truncate text-base font-black leading-tight">{lang === "ar" && c.name_ar ? c.name_ar : tx(c.name)}</div>

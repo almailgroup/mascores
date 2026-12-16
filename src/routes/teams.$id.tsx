@@ -26,6 +26,7 @@ import { SeasonMenu } from "@/components/season-menu";
 import { StandingsTable } from "@/components/standings-table";
 import { Button } from "@/components/ui/button";
 import type { Database } from "@/integrations/supabase/types";
+import { featuredMatch } from "@/lib/featured-match";
 import { scrollPreservingHeader, useCollapsingHeader } from "@/hooks/use-collapsing-header";
 import { useLogoAccent } from "@/lib/logo-accent";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
@@ -133,7 +134,7 @@ function TeamPage() {
   const gf = played.reduce((s, m) => s + (m.home_team_id === id ? m.home_score ?? 0 : m.away_score ?? 0), 0);
   const ga = played.reduce((s, m) => s + (m.home_team_id === id ? m.away_score ?? 0 : m.home_score ?? 0), 0);
   const upcoming = [...(matches.data ?? [])].filter((m) => m.status === "scheduled" && m.kickoff_at && new Date(m.kickoff_at).getTime() >= Date.now()).sort((a, b) => new Date(a.kickoff_at ?? 0).getTime() - new Date(b.kickoff_at ?? 0).getTime());
-  const featured = upcoming[0] ?? matches.data?.[0] ?? null;
+  const featured = featuredMatch(matches.data ?? []);
   const tournaments = [...new Map((matches.data ?? []).filter((m) => m.competition).map((m) => [m.competition!.slug, m.competition!])).values()];
   const statComps: TeamComp[] = [...new Map(seasonMatches
     .filter((m) => m.competition_id && m.competition)
@@ -242,7 +243,7 @@ function TeamPage() {
         <div className="space-y-4">
           {featured ? (
             <section className="overflow-hidden rounded-2xl border border-border bg-card">
-              <div className="border-b border-border px-4 py-2.5 text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">{tx(featured.status === "scheduled" ? "Next match" : "Featured match")}</div>
+              <div className="border-b border-border px-4 py-2.5 text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">{tx(featured.status === "scheduled" ? "Next match" : ["live", "ht"].includes(featured.status) ? "Live now" : "Latest match")}</div>
               <MatchRow m={featured} fixtures={matches.data ?? []} highlightTeamId={id} />
             </section>
           ) : null}
@@ -615,19 +616,22 @@ function TeamMatches({ data, teamId, nextId, active = true }: { data: MatchWithT
   const tx = useTx();
   const top = useRef<HTMLDivElement>(null);
   const [showToday, setShowToday] = useState(false);
-  const resetPosition = useRef(0);
   const ordered = sortTeamFixtures(data);
   const targetId = data.find((m) => ["live", "ht"].includes(m.status))?.id ?? data.find(m => m.id === nextId)?.id ?? ordered.find((m) => Number.isFinite(fixtureTime(m)) && fixtureTime(m) <= Date.now())?.id ?? ordered[0]?.id;
-  const goToNext = () => {
-    const target = Array.from(top.current?.querySelectorAll<HTMLElement>("[data-fixture-id]") ?? []).find((node) => node.dataset.fixtureId === targetId);
-    if (!target) return;
+  const findTarget = () => Array.from(top.current?.querySelectorAll<HTMLElement>("[data-fixture-id]") ?? []).find((node) => node.dataset.fixtureId === targetId);
+  /** How far the opening fixture sits from its resting place under the sticky header. */
+  const targetDistance = () => {
+    const target = findTarget();
+    if (!target) return 0;
     const header = document.querySelector<HTMLElement>("[data-refresh-header]");
-    const offset = header?.getBoundingClientRect().bottom ?? 140;
-    scrollPreservingHeader(window.scrollY + target.getBoundingClientRect().top - offset - 12);
-    resetPosition.current = window.scrollY;
+    return target.getBoundingClientRect().top - (header?.getBoundingClientRect().bottom ?? 140) - 12;
+  };
+  const goToNext = () => {
+    scrollPreservingHeader(window.scrollY + targetDistance());
     setShowToday(false);
   };
-  // Marks the fixture the tab opens on, so the tab glides in already resting on it.
+  // Marks the fixture the tab opens on; the tab pager glides in resting on it and
+  // does the single scroll itself, so this list never moves the page on its own.
   useLayoutEffect(() => {
     const nodes = Array.from(top.current?.querySelectorAll<HTMLElement>("[data-fixture-id]") ?? []);
     for (const node of nodes) {
@@ -636,12 +640,15 @@ function TeamMatches({ data, teamId, nextId, active = true }: { data: MatchWithT
     }
   });
   useEffect(() => {
-    if (!active) return;
-    let secondFrame = 0;
-    const firstFrame = requestAnimationFrame(() => { secondFrame = requestAnimationFrame(goToNext); });
-    const onScroll = () => setShowToday(Math.abs(window.scrollY - resetPosition.current) > 40);
+    if (!active) { setShowToday(false); return; }
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const away = targetDistance();
+      // Near the end of the list the fixture cannot reach the header, which is still "today".
+      setShowToday(Math.abs(away) > 40 && !(away > 0 && window.scrollY >= max - 4));
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { cancelAnimationFrame(firstFrame); cancelAnimationFrame(secondFrame); window.removeEventListener("scroll", onScroll); };
+    return () => window.removeEventListener("scroll", onScroll);
   }, [active, targetId, teamId]);
   return <div ref={top} className="scroll-mt-40">
     <MatchGroups data={ordered} highlightTeamId={teamId} />

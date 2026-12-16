@@ -77,3 +77,8 @@
 - Club totals and fixtures share season normalization; grant uniqueness treats null targets equally and reconciliation compares scope/club tuples.
 - Group tables count only same-group, non-knockout games (SQL, live, form).
 - Test matches (`is_test`) are main-admin-only; clock phases use `periodBounds(half_minutes)`.
+- The tab pager measures a panel's focus offset once per switch and makes the only scroll at handover; panels never scroll themselves on activation, so tap and swipe land identically.
+- Triggers on a match's child rows return early when the match no longer exists, so cascade deletes are never blocked by bookkeeping inserts.
+- A new alert sound needs its CAF in ios/App/App/Sounds registered in project.pbxproj, an MP3 copy in public/sounds, and its title in the sender's TITLE_SOUNDS; it is audible only after a new iPhone build.
+- After each AFC Champions League Two import run scripts/afc-cl2-temporary-players.sql so the owner's temporary-player rule keeps holding.
+

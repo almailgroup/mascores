@@ -14,6 +14,12 @@ const sounds = [
   ["card", "Red card", "بطاقة حمراء"],
   ["sub", "Substitution", "تبديل"],
   ["injury", "Injury substitution", "تبديل بسبب الإصابة"],
+  ["assist", "Assist", "تمريرة حاسمة"],
+  ["penalty_awarded", "Penalty awarded", "احتساب ركلة جزاء"],
+  ["penalty_cancelled", "Penalty cancelled", "إلغاء ركلة الجزاء"],
+  ["goal_disallowed", "Goal disallowed", "هدف ملغى"],
+  ["red_cancelled", "Red card cancelled", "إلغاء البطاقة الحمراء"],
+  ["yellow_cancelled", "Yellow card cancelled", "إلغاء البطاقة الصفراء"],
   ["var", "VAR check", "مراجعة الفيديو"],
   ["var_goal", "VAR goal review", "مراجعة هدف"],
   ["var_penalty", "VAR penalty review", "مراجعة ركلة جزاء"],
@@ -30,6 +36,10 @@ const sounds = [
   ["fulltime_et", "Full time after extra time", "نهاية المباراة بعد الوقت الإضافي"],
   ["fulltime_pens", "Full time after penalties", "نهاية المباراة بعد الترجيح"],
   ["resumed", "Match resumed", "استئناف المباراة"],
+  ["postponed", "Match postponed", "تأجيل المباراة"],
+  ["cancelled", "Match cancelled", "إلغاء المباراة"],
+  ["interrupted", "Match interrupted", "توقف المباراة"],
+  ["awarded", "Result awarded", "اعتماد نتيجة المباراة"],
   ["reminder", "Kick-off reminder", "تذكير بانطلاق المباراة"],
   ["my_reminder", "My reminder", "تذكيري"],
   ["note", "Match update", "تحديث المباراة"],
@@ -51,7 +61,7 @@ export function NotificationSoundPreview() {
   const preview = (id: string) => {
     audioRef.current?.pause();
     if (playing === id) { setPlaying(null); return; }
-    const audio = new Audio(`/sounds/${id}.mp3?v=20261019-ft-whistle`);
+    const audio = new Audio(`/sounds/${id}.mp3?v=20261216-separate-sounds`);
     audioRef.current = audio;
     setError(false);
     setPlaying(id);

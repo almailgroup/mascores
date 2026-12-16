@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -34,6 +34,13 @@ export function SeasonMenu({ seasons, value, onChange, footer, onHero = false, l
 }) {
   const [open, setOpen] = useState(false);
   const tx = useTx();
+  // The menu belongs to its header: once the page moves, it goes away instead of floating over the content.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("scroll", close, { passive: true });
+    return () => window.removeEventListener("scroll", close);
+  }, [open]);
   const display = (season: string) => formatValue ? formatValue(season) : season.replace(/^(\d{2})\/(\d{2})$/, "20$1/20$2");
   // A modal menu locks body scrolling, which unsticks this picker’s hero header
   // on mobile Safari and positions the portal thousands of pixels off-screen.
