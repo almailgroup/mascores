@@ -92,14 +92,14 @@ function Home() {
         <SwipeTabs
           layout="grid"
           aria-label={tx("Football")}
-          indicatorClassName="bg-primary"
-          indicatorInset={16}
-          className="mb-4 grid-cols-2 gap-2 border-b border-border"
+          indicatorClassName="!bottom-1 !top-1 !h-auto !rounded-[0.9rem] bg-background shadow-sm ring-1 ring-border/60"
+          indicatorInset={0}
+          className="mb-4 grid-cols-2 rounded-2xl bg-muted/70 p-1"
         >
           {(["matches", "competitions"] as const).map((m) => (
             <Button variant="ghost" role="tab" aria-selected={mode === m} key={m} onClick={() => setMode(m)}
-              className={`h-11 w-full gap-1.5 rounded-none px-1 text-xs font-semibold transition-colors duration-200 ${mode === m ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              {m === "matches" ? <ListFilter className="size-3.5" /> : <Trophy className="size-3.5" />}
+              className={`relative z-10 h-10 w-full gap-2 rounded-[0.9rem] px-1 text-[0.82rem] font-bold transition-colors duration-200 hover:bg-transparent ${mode === m ? "text-foreground" : "text-muted-foreground"}`}>
+              {m === "matches" ? <CalendarDays className={`size-4 ${mode === m ? "text-primary" : ""}`} /> : <Trophy className={`size-4 ${mode === m ? "text-primary" : ""}`} />}
               {tx(m === "matches" ? "Matches" : "Competitions")}
             </Button>
           ))}
@@ -113,21 +113,25 @@ function Home() {
               <TicketsBanner />
             </>) : (<>
               <section>
-                <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Trophy className="size-4 text-primary" /><h2>{tx("Competitions")}</h2></div>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="text-base font-black tracking-tight">{tx("Competitions")}</h2>
+                  <Link to="/competitions" className="inline-flex h-8 items-center gap-1 rounded-full bg-muted/70 px-3 text-xs font-bold text-primary">{tx("See all")}<ChevronRight className="size-3.5 rtl:rotate-180" /></Link>
+                </div>
                 {comps.isLoading ? (
                   <LoadingSkeleton />
                 ) : !comps.data || comps.data.length === 0 ? (
                   <EmptyState title={t("home.empty")} />
                 ) : (
-                  <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
                     {comps.data.map((c) => (
-                      <Link key={c.id} to="/competitions/$slug" params={{ slug: c.slug }} className="group flex items-center gap-3 border-b border-border/60 py-3 transition hover:bg-accent/40">
-                        <CompLogo logo={c.logo_url} />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-sm font-semibold leading-5">{lang === "ar" && c.name_ar ? c.name_ar : tx(c.name)}</div>
-                          <div className="truncate text-xs text-muted-foreground">{[tx(c.country), c.season].filter(Boolean).join(" · ")}</div>
-                        </div>
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+                      <Link key={c.id} to="/competitions/$slug" params={{ slug: c.slug }}
+                        className="group relative flex min-h-36 flex-col items-center justify-center gap-2.5 overflow-hidden rounded-3xl border border-border/70 bg-card px-3 py-4 text-center shadow-xs transition hover:border-primary/50 active:scale-[0.98]">
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-b from-primary/10 to-transparent" />
+                        <span className="relative grid size-14 place-items-center rounded-2xl bg-background p-2 shadow-xs ring-1 ring-border/60"><CompLogo logo={c.logo_url} /></span>
+                        <span className="relative min-w-0">
+                          <span className="line-clamp-2 text-balance text-[0.82rem] font-bold leading-tight">{lang === "ar" && c.name_ar ? c.name_ar : tx(c.name)}</span>
+                          <span className="mt-1 block truncate text-[0.68rem] text-muted-foreground">{[tx(c.country), c.season].filter(Boolean).join(" · ")}</span>
+                        </span>
                       </Link>
                     ))}
                   </div>
@@ -456,13 +460,13 @@ function TeamFilterDialog({ onClose, onPick, onPickPair }: {
     const team = slots[i];
     if (!team) return (
       <button key={i} type="button" onClick={() => setActiveSlot(i)}
-        className={`flex h-14 flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-xs font-semibold transition ${activeSlot === i ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground"}`}>
+        className={`flex h-16 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed text-xs font-semibold transition ${activeSlot === i ? "border-primary bg-primary/5 text-primary" : "border-border text-muted-foreground"}`}>
         <Plus className="size-4" />
         {tx("Add club")}
       </button>
     );
     return (
-      <div key={i} className={`flex h-14 items-center gap-1 rounded-xl border px-2 transition ${activeSlot === i ? "border-primary bg-primary/10" : "border-border bg-card"}`}>
+      <div key={i} className={`flex h-16 items-center gap-1 rounded-2xl px-2 transition ${activeSlot === i ? "bg-primary/12 ring-2 ring-primary" : "bg-background shadow-xs"}`}>
         <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-start" onClick={() => setActiveSlot(i)} aria-label={tx("Edit club")}>
           <TeamCrest name={team.name} logo={team.logo_url} className="h-8 w-8 shrink-0" rounded="rounded-lg" />
           <span className="min-w-0 flex-1 truncate text-xs font-semibold">{tx(team.name)}</span>
@@ -478,30 +482,48 @@ function TeamFilterDialog({ onClose, onPick, onPickPair }: {
     const chosen = slots[0]?.id === team.id || slots[1]?.id === team.id;
     return (
       <button key={team.id} type="button" onClick={() => pick({ id: team.id, name: team.name, logo_url: team.logo_url ?? null })}
-        className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-3 text-center transition ${chosen ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-accent"}`}>
-        <TeamCrest name={team.name} logo={team.logo_url} className="h-9 w-9" rounded="rounded-lg" />
-        <span className="w-full truncate text-[11px] font-semibold leading-tight">{tx(team.name)}</span>
+        className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl px-1.5 py-3 text-center transition active:scale-[0.97] ${chosen ? "bg-primary/12 ring-2 ring-primary" : "bg-muted/55 hover:bg-muted"}`}>
+        <TeamCrest name={team.name} logo={team.logo_url} className="h-10 w-10" rounded="rounded-xl" />
+        <span className="line-clamp-2 w-full text-balance text-[0.7rem] font-semibold leading-tight">{tx(team.name)}</span>
       </button>
     );
   };
+  const segment = (key: "club" | "h2h", label: string) => (
+    <button type="button" aria-pressed={mode === key} onClick={() => { setMode(key); setQ(""); }}
+      className={`h-10 rounded-[0.9rem] text-[0.82rem] font-bold transition ${mode === key ? "bg-background text-foreground shadow-sm ring-1 ring-border/60" : "text-muted-foreground"}`}>
+      {tx(label)}
+    </button>
+  );
   return createPortal(
-    <div data-no-gesture className="fixed inset-0 z-[120] overflow-y-auto bg-background text-foreground" role="dialog" aria-modal="true" aria-label={tx("Filter by team")}>
-      <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pb-[calc(1.5rem+var(--sa-bottom))] pt-[calc(1.5rem+var(--sa-top))]">
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" onClick={onClose} aria-label="Close">
-            <ChevronLeft className="size-5 rtl:rotate-180" />
-          </Button>
-          <h2 className="text-lg font-bold">{tx("Filter by team")}</h2>
+    <div data-no-gesture className="filter-sheet fixed inset-0 z-[120] overflow-y-auto bg-background text-foreground" role="dialog" aria-modal="true" aria-label={tx("Filter by team")}>
+      <div className="sticky top-0 z-10 border-b border-border/50 bg-background/85 pt-[var(--sa-top)] backdrop-blur-xl">
+        <div className="mx-auto max-w-xl px-5 pb-3 pt-4">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-xl font-black tracking-tight">{tx("Filter")}</h2>
+              <p className="truncate text-xs text-muted-foreground">{tx(mode === "club" ? "Pick a club to see only its matches" : "Pick two clubs to see their meetings")}</p>
+            </div>
+            <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full bg-muted/70" onClick={onClose} aria-label={tx("Close")}>
+              <X className="size-4.5" />
+            </Button>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-muted/70 p-1">
+            {segment("club", "Club")}
+            {segment("h2h", "Head to head")}
+          </div>
+          <label className="mt-3 flex h-11 items-center gap-2.5 rounded-2xl bg-muted/70 px-3.5 focus-within:ring-2 focus-within:ring-primary/40">
+            <Search className="size-4.5 shrink-0 text-muted-foreground" />
+            <input autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search teams")} aria-label={tx("Search teams")} className="min-w-0 flex-1 bg-transparent text-base outline-hidden placeholder:text-sm" />
+            {q && <button type="button" onClick={() => setQ("")} aria-label={tx("Clear")} className="grid size-6 shrink-0 place-items-center rounded-full bg-foreground/10"><X className="size-3.5" /></button>}
+          </label>
         </div>
-        <div className="mt-4 grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-muted p-1">
-          <Button type="button" size="sm" variant={mode === "club" ? "secondary" : "ghost"} className="rounded-lg font-semibold" aria-pressed={mode === "club"} onClick={() => { setMode("club"); setQ(""); }}>{tx("Club")}</Button>
-          <Button type="button" size="sm" variant={mode === "h2h" ? "secondary" : "ghost"} className="rounded-lg font-semibold" aria-pressed={mode === "h2h"} onClick={() => { setMode("h2h"); setQ(""); }}>{tx("Head to head")}</Button>
-        </div>
+      </div>
+      <div className="mx-auto max-w-xl px-5 pb-[calc(1.5rem+var(--sa-bottom))] pt-4">
         {mode === "h2h" && (
-          <div className="mt-3 shrink-0">
+          <div className="mb-5 rounded-3xl bg-muted/40 p-3">
             <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
               {renderSlot(0)}
-              <span className="self-center text-[10px] font-bold uppercase text-muted-foreground">{tx("vs")}</span>
+              <span className="grid size-8 place-items-center self-center rounded-full bg-background text-[10px] font-black uppercase text-muted-foreground shadow-xs">{tx("vs")}</span>
               {renderSlot(1)}
             </div>
             <p className="mt-2 text-center text-xs text-muted-foreground">
@@ -509,23 +531,28 @@ function TeamFilterDialog({ onClose, onPick, onPickPair }: {
             </p>
           </div>
         )}
-        <label className="mt-4 flex h-12 shrink-0 items-center gap-3 rounded-full border border-border bg-card px-4">
-          <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
-          <input autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search teams")} aria-label={tx("Search teams")} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
-        </label>
-        <div className="mt-4 flex-1">
-          {teamsQ.isLoading ? <LoadingSkeleton count={6} className="h-14" /> : searching && visible.length === 0 ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">{tx("No teams found")}</div>
-          ) : searching ? (
-            <div className="grid grid-cols-3 gap-2">
-              {visible.map((team) => teamBox(team))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-2">
-              {sections.flatMap((section) => section.teams.map((team) => teamBox(team)))}
-            </div>
-          )}
-        </div>
+        {teamsQ.isLoading ? <LoadingSkeleton count={6} className="h-14" /> : searching && visible.length === 0 ? (
+          <div className="py-10 text-center text-sm text-muted-foreground">{tx("No teams found")}</div>
+        ) : searching ? (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {visible.map((team) => teamBox(team))}
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {sections.map((section) => (
+              <section key={section.label}>
+                <div className="mb-2 flex items-center gap-2 px-1">
+                  <h3 className="text-[0.7rem] font-bold uppercase tracking-widest text-muted-foreground">{tx(section.label)}</h3>
+                  <span className="h-px flex-1 bg-border/70" />
+                  <span className="text-[0.7rem] tabular-nums text-muted-foreground">{section.teams.length}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {section.teams.map((team) => teamBox(team))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
       </div>
     </div>, document.body
   );
@@ -656,10 +683,9 @@ function MonthCalendar({ day, range, onPick, onClose }: { day: Date; range: "any
   const disabled = range === "future" ? { before: today } : range === "past" ? { after: today } : undefined;
   return createPortal(
     <div data-no-gesture role="dialog" aria-modal="true" aria-label={tx("Choose a day")}
-      className={`calendar-sheet-backdrop fixed inset-0 z-[130] flex items-end justify-center p-3 pb-[calc(var(--sa-bottom,0px)+0.75rem)] sm:items-center ${closing ? "is-closing" : ""}`}
+      className={`calendar-sheet-backdrop fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto p-4 pt-[calc(var(--sa-top,0px)+14vh)] sm:items-center sm:pt-4 ${closing ? "is-closing" : ""}`}
       onClick={() => leave(onClose)}>
       <div className={`calendar-sheet glass-picker glass-picker-menu w-full max-w-sm rounded-3xl p-4 text-popover-foreground ${closing ? "is-closing" : ""}`} onClick={(event) => event.stopPropagation()}>
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-foreground/15 sm:hidden" />
         <div className="mb-2 flex items-center justify-between gap-2 px-1">
           <div>
             <div className="text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">{tx(range === "future" ? "Upcoming" : range === "past" ? "Results" : "Matches")}</div>
@@ -668,7 +694,7 @@ function MonthCalendar({ day, range, onPick, onClose }: { day: Date; range: "any
           <Button variant="ghost" size="icon" onClick={() => leave(onClose)} aria-label={tx("Close")} className="size-9 shrink-0 rounded-full bg-foreground/5"><X className="size-4" /></Button>
         </div>
         <Calendar mode="single" selected={day} onSelect={(date) => { if (date) leave(() => onPick(date)); }}
-          month={month} onMonthChange={setMonth} locale={lang === "ar" ? ar : enGB} {...(disabled ? { disabled } : {})}
+          month={month} onMonthChange={setMonth} fixedWeeks showOutsideDays locale={lang === "ar" ? ar : enGB} {...(disabled ? { disabled } : {})}
           className="pointer-events-auto mx-auto w-full bg-transparent p-0"
           classNames={{
             root: "w-full",
@@ -692,7 +718,7 @@ function MonthCalendar({ day, range, onPick, onClose }: { day: Date; range: "any
 function CompLogo({ logo }: { logo: string | null }) {
 
   return (
-     <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden text-primary">
+     <div className="flex h-full w-full shrink-0 items-center justify-center overflow-hidden text-primary">
       {logo ? <img src={logo} alt="" className="h-full w-full object-contain" /> : <Trophy className="h-6 w-6" />}
     </div>
   );

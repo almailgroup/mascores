@@ -1,7 +1,7 @@
 import { MediaCard } from "@/components/media-card";
 import { isVotingOpen } from "@/lib/prediction-vote";
 import { getSeoInfo, seoHead } from "@/lib/seo-head";
-import { possibleLineupWindow } from "@/lib/possible-lineup";
+import { fillPossibleSlots, possibleLineupWindow } from "@/lib/possible-lineup";
 import { isListOnlyLineup } from "@/lib/lineup-mode";
 import { hasStandings, headToHeadSummary, matchWinner } from "@/lib/match-result";
 import { eventPlayers } from "@/lib/event-players";
@@ -190,7 +190,7 @@ function MatchPage() {
         const missing = new Set((absent ?? []).map(p=>p.player_id));
         return { teamId, formation: (history.home_team_id === teamId ? history.home_formation : history.away_formation) ?? "4-3-3", rows: ((data ?? []) as unknown as (Lineup & {player:Player|null})[]).filter(row=> !missing.has(row.player_id) && (!row.player?.team_id || row.player.team_id===teamId)) };
       }));
-      return { rows: sides.flatMap(s=>s?.rows ?? []), formations: Object.fromEntries(sides.flatMap(s=>s ? [[s.teamId,s.formation]] : [])) as Record<string,string> };
+      return { rows: sides.flatMap(s=>s ? fillPossibleSlots(s.rows, s.formation) : []), formations: Object.fromEntries(sides.flatMap(s=>s ? [[s.teamId,s.formation]] : [])) as Record<string,string> };
     }
   });
   const stats = useQuery({ queryKey: ["match-stats", id], queryFn: async () => (await supabase.from("match_stats").select("*").eq("match_id", id).order("sort_order")).data ?? [] });
@@ -231,6 +231,8 @@ function MatchPage() {
   const hasStarted = !["scheduled", "postponed", "cancelled"].includes(match.status);
   const isPossible = mainAdmin.data === true && !match.lineups_published && possibleLineupWindow(match.status,match.kickoff_at,match.kickoff_date) && (possible.data?.rows.length ?? 0) > 0;
   const displayLineups = isPossible ? possible.data?.rows ?? [] : lineups.data ?? [];
+  // A possible lineup is always drawn in its formation, whatever the match's own lineup style.
+  const listOnlyLineup = !isPossible && isListOnlyLineup(match.lineup_mode);
   const lineupsVisible = !match.hide_lineups && (match.lineups_published && (lineups.data?.length ?? 0) > 0) || isPossible;
   const tabs: ("details" | "lineups" | "stats" | "standings" | "previous" | "media")[] = ["details", ...(lineupsVisible ? ["lineups" as const] : []), ...(match.hide_stats ? [] : ["stats" as const]), ...(hasStandings(match.competition) ? ["standings" as const] : []), "previous", ...(match.hide_media ? [] : ["media" as const])];
   const eventOrder = matchEventOrder(events.data ?? []);
@@ -617,7 +619,7 @@ function MatchPage() {
           .filter((e) => /sub/i.test(e.type) && e.team_id === team?.id && e.player_id)
           .map((e) => [e.player_id as string, e]));
         const activeFormation = (isPossible && team?.id ? possible.data?.formations[team.id] : formation) ?? "4-3-3";
-        const showPitch = starters.length > 0 && !isListOnlyLineup(match.lineup_mode);
+        const showPitch = starters.length > 0 && !listOnlyLineup;
         const renderPitch = showPitch && lineupView === "pitch";
         const marksFor = (playerId: string) => (events.data ?? [])
           .map((e) => {
@@ -707,7 +709,7 @@ function MatchPage() {
                   </div>
                 )}
                 {avgTeamRating != null && <span className={`shrink-0 rounded px-2 py-0.5 text-[0.65rem] font-black ${ratingClass(avgTeamRating)}`} title={tx("Team average rating")}>{num(formatRating(avgTeamRating))}</span>}
-                {!isListOnlyLineup(match.lineup_mode) && <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-[0.65rem] font-semibold">{num(activeFormation)}</span>}
+                {!listOnlyLineup && <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-[0.65rem] font-semibold">{num(activeFormation)}</span>}
               </div>
               <div className="shrink-0">
                 <MatchShare data={lineupShare} mode="lineups" lineupStyle={renderPitch ? "pitch" : "list"} compact />
@@ -852,7 +854,7 @@ function MatchPage() {
                   {startersList.length > 0 && (
                     <div className="mb-3 overflow-hidden rounded-2xl border border-border bg-card px-3">
                       <div className="border-b border-border py-2 text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">
-                        {tx("Starting XI")}{isListOnlyLineup(match.lineup_mode) ? "" : ` · ${num(activeFormation)}`}
+                        {tx("Starting XI")}{listOnlyLineup ? "" : ` · ${num(activeFormation)}`}
                       </div>
                       {startersList.map(row)}
                     </div>

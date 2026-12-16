@@ -279,3 +279,106 @@ export const myAccess = createServerFn({ method: "GET" })
       competitionIds: (comps ?? []).map((c) => c.competition_id),
     };
   });
+
+/* ---------------- Rabta posters ---------------- */
+
+export type RabtaPoster = {
+  userId: string;
+  email: string | null;
+  displayName: string | null;
+  /** Empty means every club. */
+  teams: { id: string; name: string }[];
+  allClubs: boolean;
+  requiresApproval: boolean;
+};
+
+/** Everyone who may post Rabta posts, with the clubs they post for. */
+export const listRabtaPosters = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<RabtaPoster[]> => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const { data: grants, error } = await admin.from("admin_grants").select("user_id,team_id,requires_approval").eq("scope", "rabta");
+    if (error) throw new Error(error.message);
+    const userIds = [...new Set((grants ?? []).map((g) => g.user_id))];
+    if (userIds.length === 0) return [];
+    const teamIds = [...new Set((grants ?? []).map((g) => g.team_id).filter((id): id is string => Boolean(id)))];
+    const [{ data: profiles }, { data: teams }, accounts] = await Promise.all([
+      admin.from("profiles").select("id,display_name").in("id", userIds),
+      teamIds.length ? admin.from("teams").select("id,name").in("id", teamIds) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+      Promise.all(userIds.map((id) => admin.auth.admin.getUserById(id))),
+    ]);
+    const teamName = new Map((teams ?? []).map((t) => [t.id, t.name]));
+    const name = new Map((profiles ?? []).map((p) => [p.id, p.display_name]));
+    const email = new Map(accounts.map((res, index) => [userIds[index] ?? "", res.data.user?.email ?? null]));
+    return userIds.map((userId) => {
+      const own = (grants ?? []).filter((g) => g.user_id === userId);
+      return {
+        userId,
+        email: email.get(userId) ?? null,
+        displayName: name.get(userId) ?? null,
+        teams: own.filter((g) => g.team_id).map((g) => ({ id: g.team_id as string, name: teamName.get(g.team_id as string) ?? "Club" })),
+        allClubs: own.some((g) => !g.team_id),
+        requiresApproval: own.some((g) => g.requires_approval),
+      };
+    });
+  });
+
+/** Gives an email Rabta posting access for the chosen clubs (none chosen = every club), replacing what it had. */
+export const saveRabtaPoster = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      email: z.string().email().optional(),
+      userId: z.string().uuid().optional(),
+      teamIds: z.array(z.string().uuid()).max(100),
+      requiresApproval: z.boolean(),
+    }).refine((value) => Boolean(value.email || value.userId), "An email is needed.").parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    let userId = data.userId ?? null;
+    let password: string | null = null;
+    let emailed = false;
+    if (!userId) {
+      const email = (data.email ?? "").trim().toLowerCase();
+      let found: { id: string } | null = null;
+      for (let page = 1; page <= 20 && !found; page += 1) {
+        const { data: list, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+        if (error) throw new Error(error.message);
+        found = list.users.find((u) => (u.email ?? "").toLowerCase() === email) ?? null;
+        if (list.users.length < 200) break;
+      }
+      if (!found) {
+        // A new account gets its steady password and a sign-in email; existing accounts keep their own password.
+        const created = await admin.auth.admin.createUser({ email, email_confirm: true });
+        if (created.error || !created.data.user) throw new Error(created.error?.message ?? "Could not create that account.");
+        found = created.data.user;
+        password = await accountPassword(found.id);
+        const updated = await admin.auth.admin.updateUserById(found.id, { password });
+        if (updated.error) throw new Error(updated.error.message);
+        emailed = await emailSignInLink(email);
+      }
+      userId = found.id;
+    }
+    const wanted = [...new Set(data.teamIds)];
+    const rows = (wanted.length ? wanted : [null]).map((team_id) => ({
+      user_id: userId as string, scope: "rabta", team_id, requires_approval: data.requiresApproval, created_by: context.userId,
+    }));
+    const { error: upsertError } = await admin.from("admin_grants").upsert(rows, { onConflict: "user_id,scope,team_id" });
+    if (upsertError) throw new Error(upsertError.message);
+    const { data: existing } = await admin.from("admin_grants").select("id,team_id").eq("user_id", userId).eq("scope", "rabta");
+    const stale = (existing ?? []).filter((row) => (wanted.length ? !row.team_id || !wanted.includes(row.team_id) : Boolean(row.team_id))).map((row) => row.id);
+    if (stale.length) await admin.from("admin_grants").delete().in("id", stale);
+    return { ok: true as const, userId, password, emailed };
+  });
+
+/** Takes Rabta posting away from one person; their other access is untouched. */
+export const removeRabtaPoster = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const { error } = await admin.from("admin_grants").delete().eq("user_id", data.userId).eq("scope", "rabta");
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });

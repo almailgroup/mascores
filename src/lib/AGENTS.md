@@ -2,3 +2,6 @@
 - Use match-event-order helpers for public event positions and share labels; retain stored minutes for admin editing, chronology and analytics.
 - Notification triggers apply ordered labels only when creating new queue entries; never rewrite settled deliveries.
 - Voice direct messages use participant-only RLS, sender-only text editing/unsending, per-user conversation deletions (`voice_dm_deletions`), recipient-only receipts and database-enforced blocks/suspensions so private conversations cannot bypass social safeguards.
+- Possible-lineup status travels with share data into the canvas export so projected lineups are never labelled as confirmed.
+- Possible lineups always draw the pitch: fillPossibleSlots gives starters copied from list-only matches a slot on their position's line.
+- Rabta posting access is `rabta` grants, one row per club (no club = every club); the Manage panel's single-club save would collapse them, so edit them from the Rabta Access tab.

@@ -61,7 +61,7 @@ export function NotificationSoundPreview() {
   const preview = (id: string) => {
     audioRef.current?.pause();
     if (playing === id) { setPlaying(null); return; }
-    const audio = new Audio(`/sounds/${id}.mp3?v=20261216-separate-sounds`);
+    const audio = new Audio(`/sounds/${id}.mp3?v=20261216-fulltime-endings`);
     audioRef.current = audio;
     setError(false);
     setPlaying(id);

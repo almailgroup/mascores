@@ -338,7 +338,7 @@ function TeamPage() {
           if (panelTab === "media") {
             return (t.media_urls?.length ?? 0) > 0 ? <MediaGallery urls={t.media_urls} /> : <EmptyState title={tx("No media yet")} />;
           }
-          if (panelTab === "transfers") return <TeamTransfers teamId={t.id} teamName={t.name} />;
+          if (panelTab === "transfers") return <TeamTransfers teamId={t.id} teamName={t.name} accent={headerAccent?.color ?? null} />;
           if (panelTab === "news") return <LinkedNews kind="team" id={t.id} />;
           return null;
         }}

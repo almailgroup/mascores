@@ -9,8 +9,6 @@ import { ShareCardButton } from "@/components/share-image";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamCrest } from "@/components/team-crest";
 import { SeasonMenu } from "@/components/season-menu";
-import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
 import { TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
 
 type RoundPlayer = { id: string; name: string; photo_url: string | null; rating: number; position: string; team_id: string; team_name: string; team_logo: string | null };
@@ -26,22 +24,13 @@ export function CompetitionRoundTeam({ competitionId, season, competition }: { c
   const rounds = useQuery({
     queryKey: ["competition-round-team", competitionId, season],
     queryFn: async () => {
-      let pending = supabase.from("matches").select("id", { count: "exact", head: true }).eq("competition_id", competitionId).not("status", "in", "(ft,aet,pen,awarded,cancelled)");
-      if (season) pending = pending.eq("season", season);
-      const [{ data, error }, whole, open] = await Promise.all([
-        supabase.rpc("competition_round_teams", { _competition_id: competitionId, _season: season ?? undefined }),
-        supabase.rpc("competition_season_team", { _competition_id: competitionId, _season: season ?? undefined }),
-        pending,
-      ]);
+      const { data, error } = await supabase.rpc("competition_round_teams", { _competition_id: competitionId, _season: season ?? undefined });
       if (error) throw error;
       const list = ((Array.isArray(data) ? data : []) as unknown as RoundTeam[]).slice();
       // Latest round first (Final … Round 1 at the bottom); an unreleased round without a time stays on top.
       const time = (r: RoundTeam) => r.available_at ? new Date(r.available_at).getTime() : Number.POSITIVE_INFINITY;
       list.sort((a, b) => time(b) - time(a) || (b.round_number ?? 0) - (a.round_number ?? 0));
-      // Team of the Competition only appears once every match of the season is finished.
-      const finished = !open.error && (open.count ?? 1) === 0;
-      const comp = whole.data as unknown as RoundTeam | null;
-      return finished && comp && Array.isArray(comp.players) && comp.players.length === 11 ? [comp, ...list] : list;
+      return list;
     },
   });
   // Refresh precisely at the next availability deadline while the page is open, not with a recurring job.
@@ -62,46 +51,65 @@ export function CompetitionRoundTeam({ competitionId, season, competition }: { c
       return new Set((data ?? []).filter((r) => r.is_temporary).map((r) => r.id));
     },
   });
-  return <><TemporaryPlayerDialog player={tempPlayer} onClose={() => setTempPlayer(null)} /><section aria-label={tx("Team of the Round")} className="overflow-hidden rounded-lg border border-border bg-card">
-    <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-3">
-      <h2 className="text-sm font-bold">{tx("Team of the Round")}</h2>
-      <div className="flex items-center gap-2">
-        {round?.ready && round.players.length === 11 && <ShareCardButton
-          label={tx("Share")}
-          title={`${tx("Team of the Round")} · ${round.round_number != null ? `${tx("Round")} ${num(round.round_number)}` : tx(round.round_label ?? "Round")}`}
+  const complete = Boolean(round?.ready && round.players.length === 11);
+  const roundName = round ? (round.round_number != null ? `${tx("Round")} ${num(round.round_number)}` : tx(round.round_label ?? "Round") ?? "") : "";
+  const average = complete && round ? round.players.reduce((sum, p) => sum + Number(p.rating), 0) / round.players.length : null;
+  return <><TemporaryPlayerDialog player={tempPlayer} onClose={() => setTempPlayer(null)} /><section aria-label={tx("Team of the Round")} className="overflow-hidden rounded-3xl border border-border bg-card">
+    <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4">
+      <div className="min-w-0">
+        <h2 className="truncate text-base font-black tracking-tight">{tx("Team of the Round")}</h2>
+        {complete && round && <p dir="ltr" className="mt-0.5 flex items-center gap-1.5 text-[0.7rem] font-semibold text-muted-foreground rtl:justify-end">
+          <span>{num(round.formation ?? "")}</span>
+          {average != null && <><span className="size-1 rounded-full bg-muted-foreground/50" /><span className={`rounded px-1 ${ratingClass(average)}`}>{num(formatRating(average))}</span></>}
+        </p>}
+      </div>
+      {available.length > 0 && <SeasonMenu label="Round" seasons={available.map(r => r.key)} value={round?.key} onChange={setSelected} formatValue={key => {
+        const option = available.find(r => r.key === key);
+        return option?.round_number != null ? `${tx("Round")} ${num(option.round_number)}` : tx(option?.round_label) ?? tx("Round");
+      }} />}
+    </div>
+    {rounds.isError ? <p className="p-4 text-xs text-destructive">{tx("Unable to load round ratings")}</p> : complete && round ? <>
+      <div className="relative mx-3 overflow-hidden rounded-2xl">
+        <span className="match-lineup-turf pointer-events-none absolute inset-0" />
+        <span className="match-lineup-marking pointer-events-none absolute inset-2 rounded-lg border-2" />
+        <span className="match-lineup-marking pointer-events-none absolute left-2 right-2 top-1/2 border-t-2" />
+        <span className="match-lineup-marking pointer-events-none absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-2" />
+        <span className="match-lineup-marking pointer-events-none absolute bottom-2 left-1/2 h-10 w-28 -translate-x-1/2 border-2 border-b-0" />
+        <div className="relative z-10 flex flex-col gap-5 px-2 py-6">
+          {["Forward","Midfielder","Defender","Goalkeeper"].map(position => <div key={position} className="grid auto-cols-fr grid-flow-col items-start gap-1">
+            {round.players.filter(p => p.position === position).map(player => {
+              const isTemp = tempFlags.data?.has(player.id) ?? false;
+              const content = <>
+                <span className="relative block size-12">
+                  <PlayerAvatar src={player.photo_url} name={player.name} temporary={isTemp} className="size-12 ring-2 ring-white/70" />
+                  <TeamCrest name={player.team_name} logo={player.team_logo} className="absolute -end-1.5 -top-1 size-5 drop-shadow" />
+                  <span className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-md px-1.5 text-[0.65rem] font-black leading-4 shadow-sm ${ratingClass(player.rating)}`}>{num(formatRating(player.rating))}</span>
+                </span>
+                <span className="mt-2.5 line-clamp-2 w-full text-balance text-[0.66rem] font-bold leading-tight text-white [text-shadow:0_1px_2px_rgb(0_0_0/45%)]">{tx(player.name)}</span>
+              </>;
+              const cls = "mx-auto flex w-full min-w-0 max-w-20 flex-col items-center text-center";
+              return isTemp ? (
+                <button key={player.id} type="button" onClick={() => setTempPlayer({ name: player.name, photo_url: player.photo_url, position: player.position })} className={cls}>{content}</button>
+              ) : (
+                <Link key={player.id} to="/players/$id" params={{ id: player.id }} className={cls}>{content}</Link>
+              );
+            })}
+          </div>)}
+        </div>
+      </div>
+      <div className="p-3">
+        <ShareCardButton
+          wide
+          label={tx("Share team of the round") ?? "Share team of the round"}
+          title={`${tx("Team of the Round")} · ${roundName}`}
           render={() => drawRoundTeamCard({
             competition: compName,
-            roundLabel: round.round_number != null ? `${tx("Round")} ${num(round.round_number)}` : tx(round.round_label ?? "Round"),
+            roundLabel: roundName,
             formation: round.formation,
             players: round.players.map(p => ({ name: p.name, photo: p.photo_url, rating: p.rating, position: p.position, teamName: p.team_name, teamLogo: p.team_logo })),
           })}
-        />}
-        {available.length > 0 && <SeasonMenu label="Round" seasons={available.map(r => r.key)} value={round?.key} onChange={setSelected} formatValue={key => {
-          const option = available.find(r => r.key === key);
-          return option?.round_number != null ? `${tx("Round")} ${num(option.round_number)}` : tx(option?.round_label) ?? tx("Round");
-        }} />}
+        />
       </div>
-    </div>
-    {rounds.isError ? <p className="p-4 text-xs text-destructive">{tx("Unable to load round ratings")}</p> : round?.ready && round.players.length === 11 ? <div className="round-team-pitch px-2 pb-4 pt-3">
-      {["Forward","Midfielder","Defender","Goalkeeper"].map(position => <div key={position} className="relative z-10 flex min-h-24 items-start justify-around gap-1">
-        {round.players.filter(p => p.position === position).map(player => {
-          const isTemp = tempFlags.data?.has(player.id) ?? false;
-          const content = <>
-          <div className="relative h-11 w-11">
-            <PlayerAvatar src={player.photo_url} name={player.name} temporary={isTemp} className="h-11 w-11" />
-            <span className={`absolute -bottom-1 -start-2 rounded-sm px-1 text-[0.65rem] font-bold ${ratingClass(player.rating)}`}>{num(formatRating(player.rating))}</span>
-            <TeamCrest name={player.team_name} logo={player.team_logo} className="absolute -bottom-1 -end-2 h-5 w-5" />
-          </div>
-          <span className="mt-2 w-full text-balance break-words text-[0.65rem] font-semibold leading-tight">{tx(player.name)}</span>
-          </>;
-          return isTemp ? (
-            <button key={player.id} type="button" onClick={() => setTempPlayer({ name: player.name, photo_url: player.photo_url, position: player.position })} className="flex w-20 min-w-0 flex-col items-center pt-2 text-center">{content}</button>
-          ) : (
-            <Link key={player.id} to="/players/$id" params={{ id: player.id }} className="flex w-20 min-w-0 flex-col items-center pt-2 text-center">{content}</Link>
-          );
-        })}
-      </div>)}
-      <div dir="ltr" className="text-center text-[0.65rem] text-muted-foreground">{round.formation}</div>
-    </div> : <p className="p-5 text-center text-xs text-muted-foreground">{tx(round?.ready ? "Waiting for enough player ratings to complete this round’s team" : "Available one hour after the round ends")}</p>}
+    </> : <p className="px-5 pb-6 pt-2 text-center text-xs text-muted-foreground">{tx(round?.ready ? "Waiting for enough player ratings to complete this round’s team" : "Available one hour after the round ends")}</p>}
   </section></>;
 }

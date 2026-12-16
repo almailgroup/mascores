@@ -16,3 +16,8 @@
 - Competition title totals combine saved competition-team rows, every title-history winner and manually picked teams; saving totals never edits season winners, and the public overview shows only Most titles without a separate Title winners list.
 - Tab panels mark their opening card with `data-tab-focus`; the pager glides in resting on it and scrolls once at handover, so pages never scroll after the animation.
 - The tab pager measures a panel's focus offset once per switch and makes the only scroll at handover; panels never scroll themselves on activation, so tap and swipe land identically.
+- Tab indices stay logical with explicit RTL; shared rows own content swipes while excluding edges and scrolling controls.
+- Event navigation uses the deduplicated participant list: one participant opens directly, multiple participants open the portrait chooser.
+- Confirmation pop-ups are styled only by `.mas-toast` rules prefixed with sonner's toaster selector; a weaker selector silently loses to sonner's injected CSS.
+- Rabta posts go through RabtaPostEditor; a database trigger, not the client, decides whether a post waits for approval, so the desk and admin cannot disagree.
+- Club transfers shade arrivals and departures from the club's sampled colour via `--club`, never fixed brand or danger colours.

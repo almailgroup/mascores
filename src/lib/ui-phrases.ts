@@ -5,6 +5,14 @@
 export const UI_AR: Record<string, string> = {
   // navigation & tabs
   "Team of the Round": "فريق الجولة",
+  "Share team of the round": "مشاركة فريق الجولة",
+  "Pick a club to see only its matches": "اختر نادياً لعرض مبارياته فقط",
+  "Pick two clubs to see their meetings": "اختر ناديين لعرض مواجهاتهما",
+  "Filter": "تصفية",
+  "See all": "عرض الكل",
+  "Penalty shootout": "ركلات الترجيح",
+  "Scored": "سجّل",
+  "Missed": "أضاع",
   "Turn on club notifications": "تفعيل إشعارات النادي",
   "Turn off club notifications": "إيقاف إشعارات النادي",
   "Unable to save notifications": "تعذر حفظ الإشعارات",

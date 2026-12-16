@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowUpRight, CalendarClock, ChevronRight } from "lucide-react";
@@ -36,19 +36,8 @@ type EnrichedTransfer = Transfer & {
   person: PersonMeta | null;
 };
 
-const DEAL_TONE: Record<string, string> = {
-  Transfer: "bg-primary/12 text-primary",
-  Appointed: "bg-primary/12 text-primary",
-  "Youth promotion": "bg-primary/12 text-primary",
-  Loan: "bg-warning/15 text-warning-foreground dark:text-warning",
-  "Loan return": "bg-warning/15 text-warning-foreground dark:text-warning",
-  "Free agent": "bg-muted text-muted-foreground",
-  Left: "bg-destructive/12 text-destructive",
-  Retired: "bg-destructive/12 text-destructive",
-};
-
 /** Structured, direction-aware club transfer ledger with season and IN/OUT filtering. */
-export function TeamTransfers({ teamId, teamName }: { teamId: string; teamName: string }) {
+export function TeamTransfers({ teamId, teamName, accent }: { teamId: string; teamName: string; accent?: string | null }) {
   const tx = useTx();
   const num = useNum();
   const dates = useDates();
@@ -137,7 +126,7 @@ export function TeamTransfers({ teamId, teamName }: { teamId: string; teamName: 
       : row.season
         ? num(row.season)
         : "";
-    const railTone = direction === "in" ? "bg-primary" : "bg-destructive/80";
+    const railTone = direction === "in" ? "club-fill-in" : "club-fill-out";
 
     const inner = (
       <div className="relative flex items-center gap-3 py-3 pe-3 ps-4">
@@ -173,7 +162,7 @@ export function TeamTransfers({ teamId, teamName }: { teamId: string; teamName: 
           </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1 text-end">
-          <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider ${DEAL_TONE[deal] ?? "bg-primary/12 text-primary"}`}>
+          <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider ${deal === "Free agent" ? "bg-muted text-muted-foreground" : direction === "in" ? "club-fill-in" : "club-fill-out"}`}>
             {tx(deal)}
           </span>
           {row.fee && <span className="text-xs font-bold tabular-nums text-foreground">{tx(row.fee)}</span>}
@@ -188,7 +177,7 @@ export function TeamTransfers({ teamId, teamName }: { teamId: string; teamName: 
       </div>
     );
 
-    const cardCls = "block w-full text-start overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/40 hover:bg-accent/40";
+    const cardCls = "block w-full text-start overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-foreground/25 hover:bg-accent/40";
     if (isTemp && person) {
       return (
         <button key={row.id} type="button" onClick={() => setTempPlayer({ name: person.name, photo_url: person.photo_url, position: person.position ?? null })} className={cardCls}>
@@ -212,12 +201,12 @@ export function TeamTransfers({ teamId, teamName }: { teamId: string; teamName: 
       <section className="min-w-0 space-y-2.5">
         <div className="flex items-center justify-between gap-2 px-1">
           <div className="flex items-center gap-2">
-            <span className={`flex h-6 w-6 items-center justify-center rounded-lg ${isIn ? "bg-primary/12 text-primary" : "bg-destructive/12 text-destructive"}`}>
+            <span className={`flex h-6 w-6 items-center justify-center rounded-lg ${isIn ? "club-fill-in" : "club-fill-out"}`}>
               <Icon className="h-3.5 w-3.5" />
             </span>
             <h2 className="text-sm font-bold tracking-tight text-foreground">{tx(isIn ? "Arrivals" : "Departures")}</h2>
           </div>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${isIn ? "bg-primary/12 text-primary" : "bg-destructive/12 text-destructive"}`}>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${isIn ? "club-fill-in" : "club-fill-out"}`}>
             {num(String(list.length))}
           </span>
         </div>
@@ -237,7 +226,7 @@ export function TeamTransfers({ teamId, teamName }: { teamId: string; teamName: 
   return (
     <>
       <TemporaryPlayerDialog player={tempPlayer} onClose={() => setTempPlayer(null)} />
-      <div className="space-y-4">
+      <div className="club-transfers space-y-4" style={accent ? ({ "--club": accent } as CSSProperties) : undefined}>
         <div data-no-gesture className="overflow-hidden rounded-2xl border border-border bg-card p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {seasonOptions.length > 0 ? (
@@ -251,11 +240,11 @@ export function TeamTransfers({ teamId, teamName }: { teamId: string; teamName: 
               <span className="text-xs font-semibold text-muted-foreground">{tx("All seasons")}</span>
             )}
             <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/12 px-2.5 py-1 text-primary">
+              <span className="club-fill-in inline-flex items-center gap-1 rounded-full px-2.5 py-1">
                 <ArrowDownLeft className="h-3.5 w-3.5" />
                 {num(String(arrivals.length))} {tx("In")}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-destructive/12 px-2.5 py-1 text-destructive">
+              <span className="club-fill-out inline-flex items-center gap-1 rounded-full px-2.5 py-1">
                 <ArrowUpRight className="h-3.5 w-3.5" />
                 {num(String(departures.length))} {tx("Out")}
               </span>
@@ -264,8 +253,8 @@ export function TeamTransfers({ teamId, teamName }: { teamId: string; teamName: 
 
           {total > 0 && (
             <div className="mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
-              {arrivals.length > 0 && <div className="h-full bg-primary transition-all duration-300" style={{ width: `${inShare}%` }} />}
-              {departures.length > 0 && <div className="h-full bg-destructive/80 transition-all duration-300" style={{ width: `${100 - inShare}%` }} />}
+              {arrivals.length > 0 && <div className="club-fill-in h-full transition-all duration-300" style={{ width: `${inShare}%` }} />}
+              {departures.length > 0 && <div className="club-fill-out h-full transition-all duration-300" style={{ width: `${100 - inShare}%` }} />}
             </div>
           )}
 
@@ -282,7 +271,7 @@ export function TeamTransfers({ teamId, teamName }: { teamId: string; teamName: 
                 className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 font-semibold transition-colors ${filter === key ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <span className="truncate">{tx(label)}</span>
-                <span className={`text-[0.65rem] tabular-nums ${filter === key ? "text-primary" : "opacity-70"}`}>{num(String(count))}</span>
+                <span className={`text-[0.65rem] tabular-nums ${filter === key ? "text-foreground" : "opacity-70"}`}>{num(String(count))}</span>
               </button>
             ))}
           </div>

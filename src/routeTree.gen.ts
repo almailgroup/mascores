@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AdminrabtaRouteImport } from './routes/adminrabta'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContributeRouteImport } from './routes/contribute'
 import { Route as FavoritesRouteImport } from './routes/favorites'
@@ -67,6 +68,11 @@ const AboutRoute = AboutRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminrabtaRoute = AdminrabtaRouteImport.update({
+  id: '/adminrabta',
+  path: '/adminrabta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -279,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
+  '/adminrabta': typeof AdminrabtaRoute
   '/auth': typeof AuthRouteWithChildren
   '/contribute': typeof ContributeRoute
   '/favorites': typeof FavoritesRoute
@@ -325,6 +332,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
+  '/adminrabta': typeof AdminrabtaRoute
   '/auth': typeof AuthRouteWithChildren
   '/contribute': typeof ContributeRoute
   '/favorites': typeof FavoritesRoute
@@ -372,6 +380,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
+  '/adminrabta': typeof AdminrabtaRoute
   '/auth': typeof AuthRouteWithChildren
   '/contribute': typeof ContributeRoute
   '/favorites': typeof FavoritesRoute
@@ -420,6 +429,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin'
+    | '/adminrabta'
     | '/auth'
     | '/contribute'
     | '/favorites'
@@ -466,6 +476,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin'
+    | '/adminrabta'
     | '/auth'
     | '/contribute'
     | '/favorites'
@@ -512,6 +523,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/admin'
+    | '/adminrabta'
     | '/auth'
     | '/contribute'
     | '/favorites'
@@ -559,6 +571,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
+  AdminrabtaRoute: typeof AdminrabtaRoute
   AuthRoute: typeof AuthRouteWithChildren
   ContributeRoute: typeof ContributeRoute
   FavoritesRoute: typeof FavoritesRoute
@@ -621,6 +634,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/adminrabta': {
+      id: '/adminrabta'
+      path: '/adminrabta'
+      fullPath: '/adminrabta'
+      preLoaderRoute: typeof AdminrabtaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -929,6 +949,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
+  AdminrabtaRoute: AdminrabtaRoute,
   AuthRoute: AuthRouteWithChildren,
   ContributeRoute: ContributeRoute,
   FavoritesRoute: FavoritesRoute,

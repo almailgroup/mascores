@@ -62,3 +62,18 @@
 - [x] Deleting matches with cards (test match)
 - [x] ACL2 Round 6 data; ACL2 players temporary except Kuwait SC and national-team players
 - [ ] Owner to confirm on iPhone: selfie camera (bottom bar no longer covers the shutter), new sounds after the next iPhone build, statistics controls in admin
+
+## Dec 16 third list
+- [x] Calendar pop-up higher and steady height between months; filter screen redesigned
+- [x] Home Matches / Competitions switch and competitions grid redesigned
+- [x] Voice and profile buttons restyled
+- [x] /adminrabta desk + main-admin Rabta section (Approve, All posts, Access by email and club)
+- [x] Team of the Round redesigned with share button below; Team of the Competition removed
+- [x] Own sounds for full time after extra time and after penalties (needs a new iPhone build to be heard)
+- [x] Pop-up messages redesigned
+- [x] Awarded: keep score or enter final result; final penalty score entry
+- [x] Penalty shootout card like the reference
+- [x] Possible lineup back on the pitch
+- [x] Club transfers use the club's own colours
+- [x] Note photos open inside the app
+- [ ] Owner to confirm while signed in: Rabta Access tab, awarded and penalty prompts, note photos (owner-only screens could not be opened from the sandbox)

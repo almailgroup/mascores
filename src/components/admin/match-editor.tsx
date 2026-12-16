@@ -320,7 +320,12 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
   );
   const [knockout, setKnockout] = useState(KNOCKOUTS.includes(savedRound) ? savedRound : "Round of 16");
   const [qualNo, setQualNo] = useState<number | null>(qualMatch ? Number(qualMatch[1]) : null);
+  // Awarded matches either keep the current score (both boxes empty) or take a typed final result.
+  const [awardHome, setAwardHome] = useState("");
+  const [awardAway, setAwardAway] = useState("");
   const save = async () => {
+    const awardedScore = form.status === "awarded" && awardHome.trim() !== "" && awardAway.trim() !== ""
+      ? { home_score: Math.max(0, Math.round(Number(awardHome))), away_score: Math.max(0, Math.round(Number(awardAway))) } : {};
     await supabase.from("matches").update({
       home_team_id: form.home_team_id ?? null,
       away_team_id: form.away_team_id ?? null,
@@ -338,6 +343,7 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
       status: form.status ?? "scheduled",
       timer_running: ["live", "ht"].includes(form.status ?? "") ? form.timer_running ?? false : false,
       timer_started_at: ["live", "ht"].includes(form.status ?? "") ? form.timer_started_at ?? null : null,
+      ...awardedScore,
     }).eq("id", match.id);
     if (notifyHighlights && form.highlight_url) {
       await supabase.rpc("send_highlights_push", { _match_id: match.id });
@@ -397,6 +403,17 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
         <h3 className="font-bold">Match status</h3>
         <p className="mt-1 text-xs text-muted-foreground">Use the Live tab to run the clock and add events. Choose a final or interrupted state there when play ends.</p>
         <div className="mt-3 flex flex-wrap gap-2">{["scheduled", "postponed", "cancelled", "interrupted", "awarded"].map((status) => <button key={status} type="button" onClick={() => setForm({ ...form, status, timer_running: false })} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${form.status === status ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>{STATUS_LABELS[status]}</button>)}</div>
+        {form.status === "awarded" && (
+          <div className="mt-3 rounded-lg border border-primary/40 bg-primary/5 p-3">
+            <div className="text-sm font-semibold">Awarded result</div>
+            <p className="mt-0.5 text-xs text-muted-foreground">Leave both boxes empty to keep the score as it is ({match.home_score ?? "–"}–{match.away_score ?? "–"}), or type the final awarded result. Saved with “Save details”.</p>
+            <div className="mt-2 flex items-center gap-2">
+              <input type="number" inputMode="numeric" min={0} aria-label="Awarded home score" value={awardHome} onChange={(e) => setAwardHome(e.target.value)} className="h-11 w-20 rounded-lg border border-border bg-background text-center text-lg font-black" />
+              <span className="text-lg font-black">–</span>
+              <input type="number" inputMode="numeric" min={0} aria-label="Awarded away score" value={awardAway} onChange={(e) => setAwardAway(e.target.value)} className="h-11 w-20 rounded-lg border border-border bg-background text-center text-lg font-black" />
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -408,12 +425,15 @@ function ResultOnly({ match }: { match: Match }) {
   const [home, setHome] = useState(String(match.home_score ?? ""));
   const [away, setAway] = useState(String(match.away_score ?? ""));
   const [status, setStatus] = useState(match.status === "scheduled" ? "ft" : match.status);
-  useEffect(() => { setHome(String(match.home_score ?? "")); setAway(String(match.away_score ?? "")); }, [match.id]);
+  const [homePen, setHomePen] = useState(String(match.home_pen ?? ""));
+  const [awayPen, setAwayPen] = useState(String(match.away_pen ?? ""));
+  useEffect(() => { setHome(String(match.home_score ?? "")); setAway(String(match.away_score ?? "")); setHomePen(String(match.home_pen ?? "")); setAwayPen(String(match.away_pen ?? "")); }, [match.id]);
   const save = async () => {
     await supabase.from("matches").update({
       home_score: home === "" ? null : Number(home),
       away_score: away === "" ? null : Number(away),
       status, timer_running: false, timer_started_at: null,
+      ...(status === "pen" ? { home_pen: homePen === "" ? null : Number(homePen), away_pen: awayPen === "" ? null : Number(awayPen) } : {}),
     }).eq("id", match.id);
     qc.invalidateQueries({ queryKey: ["admin", "match", match.id] });
     qc.invalidateQueries({ queryKey: ["admin", "matches", match.competition_id] });
@@ -431,6 +451,14 @@ function ResultOnly({ match }: { match: Match }) {
         </select>
         <button className={btnPrimary} onClick={save}>Save result</button>
       </div>
+      {status === "pen" && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span>Penalties</span>
+          <input type="number" inputMode="numeric" min={0} aria-label="Home penalties" className="h-10 w-16 rounded-lg border border-border bg-background text-center text-base font-black" value={homePen} onChange={(e) => setHomePen(e.target.value)} />
+          <span>–</span>
+          <input type="number" inputMode="numeric" min={0} aria-label="Away penalties" className="h-10 w-16 rounded-lg border border-border bg-background text-center text-base font-black" value={awayPen} onChange={(e) => setAwayPen(e.target.value)} />
+        </div>
+      )}
     </section>
   );
 }
@@ -1530,6 +1558,36 @@ function PeriodBoxes({ match, seconds, patchMatch }: { match: Match; seconds: nu
   );
   const qc = useQueryClient();
   const [kickBusy, setKickBusy] = useState(false);
+  // Awarding a match first asks whether the score stays or a final result is entered.
+  const [awarding, setAwarding] = useState(false);
+  const [awardHome, setAwardHome] = useState("");
+  const [awardAway, setAwardAway] = useState("");
+  // The shootout result can be typed directly, without logging each kick.
+  const [penHome, setPenHome] = useState("");
+  const [penAway, setPenAway] = useState("");
+  const [savingResult, setSavingResult] = useState(false);
+  const whole = (value: string) => { const n = Number(value); return value.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= 99 ? n : null; };
+  const saveAwarded = async (withScore: boolean) => {
+    const home = whole(awardHome), away = whole(awardAway);
+    if (withScore && (home == null || away == null)) { toast.error("Type both scores"); return; }
+    setSavingResult(true);
+    try {
+      await patchMatch({ status: "awarded", ...stop, ...(withScore ? { home_score: home, away_score: away } : {}) });
+      setAwarding(false);
+      toast.success("Match awarded", { description: withScore ? `Final result ${home}–${away}` : "The score was kept as it is." });
+    } catch { toast.error("Could not award the match"); } finally { setSavingResult(false); }
+  };
+  const savePenalties = async () => {
+    const home = whole(penHome), away = whole(penAway);
+    if (home == null || away == null) { toast.error("Type both penalty scores"); return; }
+    if (home === away) { toast.error("A shootout cannot end level"); return; }
+    setSavingResult(true);
+    try {
+      await patchMatch({ status: "pen", ...stop, home_pen: home, away_pen: away });
+      toast.success("Penalty result saved", { description: `${home}–${away} on penalties` });
+      setPenHome(""); setPenAway("");
+    } catch { toast.error("Could not save the penalty result"); } finally { setSavingResult(false); }
+  };
   /** Each kick is saved as a match event, so it is announced and can be edited later to add the taker. */
   const kick = async (teamId: string | null, scored: boolean) => {
     if (!teamId || kickBusy) return;
@@ -1577,16 +1635,43 @@ function PeriodBoxes({ match, seconds, patchMatch }: { match: Match; seconds: nu
           <p className="text-[0.65rem] text-muted-foreground">Every kick sends a notification and is listed under Match events, where you can add the taker or delete it.</p>
         </div>
       )}
+      <div className="mt-2 rounded-lg border border-border p-2 text-xs">
+        <div className="font-semibold">Final penalty result</div>
+        <p className="mt-0.5 text-[0.65rem] text-muted-foreground">Only the shootout score — no kicks or takers needed. Saving ends the match after penalties.</p>
+        <div className="mt-2 flex items-center gap-2">
+          <input type="number" inputMode="numeric" min={0} aria-label="Home penalties" placeholder={String(match.home_pen ?? "Home")} value={penHome} onChange={(e) => setPenHome(e.target.value)} className="h-10 w-16 rounded-md border border-border bg-background text-center text-base font-bold" />
+          <span className="font-bold">–</span>
+          <input type="number" inputMode="numeric" min={0} aria-label="Away penalties" placeholder={String(match.away_pen ?? "Away")} value={penAway} onChange={(e) => setPenAway(e.target.value)} className="h-10 w-16 rounded-md border border-border bg-background text-center text-base font-bold" />
+          <Button size="sm" className="ms-auto h-10" disabled={savingResult} onClick={() => void savePenalties()}>Save penalty result</Button>
+        </div>
+      </div>
       <div className="mt-3 grid grid-cols-5 gap-2">
         {extras.map((k) => (
           <button key={k} type="button"
-            onClick={() => ask({ label: k === "scheduled" ? "Scheduled (clears the score and goals)" : STATUS_LABELS[k], run: k === "scheduled" ? resetToScheduled : () => patchMatch({ status: k, ...stop }) })}
+            onClick={() => k === "awarded" ? (setAwardHome(match.home_score == null ? "" : String(match.home_score)), setAwardAway(match.away_score == null ? "" : String(match.away_score)), setAwarding(true)) : ask({ label: k === "scheduled" ? "Scheduled (clears the score and goals)" : STATUS_LABELS[k], run: k === "scheduled" ? resetToScheduled : () => patchMatch({ status: k, ...stop }) })}
             className={`${box(match.status === k)} min-h-[3rem] text-[0.65rem]`}>
             {match.status === k && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-destructive" />}
             <span className="font-semibold leading-tight">{STATUS_LABELS[k]}</span>
           </button>
         ))}
       </div>
+      <AlertDialog open={awarding} onOpenChange={open => { if (!open && !savingResult) setAwarding(false); }}>
+        <AlertDialogContent overlayClassName="z-[169] bg-foreground/50 backdrop-blur-sm" className="z-[170] w-[calc(100%-2rem)] rounded-2xl">
+          <AlertDialogHeader><AlertDialogTitle>Award this match?</AlertDialogTitle><AlertDialogDescription>Keep the score exactly as it is now, or type the final awarded result.</AlertDialogDescription></AlertDialogHeader>
+          <div className="flex items-center justify-center gap-3">
+            <label className="grid gap-1 text-center text-[0.65rem] font-semibold uppercase text-muted-foreground">Home
+              <input type="number" inputMode="numeric" min={0} value={awardHome} onChange={(e) => setAwardHome(e.target.value)} className="h-12 w-20 rounded-xl border border-border bg-background text-center text-xl font-black text-foreground" /></label>
+            <span className="mt-4 text-xl font-black">–</span>
+            <label className="grid gap-1 text-center text-[0.65rem] font-semibold uppercase text-muted-foreground">Away
+              <input type="number" inputMode="numeric" min={0} value={awardAway} onChange={(e) => setAwardAway(e.target.value)} className="h-12 w-20 rounded-xl border border-border bg-background text-center text-xl font-black text-foreground" /></label>
+          </div>
+          <div className="grid gap-2">
+            <Button disabled={savingResult} onClick={() => void saveAwarded(true)}>Save this awarded result</Button>
+            <Button variant="outline" disabled={savingResult} onClick={() => void saveAwarded(false)}>Keep the score as it is</Button>
+            <AlertDialogCancel disabled={savingResult} className="mt-0">Cancel</AlertDialogCancel>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={!!pending} onOpenChange={open => { if (!open && !busy) setPending(null); }}>
         <AlertDialogContent overlayClassName="z-[169] bg-foreground/50 backdrop-blur-sm" className="z-[170] w-[calc(100%-2rem)] rounded-lg">
           <AlertDialogHeader><AlertDialogTitle>Change to {pending?.label}?</AlertDialogTitle><AlertDialogDescription>The match clock and status will update after confirmation.</AlertDialogDescription></AlertDialogHeader>

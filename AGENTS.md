@@ -56,8 +56,6 @@
 - Missing-player records use the match admin permission boundary and remain distinct from participating lineup rows.
 - Match clock formatting uses a shared connection timezone store with device fallback; local clock-format choices take precedence over stale profile hydration.
 - Refresh connection timezone on focus, visibility return and reconnection; ignore stale responses and clear old overrides when location metadata is unavailable.
-- Event navigation uses the deduplicated participant list: one participant opens directly, multiple participants open the portrait chooser.
-- Possible-lineup status travels with share data into the canvas export so projected lineups are never labelled as confirmed.
 - Social-link AI proposes only existing squad IDs and exact supplied URLs; merge without replacing other networks.
 - AFC Champions League Two syncs through an admin-triggered preview/confirm server function using the free API-Football plan's yesterday–tomorrow window; it links events only to existing squad players and never creates or edits player profiles.
 - Youth historical imports use explicit senior-club identity maps plus age groups, audited source snapshots and idempotent season/round matching; unknown kickoff times stay date-only and updates mute then restore alerts.
@@ -73,7 +71,6 @@
 - Links-page motion stays CSS-driven via CSS variables, scoped to `.links-page`, and respects reduced-motion preferences.
 - Android safe areas: Capacitor SystemBars `insetsHandling: "css"` plus `EdgeToEdge.enable` in MainActivity, called only after `setTheme(AppTheme_NoActionBar)` (else the splash theme leaves a white bar); site CSS reads `--sa-*` vars preferring injected `--safe-area-inset-*` over `env()`.
 - Native saving shares an add-only PhotoLibrary contract; Android uses MediaStore without gallery reads.
-- Tab indices stay logical with explicit RTL; shared rows own content swipes while excluding edges and scrolling controls.
 - Club totals and fixtures share season normalization; grant uniqueness treats null targets equally and reconciliation compares scope/club tuples.
 - Group tables count only same-group, non-knockout games (SQL, live, form).
 - Test matches (`is_test`) are main-admin-only; clock phases use `periodBounds(half_minutes)`.
