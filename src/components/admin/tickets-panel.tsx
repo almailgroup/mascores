@@ -201,8 +201,9 @@ function OffersView({ needsApproval }: { needsApproval: boolean }) {
       event_venue: form.event_venue.trim() || null,
       event_kickoff_at: fromLocalInput(form.event_kickoff),
 
-      name: form.name.trim() || "General admission",
-      stand: form.stand.trim() || null,
+      // The ticket is named by the app, never typed: an edited ticket keeps the name it has.
+      name: editing?.name ?? (form.is_free ? "Free entry" : "Match ticket"),
+      stand: editing?.stand ?? null,
       price: form.is_free ? 0 : Number(form.price || 0),
       resale_max_price: form.resale_max_price ? Number(form.resale_max_price) : null,
       currency: form.currency.trim() || "KWD",
@@ -309,10 +310,8 @@ function OffersView({ needsApproval }: { needsApproval: boolean }) {
             </section>
 
             <section>
-              {stepTitle(2, "The ticket", "What it is called, what it costs and how many exist.")}
+              {stepTitle(2, "The ticket", "What it costs and how many exist.")}
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Ticket name"><input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-                <Field label="Stand / section (optional)"><input className={inputCls} value={form.stand} onChange={(e) => setForm({ ...form, stand: e.target.value })} placeholder="West stand" /></Field>
                 <Field label="How many tickets"><input className={inputCls} inputMode="numeric" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} placeholder="100" /></Field>
                 {!form.is_free && <Field label="Price"><div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-2"><input className={inputCls} inputMode="decimal" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /><input className={inputCls} aria-label="Currency" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} /></div></Field>}
                 {!form.is_free && <Field label="Highest resale price (optional)"><input className={inputCls} inputMode="decimal" value={form.resale_max_price} onChange={(e) => setForm({ ...form, resale_max_price: e.target.value })} placeholder="Same as price" /></Field>}

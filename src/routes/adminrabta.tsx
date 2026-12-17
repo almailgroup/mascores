@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { RabtaPostEditor, type RabtaPost } from "@/components/admin/ultras-panel";
 import { useConfirm } from "@/components/admin/kit";
+import { TeamCrest } from "@/components/team-crest";
 import { rabtaClubIds } from "@/lib/rabta-access";
 
 const FILTERS = [{ key: "all", label: "All" }, { key: "approved", label: "Live" }, { key: "pending", label: "Waiting" }, { key: "rejected", label: "Rejected" }] as const;
@@ -51,10 +52,10 @@ function AdminRabta() {
       ]);
       if (grants.error) throw grants.error;
       const scope = rabtaClubIds(grants.data ?? [], owner.data === true);
-      if (!scope.allowed) return { ...scope, teams: [] as { id: string; name: string }[] };
-      let teams = supabase.from("teams").select("id,name").order("name");
+      if (!scope.allowed) return { ...scope, teams: [] as { id: string; name: string; logo_url: string | null }[] };
+      let teams = supabase.from("teams").select("id,name,logo_url").order("name");
       if (!scope.every) teams = teams.in("id", scope.teamIds);
-      return { ...scope, teams: ((await teams).data ?? []) as { id: string; name: string }[] };
+      return { ...scope, teams: ((await teams).data ?? []) as { id: string; name: string; logo_url: string | null }[] };
     },
   });
   const posts = useQuery({
@@ -102,9 +103,17 @@ function AdminRabta() {
               <span className="grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><Megaphone className="size-6" /></span>
               <h1 className="mt-3 text-2xl font-black tracking-tight">Rabta posts</h1>
               <p className="mt-1 text-sm text-muted-foreground">{access.data.needsApproval ? "Your posts show on the club page after MaScores approves them." : "Your posts show on the club page straight away."}</p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {access.data.every ? <span className="rounded-full bg-background/80 px-3 py-1 text-xs font-bold">Every club</span>
-                  : access.data.teams.map((t) => <span key={t.id} className="rounded-full bg-background/80 px-3 py-1 text-xs font-bold">{t.name}</span>)}
+              <div className="mt-4 rounded-2xl bg-background/80 p-3">
+                <div className="text-[0.65rem] font-black uppercase tracking-widest text-muted-foreground">{access.data.every || access.data.teams.length > 1 ? "You post for these clubs" : "You post for"}</div>
+                {access.data.every ? <div className="mt-1 text-sm font-bold">Every club</div> : (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {access.data.teams.map((t) => (
+                      <span key={t.id} className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card py-1 pe-3 ps-1 text-sm font-bold">
+                        <TeamCrest logo={t.logo_url} name={t.name} className="size-7 shrink-0" rounded="rounded-full" /><span className="min-w-0 truncate">{t.name}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
             <div className="border-t border-border p-4">

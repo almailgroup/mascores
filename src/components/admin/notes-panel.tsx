@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ImagePlus, Loader2, Plus, StickyNote, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +7,14 @@ import { PrivatePhotos, uploadPrivatePhotos } from "@/components/private-photos"
 import { Empty, PanelHead, Segmented, Spinner, actionPrimary, card, useConfirm, when } from "./kit";
 
 type Note = { id: string; body: string; photo_paths: string[]; done: boolean; created_at: string };
+
+/** A text box that is always as tall as its text, so a long note is read in full without scrolling inside it. */
+function GrowingText(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  const fit = () => { const el = ref.current; if (!el) return; el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; };
+  useLayoutEffect(fit);
+  return <textarea ref={ref} rows={1} {...props} onInput={(e) => { fit(); props.onInput?.(e); }} style={{ overflow: "hidden" }} />;
+}
 
 /** The main admin's private to-do notes: text, attached photos and a done tick. */
 export function NotesPanel() {
@@ -69,8 +77,8 @@ export function NotesPanel() {
           className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 transition active:scale-90 ${note.done ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>
           {note.done && <Check className="h-4 w-4" />}
         </button>
-        <textarea defaultValue={note.body} rows={Math.min(8, Math.max(1, note.body.split("\n").length))} onBlur={(e) => void saveText(note, e.target.value)}
-          className={`min-w-0 flex-1 resize-none bg-transparent pt-1 text-base outline-hidden ${note.done ? "text-muted-foreground line-through" : ""}`} aria-label="Note text" />
+        <GrowingText defaultValue={note.body} onBlur={(e) => void saveText(note, e.target.value)}
+          className={`min-w-0 flex-1 resize-none whitespace-pre-wrap break-words bg-transparent pt-1 text-base outline-hidden ${note.done ? "text-muted-foreground line-through" : ""}`} aria-label="Note text" />
         <button type="button" aria-label="Delete note" onClick={() => void askRemove(note)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
       </div>
       <PrivatePhotos bucket="admin-notes" paths={note.photo_paths} className="mt-2 ps-11" />
@@ -84,7 +92,7 @@ export function NotesPanel() {
     <div className="mx-auto max-w-2xl">
       <PanelHead icon={StickyNote} title="Notes" subtitle="Private to you. Tick a note when it is done." />
       <div className="mb-4 rounded-3xl border border-primary/25 bg-primary/5 p-3">
-        <textarea className="w-full resize-none bg-transparent p-1.5 text-base outline-hidden placeholder:text-muted-foreground" rows={3} placeholder="Write a note…" value={body} onChange={(e) => setBody(e.target.value)} />
+        <GrowingText className="min-h-20 w-full resize-none bg-transparent p-1.5 text-base outline-hidden placeholder:text-muted-foreground" placeholder="Write a note…" value={body} onChange={(e) => setBody(e.target.value)} />
         <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-semibold">

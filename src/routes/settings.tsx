@@ -19,6 +19,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import type { AlertSoundMap } from "@/lib/alert-sounds";
 import { Button } from '@/components/ui/button';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FeedbackComposer } from "@/components/feedback-composer";
 import { AccountPrivacy } from "@/components/account-privacy";
 import { BlockedAccounts } from "@/components/blocked-accounts";
 import { SocialActivityButton } from "@/components/social-activity";
@@ -337,14 +338,20 @@ function SettingsPage() {
         </Link>
       </section>
 
-      <Link to="/feedback" id="feedback" className="mt-6 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-3xl border border-border bg-card p-4 transition active:scale-[0.99] hover:border-primary/40">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary"><MessageSquareText className="h-5 w-5" /></span>
-        <span className="min-w-0">
-          <span className="block text-base font-bold">{lang === "ar" ? "الملاحظات والطلبات" : "Feedback and requests"}</span>
-          <span className="block text-xs text-muted-foreground">{lang === "ar" ? "أرسل رسالة وتابع الردود على طلباتك" : "Send a message and follow the replies to your requests"}</span>
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
-      </Link>
+      <section id="feedback" className="mt-6 overflow-hidden rounded-3xl border border-border bg-card">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 p-4 pb-3">
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/10 text-primary"><MessageSquareText className="h-5 w-5" /></span>
+          <span className="min-w-0">
+            <span className="block text-base font-bold">{lang === "ar" ? "الملاحظات والطلبات" : "Feedback and requests"}</span>
+            <span className="block text-xs text-muted-foreground">{lang === "ar" ? "اكتب رسالتك هنا وسنرد عليك" : "Write your message here and we will reply"}</span>
+          </span>
+        </div>
+        <div className="px-4 pb-4"><FeedbackComposer /></div>
+        <Link to="/feedback" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-border px-4 py-3.5 text-sm font-bold transition hover:bg-accent active:bg-accent">
+          <span className="min-w-0 truncate">{lang === "ar" ? "طلباتي والردود" : "My requests and replies"}</span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+        </Link>
+      </section>
 
       {user && <section className="mt-5 flex flex-wrap items-center gap-4">
           <button onClick={async () => { try { await clearPushToken(); await supabase.auth.signOut(); navigate({ to: "/" }); } catch { setNotice(lang === "ar" ? "تعذر تسجيل الخروج. حاول مرة أخرى." : "Could not sign out. Please try again."); } }} className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-medium hover:bg-accent">

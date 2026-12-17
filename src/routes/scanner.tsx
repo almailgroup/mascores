@@ -1,7 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, ScanLine } from "lucide-react";
+import { Loader2, Lock, LogIn, LogOut, ScanLine } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
 import { BrandLogo } from "@/components/brand-logo";
 import { TicketScanner } from "@/components/ticket-scanner";
@@ -25,39 +27,70 @@ export const Route = createFileRoute("/scanner")({
 /** A page with nothing but ticket scanning, for the people working the gate. */
 function ScannerPage() {
   const { user, loading } = useAuth();
+  const qc = useQueryClient();
   const access = useServerFn(myAccess);
   const mine = useQuery({
     enabled: !!user,
     queryKey: ["my-access", user?.id],
     queryFn: () => access({}),
   });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
 
   const allowed = !!mine.data && (mine.data.isOwner || mine.data.grants.some((g) => g.scope === "scanner" || g.scope === "tickets" || g.scope === "all"));
+  const signIn = async () => {
+    if (busy || !email.trim() || !password) return;
+    setBusy(true); setProblem("");
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (error) setProblem("That email or password is not right. Use the details you were given for the gate.");
+    else setPassword("");
+  };
+  const signOut = async () => { await supabase.auth.signOut(); qc.removeQueries({ queryKey: ["my-access"] }); };
+  const field = "h-13 w-full min-w-0 rounded-2xl border border-border bg-background px-4 text-base outline-hidden transition focus:border-primary";
 
   return (
     <AppShell bare>
-      <div className="mx-auto max-w-xl px-4 pb-16 pt-[calc(1.5rem+var(--sa-top))]">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <BrandLogo className="h-9" />
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[0.7rem] font-black uppercase tracking-widest text-primary">
-            <ScanLine className="h-3.5 w-3.5" /> Scanner
-          </span>
+      <div className="mx-auto max-w-xl px-4 pb-16 pt-[calc(1rem+var(--sa-top))]">
+        <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <BrandLogo showWordmark={false} className="h-10 w-10 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <h1 className="text-lg font-black leading-tight tracking-tight">Gate scanner</h1>
+              <p className="truncate text-xs text-muted-foreground">{user?.email ?? "MaScores tickets"}</p>
+            </div>
+          </div>
+          {user && <button type="button" onClick={() => void signOut()} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-bold"><LogOut className="h-4 w-4" /> Sign out</button>}
         </div>
 
         {loading || (user && mine.isLoading) ? (
-          <div className="grid place-items-center rounded-2xl border border-border bg-card p-10 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-          </div>
+          <div className="grid place-items-center rounded-3xl border border-border bg-card p-12 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
         ) : !user ? (
-          <div className="rounded-2xl border border-border bg-card p-5 text-sm">
-            <p className="font-bold">Sign in to scan</p>
-            <p className="mt-1 text-muted-foreground">Use the account you were given for the gate.</p>
-            <Link to="/auth" className="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground">Sign in</Link>
-          </div>
+          <form onSubmit={(e) => { e.preventDefault(); void signIn(); }} className="overflow-hidden rounded-3xl border border-border bg-card">
+            <div className="admin-hero p-5">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><ScanLine className="h-6 w-6" /></span>
+              <h2 className="mt-3 text-2xl font-black tracking-tight">Sign in to scan</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Use the email and password you were given for the gate.</p>
+            </div>
+            <div className="space-y-3 border-t border-border p-4">
+              <label className="block"><span className="mb-1.5 block px-1 text-sm font-bold">Email</span>
+                <input type="email" inputMode="email" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className={field} /></label>
+              <label className="block"><span className="mb-1.5 block px-1 text-sm font-bold">Password</span>
+                <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} /></label>
+              {problem && <p role="alert" className="rounded-2xl bg-destructive/10 px-3 py-2.5 text-xs font-semibold text-destructive">{problem}</p>}
+              <button type="submit" disabled={busy || !email.trim() || !password} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-sm transition active:scale-[0.98] disabled:opacity-50">
+                {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />} Sign in
+              </button>
+            </div>
+          </form>
         ) : !allowed ? (
-          <div className="rounded-2xl border border-border bg-card p-5 text-sm">
-            <p className="font-bold">No scanning access on this account</p>
-            <p className="mt-1 text-muted-foreground">Ask the site owner to give this account scanning access.</p>
+          <div className="rounded-3xl border border-border bg-card p-6 text-center">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary/10 text-primary"><Lock className="h-6 w-6" /></span>
+            <h2 className="mt-4 text-lg font-black">No scanning access</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{user.email ?? "This account"} has not been given scanning access. Ask the MaScores admin to add this email, or sign in with the gate email.</p>
+            <button type="button" onClick={() => void signOut()} className="mt-4 inline-flex h-11 items-center rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground">Use another email</button>
           </div>
         ) : (
           <TicketScanner />

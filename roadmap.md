@@ -128,3 +128,17 @@
 - [x] B17 Head-to-head pop-up removed
 - [x] B18 Three postponed Zain Premier League entries restored, rescheduled matches kept
 - [ ] Owner to confirm while signed in: the admin screens above (could not be opened from the sandbox)
+
+## Dec 18 third list
+- [x] C1 Top bar icons as in the owner's photo (voice, bell, profile)
+- [x] C2 Team of the Round list in number order
+- [x] C3 Save details lower and steady; date box inside its card
+- [x] C4 Feedback typing in Settings; requests and replies on the page
+- [x] C5 Last active lists everyone for all time (answer: not 24 hours only)
+- [x] C6 Rabta: "Which club" only with more than one club; desk shows the clubs
+- [x] C7 Awards: easier player choosing
+- [x] C8 /scanner sign-in with given email, admin Scanner access box, redesign, scanning animation
+- [x] C9 Tickets: no ticket name or stand fields
+- [x] C10 Zain Premier League postponed/rescheduled check (3 pairs, no extra duplicates)
+- [x] C11 Notes: show the whole note without scrolling inside it
+- [ ] Owner to confirm while signed in: Gate scanners, awards picker, notes, Last active, match Save bar and date box on iPhone, scanning a real ticket

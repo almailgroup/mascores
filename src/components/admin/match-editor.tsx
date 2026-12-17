@@ -380,7 +380,7 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
   );
 
   return (
-    <div className="space-y-3 pb-28">
+    <div className="space-y-3 pb-24">
       <div className="px-1"><h3 className="text-base font-bold">Match information</h3><p className="text-xs text-muted-foreground">Change anything below, then tap Save details at the bottom.</p></div>
 
       <section className={group}>
@@ -416,7 +416,7 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
 
       <section className={group}>
         {groupTitle(CalendarClock, "Date and round", "Leave the time empty when only the date is announced.")}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
           <Field label="Date & time">
             <input type="datetime-local" className={inputCls} value={local}
               onChange={(e) => setForm({ ...form, kickoff_at: e.target.value ? new Date(e.target.value).toISOString() : null })} />
@@ -479,7 +479,7 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
 
       {/* Pinned to the bottom of the screen, outside the scrolling page, so it never drifts. */}
       {typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-x-0 bottom-0 z-[72] border-t border-border bg-card/95 px-4 pt-3 backdrop-blur-md" style={{ paddingBottom: "calc(0.75rem + var(--sa-bottom))" }}>
+        <div className="fixed inset-x-0 bottom-0 z-[72] border-t border-border bg-card/95 px-4 pt-2 backdrop-blur-md" style={{ paddingBottom: "max(0.5rem, var(--sa-bottom))" }}>
           <button type="button" onClick={() => void save()} disabled={saveState === "saving"} aria-live="polite"
             className={`mx-auto flex h-13 w-full max-w-3xl items-center justify-center gap-2 rounded-2xl text-sm font-bold shadow-lg transition-colors duration-300 active:scale-[0.98] ${saveState === "saved" ? "save-pop bg-success text-success-foreground" : "bg-primary text-primary-foreground"}`}>
             {saveState === "saving" ? <><Loader2 className="h-5 w-5 animate-spin" /> Saving…</> : saveState === "saved" ? <><Check className="h-5 w-5" /> Saved</> : "Save details"}

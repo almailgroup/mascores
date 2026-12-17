@@ -15,7 +15,8 @@ function ago(iso: string, now: number): string {
   if (minutes < 60) return `${minutes} min ago`;
   if (minutes < 1440) return `${Math.floor(minutes / 60)}h ${minutes % 60}m ago`;
   const days = Math.floor(minutes / 1440);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
+  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
+  return `Not active since ${new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}`;
 }
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const dayLabel = (iso: string, now: number) => {
@@ -34,24 +35,25 @@ export function LastActivePanel() {
     queryKey: ["admin", "last-active", search.trim()],
     refetchInterval: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("admin_last_active", { _search: search.trim() || undefined, _limit: 200 });
+      const { data, error } = await supabase.rpc("admin_last_active", { _search: search.trim() || undefined, _limit: 1000 });
       if (error) throw error;
       return { rows: (data ?? []) as Row[], now: Date.now() };
     },
   });
-  const rows = people.data?.rows ?? [];
   const now = people.data?.now ?? Date.now();
-  const first = rows[0];
+  const first = people.data?.rows[0];
+  // Everyone is listed for all time, newest first, so long-gone accounts show how long they have been away.
+  const rows = people.data?.rows ?? [];
   const stats = [
     { label: "Active now", value: first?.active_now ?? 0, live: true },
     { label: "Last 24 hours", value: first?.active_today ?? 0, live: false },
-    { label: "Seen so far", value: first?.total ?? 0, live: false },
+    { label: "Everyone", value: first?.total ?? 0, live: false },
   ];
   let lastDay = "";
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PanelHead icon={Activity} title="Last active" subtitle="When each signed-in person last used MaScores, newest first."
+      <PanelHead icon={Activity} title="Last active" subtitle="Every signed-in person and when they last used MaScores, newest first."
         action={<button className={actionBtn} onClick={() => void people.refetch()}><RefreshCw className={`h-4 w-4 ${people.isFetching ? "animate-spin" : ""}`} /> Refresh</button>} />
       <div className="mb-4 grid grid-cols-3 gap-2">
         {stats.map((stat) => (
@@ -97,7 +99,7 @@ export function LastActivePanel() {
           );
         })}
       </div>
-      {people.data && rows.length === 0 && <Empty icon={Activity} title={search.trim() ? "Nobody matches" : "No activity yet"} hint={search.trim() ? "Try another name." : "People appear here the next time they open the app while signed in."} />}
+      {people.data && rows.length === 0 && <Empty icon={Activity} title={search.trim() ? "Nobody matches" : "No activity yet"} hint={search.trim() ? "Try another name." : "People appear here when they open the app while signed in."} />}
     </div>
   );
 }

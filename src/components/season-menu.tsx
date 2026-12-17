@@ -16,9 +16,10 @@ function seasonStartYear(season: string) {
   return -1;
 }
 
-/** Newest-first season list, whatever order the caller supplies. */
+/** Newest-first season list; non-season lists keep the caller’s order. */
 function sortedSeasons(seasons: string[]) {
-  return [...seasons].sort((a, b) => seasonStartYear(b) - seasonStartYear(a) || a.localeCompare(b));
+  // Only real season lists are sorted; rounds and competitions keep the caller's order, so Round 10 never lands between Round 1 and Round 2.
+  return [...seasons].sort((a, b) => seasonStartYear(b) - seasonStartYear(a));
 }
 
 export function SeasonMenu({ seasons, value, onChange, footer, onHero = false, label = "Season", formatValue, renderIcon, className = "" }: {
@@ -54,7 +55,7 @@ export function SeasonMenu({ seasons, value, onChange, footer, onHero = false, l
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" sideOffset={8} collisionPadding={12} className="glass-picker glass-picker-menu z-[100] max-h-72 w-48 max-w-[70vw] overflow-y-auto rounded-lg p-1.5 text-popover-foreground">
       <div className="px-2.5 pb-2 pt-1 text-[0.65rem] font-semibold text-muted-foreground">{tx(label)}</div>
-      {sortedSeasons(seasons).map((season) => <DropdownMenuItem key={season} onSelect={() => onChange(season)} className={`min-h-9 gap-3 rounded-md px-2.5 text-xs ${season === value ? "bg-muted font-semibold" : "font-medium"}`}>
+      {(label === "Season" ? sortedSeasons(seasons) : seasons).map((season) => <DropdownMenuItem key={season} onSelect={() => onChange(season)} className={`min-h-9 gap-3 rounded-md px-2.5 text-xs ${season === value ? "bg-muted font-semibold" : "font-medium"}`}>
         {renderIcon?.(season)}
         <span dir={label === "Season" ? "ltr" : undefined} className="flex-1">{display(season)}</span>{season === value && <Check className="h-3.5 w-3.5 text-foreground" />}
       </DropdownMenuItem>)}

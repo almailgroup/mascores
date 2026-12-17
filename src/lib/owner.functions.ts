@@ -431,3 +431,65 @@ export const removeRabtaPoster = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+export type GateScanner = { userId: string; email: string | null; displayName: string | null; addedAt: string | null };
+
+/** Gate staff: accounts whose only job is scanning tickets at /scanner. */
+export const listScanners = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<GateScanner[]> => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const { data: grants, error } = await admin.from("admin_grants").select("user_id,created_at").eq("scope", "scanner").order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    const userIds = [...new Set((grants ?? []).map((g) => g.user_id))];
+    if (userIds.length === 0) return [];
+    const [{ data: profiles }, accounts] = await Promise.all([
+      admin.from("profiles").select("id,display_name").in("id", userIds),
+      Promise.all(userIds.map((id) => admin.auth.admin.getUserById(id))),
+    ]);
+    const name = new Map((profiles ?? []).map((p) => [p.id, p.display_name]));
+    return userIds.map((userId, index) => ({
+      userId,
+      email: accounts[index]?.data.user?.email ?? null,
+      displayName: name.get(userId) ?? null,
+      addedAt: (grants ?? []).find((g) => g.user_id === userId)?.created_at ?? null,
+    }));
+  });
+
+/** Lets an email scan tickets. A new email gets an account and its password; an existing account keeps its own password. */
+export const addScanner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ email: z.string().trim().email().max(255) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const email = data.email.toLowerCase();
+    let user: { id: string } | null = await findUserByEmail(admin, email);
+    let password: string | null = null;
+    let emailed = false;
+    if (!user) {
+      const created = await admin.auth.admin.createUser({ email, email_confirm: true });
+      if (created.error || !created.data.user) throw new Error(created.error?.message ?? "Could not create that account.");
+      user = created.data.user;
+      password = await accountPassword(user.id);
+      const updated = await admin.auth.admin.updateUserById(user.id, { password });
+      if (updated.error) throw new Error(updated.error.message);
+      emailed = await emailSignInLink(email);
+    }
+    const { data: has } = await admin.from("admin_grants").select("id").eq("user_id", user.id).eq("scope", "scanner").limit(1);
+    if (!has?.length) {
+      const { error } = await admin.from("admin_grants").insert({ user_id: user.id, scope: "scanner", team_id: null, requires_approval: false, created_by: context.userId });
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true as const, userId: user.id, password, emailed, existed: password === null };
+  });
+
+/** Takes scanning away from one person; anything else they were given is untouched. */
+export const removeScanner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const { error } = await admin.from("admin_grants").delete().eq("user_id", data.userId).eq("scope", "scanner");
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });

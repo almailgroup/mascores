@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ScannersPanel } from "@/components/admin/scanners-panel";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -7,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { unlockAdmin } from "@/lib/admin.functions";
-import { Loader2, ShieldCheck, ArrowLeft, ChevronRight, CalendarDays, Newspaper, Radio, Repeat2, Trophy, Landmark, Shield, Users, LogOut, Flag, Globe, Ticket, UserCog, Mic, Megaphone, KeyRound, CheckCheck, LifeBuoy, ClipboardList, Trash2, Tv } from "lucide-react";
+import { Loader2, ShieldCheck, ArrowLeft, ChevronRight, CalendarDays, Newspaper, Radio, Repeat2, Trophy, Landmark, Shield, Users, LogOut, Flag, ScanLine, Globe, Ticket, UserCog, Mic, Megaphone, KeyRound, CheckCheck, LifeBuoy, ClipboardList, Trash2, Tv } from "lucide-react";
 import type { Competition } from "@/lib/db";
 import { CompetitionsPanel } from "@/components/admin/competitions-panel";
 import { TeamsPanel } from "@/components/admin/teams-panel";
@@ -46,7 +47,7 @@ import { Modal } from "@/components/admin/ui";
 import { NotificationsPanel } from "@/components/admin/notifications-panel";
 import { VerifyPanel } from "@/components/admin/verify-panel";
 
-const SECTION_KEYS = ["matches", "competitions", "teams", "players", "news", "venues", "channels", "transfers", "reports", "tickets", "users", "voice", "rabta", "approvals", "appeals", "feedback", "manage", "requests", "bin", "merge", "notifications", "verify", "notes", "test zone", "activity"] as const;
+const SECTION_KEYS = ["matches", "competitions", "teams", "players", "news", "venues", "channels", "transfers", "reports", "tickets", "users", "voice", "rabta", "approvals", "appeals", "feedback", "manage", "requests", "bin", "merge", "notifications", "verify", "notes", "test zone", "activity", "scanners"] as const;
 type SectionKey = (typeof SECTION_KEYS)[number];
 const SECTIONS: Record<SectionKey, { label: string; hint: string; icon: LucideIcon }> = {
   matches: { label: "Matches", hint: "Every match, day by day — scores, lineups and events", icon: CalendarDays },
@@ -59,6 +60,7 @@ const SECTIONS: Record<SectionKey, { label: string; hint: string; icon: LucideIc
   transfers: { label: "Transfers", hint: "Show or hide moves", icon: Repeat2 },
   reports: { label: "Reports", hint: "Who reported who", icon: Flag },
   tickets: { label: "Tickets", hint: "Sell, issue and scan", icon: Ticket },
+  scanners: { label: "Gate scanners", hint: "Who scans at the stadium", icon: ScanLine },
   users: { label: "Users", hint: "Ban or suspend", icon: UserCog },
   voice: { label: "Voice rooms", hint: "Rooms and replays", icon: Mic },
   rabta: { label: "Rabta", hint: "Approve and post", icon: Megaphone },
@@ -159,7 +161,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
     // The owner keeps people, approvals, Manage and the reporter desk to himself,
     // even for someone given "everything".
     if (key === "requests") return !isOwner;
-    if (key === "bin" || key === "merge" || key === "notifications" || key === "verify" || key === "notes" || key === "test zone" || key === "activity") return isOwner;
+    if (key === "bin" || key === "merge" || key === "notifications" || key === "verify" || key === "notes" || key === "test zone" || key === "activity" || key === "scanners") return isOwner;
     if (key === "users" || key === "approvals" || key === "appeals" || key === "feedback" || key === "manage" || key === "rabta") return isOwner || (key === "rabta" && scopes.has("rabta"));
     if (everything) return true;
     switch (key) {
@@ -236,7 +238,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
   const pending = counts.data ?? {};
   const groups: { title: string; items: SectionKey[] }[] = [
     { title: "Football", items: ["matches", "competitions", "teams", "players", "venues", "channels", "transfers"] },
-    { title: "Content", items: ["news", "rabta", "notifications", "tickets"] },
+    { title: "Content", items: ["news", "rabta", "notifications", "tickets", "scanners"] },
     { title: "Community", items: ["activity", "users", "reports", "voice", "verify", "appeals", "feedback"] },
     { title: "Tools", items: ["approvals", "requests", "manage", "merge", "bin", "notes", "test zone"] },
   ];
@@ -367,6 +369,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
                 )}
               </div>
             )}
+            {isOwner && tab === "scanners" && <ScannersPanel />}
             {isOwner && tab === "notes" && <NotesPanel />}
             {isOwner && tab === "test zone" && <TestZonePanel />}
             {isOwner && tab === "activity" && <LastActivePanel />}
