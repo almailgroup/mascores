@@ -12,7 +12,6 @@ import {
 } from "@/lib/db";
 import { Field, Modal, inputCls, btnPrimary, btnGhost, btnDanger } from "./ui";
 import { VenueSelect } from "./venue-select";
-import { createPortal } from "react-dom";
 import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv, Shield, CalendarClock, MapPin, Clapperboard, Loader2, Lock, LockOpen } from "lucide-react";
 import { playSavedChime } from "@/lib/ui-chime";
 import { triggerSelectionHaptic } from "@/lib/haptics";
@@ -380,7 +379,7 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
   );
 
   return (
-    <div className="space-y-3 pb-24">
+    <div className="space-y-3 pb-6">
       <div className="px-1"><h3 className="text-base font-bold">Match information</h3><p className="text-xs text-muted-foreground">Change anything below, then tap Save details at the bottom.</p></div>
 
       <section className={group}>
@@ -477,14 +476,11 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
         )}
       </section>
 
-      {/* Pinned to the bottom of the screen, outside the scrolling page, so it never drifts. */}
-      {typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-x-0 bottom-0 z-[72] border-t border-border bg-card/95 px-4 pt-2 backdrop-blur-md" style={{ paddingBottom: "max(0.5rem, var(--sa-bottom))" }}>
-          <button type="button" onClick={() => void save()} disabled={saveState === "saving"} aria-live="polite"
-            className={`mx-auto flex h-13 w-full max-w-3xl items-center justify-center gap-2 rounded-2xl text-sm font-bold shadow-lg transition-colors duration-300 active:scale-[0.98] ${saveState === "saved" ? "save-pop bg-success text-success-foreground" : "bg-primary text-primary-foreground"}`}>
-            {saveState === "saving" ? <><Loader2 className="h-5 w-5 animate-spin" /> Saving…</> : saveState === "saved" ? <><Check className="h-5 w-5" /> Saved</> : "Save details"}
-          </button>
-        </div>, document.body)}
+      {/* In the page flow, right under Match status: it scrolls with the form and never floats. */}
+      <button type="button" onClick={() => void save()} disabled={saveState === "saving"} aria-live="polite"
+        className={`flex h-13 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold shadow-sm transition-colors duration-300 active:scale-[0.98] ${saveState === "saved" ? "save-pop bg-success text-success-foreground" : "bg-primary text-primary-foreground"}`}>
+        {saveState === "saving" ? <><Loader2 className="h-5 w-5 animate-spin" /> Saving…</> : saveState === "saved" ? <><Check className="h-5 w-5" /> Saved</> : "Save details"}
+      </button>
     </div>
   );
 }
