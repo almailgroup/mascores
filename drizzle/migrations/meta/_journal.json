@@ -659,6 +659,13 @@
       "when": 1797546416643,
       "tag": "0093_last_active_everyone",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797547449814,
+      "tag": "0094_last_active_uses_session_use",
+      "breakpoints": true
     }
   ]
 }
