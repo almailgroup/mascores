@@ -36,6 +36,26 @@ export function fixtureTime(fixture: Fixture) {
   return scheduleTime(fixture);
 }
 
+/** Keep chronological fixtures together only while their round/group identity agrees. */
+export function chronologicalCompetitionBlocks<T extends Fixture>(
+  fixtures: T[],
+  identity: (fixture: T) => { round: string; group: string | null },
+) {
+  const sorted = fixtures.map((fixture, index) => ({ fixture, index }))
+    .sort((a, b) => {
+      const ta = fixtureTime(a.fixture); const tb = fixtureTime(b.fixture);
+      return ta === tb ? a.index - b.index : ta < tb ? -1 : 1;
+    });
+  const blocks: { key: string; round: string; group: string | null; matches: T[] }[] = [];
+  for (const { fixture } of sorted) {
+    const { round, group } = identity(fixture);
+    const previous = blocks.at(-1);
+    if (previous && previous.round === round && previous.group === group) previous.matches.push(fixture);
+    else blocks.push({ key: `date-block-${blocks.length}`, round, group, matches: [fixture] });
+  }
+  return blocks;
+}
+
 /** Round identity takes precedence over missing or rescheduled kickoff times. */
 export function compareCompetitionRounds(a: RoundBucket, b: RoundBucket) {
   const ra = numberedRound(a.round);

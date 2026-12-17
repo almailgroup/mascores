@@ -29,7 +29,7 @@ import { StandingsTable } from "@/components/standings-table";
 import { useCompetitionLogo } from "@/lib/comp-logo";
 import { useLogoAccent } from "@/lib/logo-accent";
 import { compareGroupLabels } from "@/lib/group-order";
-import { currentCompetitionRound, compareCompetitionRounds, fixtureTime } from "@/lib/competition-match-order";
+import { currentCompetitionRound, chronologicalCompetitionBlocks } from "@/lib/competition-match-order";
 import { mergeKnockoutMatches } from "@/lib/knockout-ties";
 import { mostCompetitionTitle, type CompetitionTitleTotal } from "@/lib/competition-titles";
 import { featuredMatch } from "@/lib/featured-match";
@@ -487,39 +487,16 @@ function splitStageRound(round: string | null | undefined, roundNumber: number |
   return { number: only ? Number(only[1]) : null, stage: null };
 }
 
-/** Sofascore-style rounds: one card per round, split by group with Group A first, Group B second. */
+/** Date-first cards retain the round labels, including separately rescheduled fixtures. */
 function CompetitionMatches({ data, active = true }: { data: MatchWithTeams[]; active?: boolean }) {
   const tx = useTx();
   const num = useNum();
   const groupOf = useMatchGroupLabels(data);
-  const buckets = new Map<string, { key: string; round: string; group: string | null; matches: MatchWithTeams[]; order: number }>();
-  data.forEach((m) => {
+  const list = chronologicalCompetitionBlocks(data, (m) => {
     const parsed = splitStageRound(m.round, m.round_number);
     const round = parsed.number != null ? `#${parsed.number}` : (m.round ?? "");
     const group = parsed.stage ?? groupOf(m);
-    const key = `${round}|${group ?? ""}`;
-    const bucket = buckets.get(key) ?? { key, round, group, matches: [], order: buckets.size };
-    bucket.matches.push(m);
-    buckets.set(key, bucket);
-  });
-  // Keep numbered rounds in place even when fixtures are TBD or postponed.
-  for (const bucket of buckets.values()) {
-    bucket.matches.sort((a, b) => fixtureTime(a) - fixtureTime(b));
-  }
-  const stageNames = new Set(data.map((m) => splitStageRound(m.round, m.round_number).stage).filter(Boolean));
-  const list = [...buckets.values()].sort((a, b) => {
-    // Separate stages (Championship / Relegation groups) follow the calendar, not the shared round number.
-    if (a.group !== b.group && (stageNames.has(a.group) || stageNames.has(b.group))) {
-      const da = Math.min(...a.matches.map(fixtureTime)); const db = Math.min(...b.matches.map(fixtureTime));
-      const sa = stageNames.has(a.group) ? 1 : 0; const sb = stageNames.has(b.group) ? 1 : 0;
-      if (sa !== sb) return sa - sb;
-      if (da !== db && Number.isFinite(da) && Number.isFinite(db)) return da - db;
-    }
-    const byRound = compareCompetitionRounds(a, b);
-    if (byRound) return byRound;
-    const byGroup = compareGroupLabels(a.group, b.group, false);
-    if (byGroup) return byGroup;
-    return a.order - b.order;
+    return { round, group };
   });
   // Open on the round currently being played or the upcoming round, keeping the header size untouched.
   const currentKey = currentCompetitionRound(list)?.key;
