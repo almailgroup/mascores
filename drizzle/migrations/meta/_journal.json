@@ -645,6 +645,13 @@
       "when": 1797541557646,
       "tag": "0091_admin_redesign_support",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797544915175,
+      "tag": "0092_user_last_active",
+      "breakpoints": true
     }
   ]
 }

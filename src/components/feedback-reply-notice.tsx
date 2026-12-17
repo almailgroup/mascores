@@ -44,7 +44,7 @@ export function FeedbackReplyNotice() {
         <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-2xl bg-primary/10 p-3 text-sm">{reply.admin_reply}</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" onClick={close} className="h-11 rounded-2xl border border-border text-sm font-semibold">{label("OK", "تم")}</button>
-          <Link to="/settings" hash="feedback" onClick={close} className="grid h-11 place-items-center rounded-2xl bg-primary text-sm font-bold text-primary-foreground">{label("My requests", "طلباتي")}</Link>
+          <Link to="/feedback/$id" params={{ id: reply.id }} onClick={close} className="grid h-11 place-items-center rounded-2xl bg-primary text-sm font-bold text-primary-foreground">{label("Open request", "فتح الطلب")}</Link>
         </div>
       </div>
     </div>,

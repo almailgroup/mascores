@@ -20,6 +20,16 @@ describe("competition date order", () => {
     const blocks = chronologicalCompetitionBlocks([fixture("unknown", "1", null), fixture("dated", "2", "2026-12-17")], identity);
     expect(blocks.flatMap(b => b.matches.map(m => m.id))).toEqual(["dated", "unknown"]);
   });
+  it("keeps an undated postponed match with its round's original block, not the rescheduled one", () => {
+    const blocks = chronologicalCompetitionBlocks([
+      fixture("r5old", "5", "2026-10-18T15:00:00Z"),
+      fixture("r6", "6", "2026-10-24T15:00:00Z"),
+      fixture("r5replayed", "5", "2026-12-17T15:45:00Z"),
+      fixture("r5postponed", "5", null),
+    ], identity);
+    expect(blocks.map(b => b.round)).toEqual(["5", "6", "5"]);
+    expect(blocks[0]?.matches.map(m => m.id)).toEqual(["r5old", "r5postponed"]);
+  });
   it("separates group labels without overriding dates", () => {
     const blocks = chronologicalCompetitionBlocks([fixture("b", "1", "2026-12-17"), fixture("a", "1", "2026-12-18")], m => ({ round: m.round, group: m.id }));
     expect(blocks.map(b => b.group)).toEqual(["b", "a"]);

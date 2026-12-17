@@ -38,6 +38,8 @@ import { Route as BroadcastOverlayRouteImport } from './routes/broadcast.overlay
 import { Route as CoachesIdRouteImport } from './routes/coaches.$id'
 import { Route as CompetitionsIndexRouteImport } from './routes/competitions.index'
 import { Route as CompetitionsSlugRouteImport } from './routes/competitions.$slug'
+import { Route as FeedbackIndexRouteImport } from './routes/feedback.index'
+import { Route as FeedbackIdRouteImport } from './routes/feedback.$id'
 import { Route as LiveSessionIdRouteImport } from './routes/live.$sessionId'
 import { Route as MatchesIdRouteImport } from './routes/matches.$id'
 import { Route as NewsIndexRouteImport } from './routes/news.index'
@@ -200,6 +202,16 @@ const CompetitionsSlugRoute = CompetitionsSlugRouteImport.update({
   path: '/competitions/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FeedbackIndexRoute = FeedbackIndexRouteImport.update({
+  id: '/feedback/',
+  path: '/feedback/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedbackIdRoute = FeedbackIdRouteImport.update({
+  id: '/feedback/$id',
+  path: '/feedback/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LiveSessionIdRoute = LiveSessionIdRouteImport.update({
   id: '/live/$sessionId',
   path: '/live/$sessionId',
@@ -310,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/broadcast/overlay': typeof BroadcastOverlayRoute
   '/coaches/$id': typeof CoachesIdRoute
   '/competitions/$slug': typeof CompetitionsSlugRoute
+  '/feedback/$id': typeof FeedbackIdRoute
   '/live/$sessionId': typeof LiveSessionIdRoute
   '/matches/$id': typeof MatchesIdRoute
   '/news/$slug': typeof NewsSlugRoute
@@ -323,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/voice/recordings': typeof VoiceRecordingsRoute
   '/voice/search': typeof VoiceSearchRoute
   '/competitions/': typeof CompetitionsIndexRoute
+  '/feedback/': typeof FeedbackIndexRoute
   '/news/': typeof NewsIndexRoute
   '/voice/': typeof VoiceIndexRoute
   '/matches/$id/chat': typeof MatchesIdChatRoute
@@ -357,6 +371,7 @@ export interface FileRoutesByTo {
   '/broadcast/overlay': typeof BroadcastOverlayRoute
   '/coaches/$id': typeof CoachesIdRoute
   '/competitions/$slug': typeof CompetitionsSlugRoute
+  '/feedback/$id': typeof FeedbackIdRoute
   '/live/$sessionId': typeof LiveSessionIdRoute
   '/matches/$id': typeof MatchesIdRoute
   '/news/$slug': typeof NewsSlugRoute
@@ -370,6 +385,7 @@ export interface FileRoutesByTo {
   '/voice/recordings': typeof VoiceRecordingsRoute
   '/voice/search': typeof VoiceSearchRoute
   '/competitions': typeof CompetitionsIndexRoute
+  '/feedback': typeof FeedbackIndexRoute
   '/news': typeof NewsIndexRoute
   '/voice': typeof VoiceIndexRoute
   '/matches/$id/chat': typeof MatchesIdChatRoute
@@ -405,6 +421,7 @@ export interface FileRoutesById {
   '/broadcast/overlay': typeof BroadcastOverlayRoute
   '/coaches/$id': typeof CoachesIdRoute
   '/competitions/$slug': typeof CompetitionsSlugRoute
+  '/feedback/$id': typeof FeedbackIdRoute
   '/live/$sessionId': typeof LiveSessionIdRoute
   '/matches/$id': typeof MatchesIdRoute
   '/news/$slug': typeof NewsSlugRoute
@@ -418,6 +435,7 @@ export interface FileRoutesById {
   '/voice_/recordings': typeof VoiceRecordingsRoute
   '/voice_/search': typeof VoiceSearchRoute
   '/competitions/': typeof CompetitionsIndexRoute
+  '/feedback/': typeof FeedbackIndexRoute
   '/news/': typeof NewsIndexRoute
   '/voice/': typeof VoiceIndexRoute
   '/matches_/$id/chat': typeof MatchesIdChatRoute
@@ -454,6 +472,7 @@ export interface FileRouteTypes {
     | '/broadcast/overlay'
     | '/coaches/$id'
     | '/competitions/$slug'
+    | '/feedback/$id'
     | '/live/$sessionId'
     | '/matches/$id'
     | '/news/$slug'
@@ -467,6 +486,7 @@ export interface FileRouteTypes {
     | '/voice/recordings'
     | '/voice/search'
     | '/competitions/'
+    | '/feedback/'
     | '/news/'
     | '/voice/'
     | '/matches/$id/chat'
@@ -501,6 +521,7 @@ export interface FileRouteTypes {
     | '/broadcast/overlay'
     | '/coaches/$id'
     | '/competitions/$slug'
+    | '/feedback/$id'
     | '/live/$sessionId'
     | '/matches/$id'
     | '/news/$slug'
@@ -514,6 +535,7 @@ export interface FileRouteTypes {
     | '/voice/recordings'
     | '/voice/search'
     | '/competitions'
+    | '/feedback'
     | '/news'
     | '/voice'
     | '/matches/$id/chat'
@@ -548,6 +570,7 @@ export interface FileRouteTypes {
     | '/broadcast/overlay'
     | '/coaches/$id'
     | '/competitions/$slug'
+    | '/feedback/$id'
     | '/live/$sessionId'
     | '/matches/$id'
     | '/news/$slug'
@@ -561,6 +584,7 @@ export interface FileRouteTypes {
     | '/voice_/recordings'
     | '/voice_/search'
     | '/competitions/'
+    | '/feedback/'
     | '/news/'
     | '/voice/'
     | '/matches_/$id/chat'
@@ -594,6 +618,7 @@ export interface RootRouteChildren {
   BroadcastOverlayRoute: typeof BroadcastOverlayRoute
   CoachesIdRoute: typeof CoachesIdRoute
   CompetitionsSlugRoute: typeof CompetitionsSlugRoute
+  FeedbackIdRoute: typeof FeedbackIdRoute
   LiveSessionIdRoute: typeof LiveSessionIdRoute
   MatchesIdRoute: typeof MatchesIdRoute
   NewsSlugRoute: typeof NewsSlugRoute
@@ -607,6 +632,7 @@ export interface RootRouteChildren {
   VoiceRecordingsRoute: typeof VoiceRecordingsRoute
   VoiceSearchRoute: typeof VoiceSearchRoute
   CompetitionsIndexRoute: typeof CompetitionsIndexRoute
+  FeedbackIndexRoute: typeof FeedbackIndexRoute
   NewsIndexRoute: typeof NewsIndexRoute
   VoiceIndexRoute: typeof VoiceIndexRoute
   MatchesIdChatRoute: typeof MatchesIdChatRoute
@@ -818,6 +844,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompetitionsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/feedback/': {
+      id: '/feedback/'
+      path: '/feedback'
+      fullPath: '/feedback/'
+      preLoaderRoute: typeof FeedbackIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feedback/$id': {
+      id: '/feedback/$id'
+      path: '/feedback/$id'
+      fullPath: '/feedback/$id'
+      preLoaderRoute: typeof FeedbackIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/live/$sessionId': {
       id: '/live/$sessionId'
       path: '/live/$sessionId'
@@ -972,6 +1012,7 @@ const rootRouteChildren: RootRouteChildren = {
   BroadcastOverlayRoute: BroadcastOverlayRoute,
   CoachesIdRoute: CoachesIdRoute,
   CompetitionsSlugRoute: CompetitionsSlugRoute,
+  FeedbackIdRoute: FeedbackIdRoute,
   LiveSessionIdRoute: LiveSessionIdRoute,
   MatchesIdRoute: MatchesIdRoute,
   NewsSlugRoute: NewsSlugRoute,
@@ -985,6 +1026,7 @@ const rootRouteChildren: RootRouteChildren = {
   VoiceRecordingsRoute: VoiceRecordingsRoute,
   VoiceSearchRoute: VoiceSearchRoute,
   CompetitionsIndexRoute: CompetitionsIndexRoute,
+  FeedbackIndexRoute: FeedbackIndexRoute,
   NewsIndexRoute: NewsIndexRoute,
   VoiceIndexRoute: VoiceIndexRoute,
   MatchesIdChatRoute: MatchesIdChatRoute,

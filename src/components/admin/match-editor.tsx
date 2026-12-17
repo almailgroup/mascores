@@ -12,7 +12,8 @@ import {
 } from "@/lib/db";
 import { Field, Modal, inputCls, btnPrimary, btnGhost, btnDanger } from "./ui";
 import { VenueSelect } from "./venue-select";
-import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv, Shield, CalendarClock, MapPin, Clapperboard, Loader2 } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv, Shield, CalendarClock, MapPin, Clapperboard, Loader2, Lock, LockOpen } from "lucide-react";
 import { playSavedChime } from "@/lib/ui-chime";
 import { triggerSelectionHaptic } from "@/lib/haptics";
 import { TeamCrest } from "@/components/team-crest";
@@ -326,6 +327,8 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
   const [awardHome, setAwardHome] = useState("");
   const [awardAway, setAwardAway] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  // Teams start locked, like a date of birth, so a stray tap never swaps a club.
+  const [teamsLocked, setTeamsLocked] = useState(true);
   const save = async () => {
     if (saveState === "saving") return;
     setSaveState("saving");
@@ -357,6 +360,7 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
     }
     // Seen, heard and felt: the button turns into a tick, a pop-up confirms, and the phone taps.
     setSaveState("saved");
+    setTeamsLocked(true);
     toast.success("Match details saved");
     playSavedChime();
     void triggerSelectionHaptic();
@@ -376,16 +380,22 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
   );
 
   return (
-    <div className="space-y-3 pb-24">
+    <div className="space-y-3 pb-28">
       <div className="px-1"><h3 className="text-base font-bold">Match information</h3><p className="text-xs text-muted-foreground">Change anything below, then tap Save details at the bottom.</p></div>
 
       <section className={group}>
-        {groupTitle(Shield, "Teams")}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+          {groupTitle(Shield, "Teams", teamsLocked ? "Locked so they are not changed by mistake." : "Unlocked — pick the clubs, then save.")}
+          <button type="button" aria-pressed={!teamsLocked} onClick={() => setTeamsLocked(!teamsLocked)}
+            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition active:scale-95 ${teamsLocked ? "border border-border bg-background text-muted-foreground" : "bg-primary text-primary-foreground"}`}>
+            {teamsLocked ? <><Lock className="h-3.5 w-3.5" /> Unlock</> : <><LockOpen className="h-3.5 w-3.5" /> Lock</>}
+          </button>
+        </div>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
           <div className="min-w-0">
             <div className="mb-2 flex justify-center"><TeamCrest name={homeTeam?.name ?? "Home"} logo={homeTeam?.logo_url ?? null} className="h-12 w-12" /></div>
             <Field label="Home team">
-              <select className={inputCls} value={form.home_team_id ?? ""} onChange={(e) => setForm({ ...form, home_team_id: e.target.value || null })}>
+              <select disabled={teamsLocked} aria-label="Home team" className={`${inputCls} ${teamsLocked ? "cursor-not-allowed opacity-60" : ""}`} value={form.home_team_id ?? ""} onChange={(e) => setForm({ ...form, home_team_id: e.target.value || null })}>
                 <option value="">— select —</option>
                 {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
@@ -395,7 +405,7 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
           <div className="min-w-0">
             <div className="mb-2 flex justify-center"><TeamCrest name={awayTeam?.name ?? "Away"} logo={awayTeam?.logo_url ?? null} className="h-12 w-12" /></div>
             <Field label="Away team">
-              <select className={inputCls} value={form.away_team_id ?? ""} onChange={(e) => setForm({ ...form, away_team_id: e.target.value || null })}>
+              <select disabled={teamsLocked} aria-label="Away team" className={`${inputCls} ${teamsLocked ? "cursor-not-allowed opacity-60" : ""}`} value={form.away_team_id ?? ""} onChange={(e) => setForm({ ...form, away_team_id: e.target.value || null })}>
                 <option value="">— select —</option>
                 {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
@@ -467,13 +477,14 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
         )}
       </section>
 
-      {/* Always in reach: the button shows the save happening and then a tick. */}
-      <div className="sticky bottom-0 z-10 -mx-1 px-1 pt-2" style={{ paddingBottom: "calc(0.5rem + var(--sa-bottom))" }}>
-        <button type="button" onClick={() => void save()} disabled={saveState === "saving"} aria-live="polite"
-          className={`flex h-13 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold shadow-lg transition-all duration-300 active:scale-[0.98] ${saveState === "saved" ? "save-pop bg-success text-success-foreground" : "bg-primary text-primary-foreground"}`}>
-          {saveState === "saving" ? <><Loader2 className="h-5 w-5 animate-spin" /> Saving…</> : saveState === "saved" ? <><Check className="h-5 w-5" /> Saved</> : "Save details"}
-        </button>
-      </div>
+      {/* Pinned to the bottom of the screen, outside the scrolling page, so it never drifts. */}
+      {typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-x-0 bottom-0 z-[72] border-t border-border bg-card/95 px-4 pt-3 backdrop-blur-md" style={{ paddingBottom: "calc(0.75rem + var(--sa-bottom))" }}>
+          <button type="button" onClick={() => void save()} disabled={saveState === "saving"} aria-live="polite"
+            className={`mx-auto flex h-13 w-full max-w-3xl items-center justify-center gap-2 rounded-2xl text-sm font-bold shadow-lg transition-colors duration-300 active:scale-[0.98] ${saveState === "saved" ? "save-pop bg-success text-success-foreground" : "bg-primary text-primary-foreground"}`}>
+            {saveState === "saving" ? <><Loader2 className="h-5 w-5 animate-spin" /> Saving…</> : saveState === "saved" ? <><Check className="h-5 w-5" /> Saved</> : "Save details"}
+          </button>
+        </div>, document.body)}
     </div>
   );
 }
@@ -546,53 +557,6 @@ function formationRows(formation: string | null | undefined): string[][] {
     idx += count;
   }
   return rows.reverse();
-}
-
-/** Per-player match ratings for the starting eleven and any substitute who came on. */
-function RatingsEditor({ match, lineups, players }: { match: Match; lineups: Lineup[]; players: Player[] }) {
-  const qc = useQueryClient();
-  const ratingsQ = useQuery({
-    queryKey: ["admin", "match-ratings", match.id],
-    queryFn: async () => (await supabase.from("player_ratings").select("*").eq("match_id", match.id)).data ?? [],
-  });
-  const eventsQ = useQuery({
-    queryKey: ["admin", "events", match.id],
-    queryFn: async () => (await supabase.from("match_events").select("*").eq("match_id", match.id)).data as MatchEvent[] ?? [],
-  });
-  const save = async (playerId: string, value: string) => {
-    const existing = ratingsQ.data?.find((r) => r.player_id === playerId);
-    if (value === "") {
-      if (existing) await supabase.from("player_ratings").delete().eq("id", existing.id);
-    } else if (existing) {
-      await supabase.from("player_ratings").update({ rating: Number(value) }).eq("id", existing.id);
-    } else {
-      await supabase.from("player_ratings").insert({ match_id: match.id, player_id: playerId, competition_id: match.competition_id, rating: Number(value) } as never);
-    }
-    qc.invalidateQueries({ queryKey: ["admin", "match-ratings", match.id] });
-  };
-  if (lineups.length === 0) return null;
-  const cameOn = new Set((eventsQ.data ?? []).filter((e) => e.type === "substitution" && e.player_id).map((e) => e.player_id as string));
-  const rated = lineups;
-  if (rated.length === 0) return null;
-  return (
-    <section className="rounded-xl border border-border bg-background/40 p-3">
-      <h4 className="mb-2 text-sm font-bold">Player ratings</h4>
-      <div className="grid gap-1.5 sm:grid-cols-2">
-        {rated.map((lu) => {
-          const player = players.find((p) => p.id === lu.player_id);
-          const rating = ratingsQ.data?.find((r) => r.player_id === lu.player_id)?.rating;
-          return (
-            <div key={lu.id} className="flex items-center gap-2 text-xs">
-              <span className="min-w-0 flex-1 truncate">{player?.name ?? "—"}</span>
-              {rating != null && <span className={`rounded px-1.5 py-0.5 text-[0.6rem] font-black ${ratingClass(Number(rating))}`}>{formatRating(rating)}</span>}
-              <input type="number" step="0.1" min={0} max={10} defaultValue={rating ?? ""} onChange={(e) => save(lu.player_id, e.target.value)} onBlur={(e) => save(lu.player_id, e.target.value)}
-                className="h-8 w-16 rounded border border-border bg-background text-center" />
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
 }
 
 function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSaved: () => void }) {
@@ -995,7 +959,6 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
       <Modal open={!!editingLineup} onClose={()=>setEditingLineup(null)} title={players.find(p=>p.id===editingLineup?.player_id)?.name ?? "Edit player"}>
         <div className="grid gap-3"><Field label="Kit number"><input aria-label="Kit number" type="number" min={0} max={999} className={inputCls} value={editNumber} onChange={e=>setEditNumber(e.target.value)} /></Field><Field label="Match rating"><input aria-label="Match rating" type="number" min={0} max={10} step="0.1" className={inputCls} value={editRating} onChange={e=>setEditRating(e.target.value)} /></Field><Button disabled={playerSaving || (editRating!=="" && (Number(editRating)<0 || Number(editRating)>10))} onClick={async()=>{if(!editingLineup)return;setPlayerSaving(true);try{await setMatchNumber(editingLineup.id,editNumber);await saveRating(editingLineup.player_id,editRating);setEditingLineup(null);}catch(e){toast.error(e instanceof Error?e.message:"Save failed");}finally{setPlayerSaving(false);}}}>Save changes</Button>{editingLineup?.is_starting && <Button variant="outline" onClick={()=>{if(!editingLineup?.position_code)return;setPicker({teamId:editingLineup.team_id,slot:editingLineup.position_code});setEditingLineup(null);}}>Replace player</Button>}</div>
       </Modal>
-      <RatingsEditor match={match} lineups={lineups} players={players} />
 
       <Modal open={!!benchPicker} onClose={() => setBenchPicker(null)} title="Pick bench players">
         <div className="max-h-[70vh] space-y-4 overflow-y-auto">

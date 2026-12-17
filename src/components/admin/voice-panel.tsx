@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Clock, Loader2, Lock, Mic, Pause, PhoneOff, Play, Radio, Trash2, Users } from "lucide-react";
+import { Clock, Headphones, Loader2, Lock, Mic, MicOff, Pause, PhoneOff, Play, Radio, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/db";
 import { Empty, Face, PanelHead, Pill, SearchField, Segmented, Spinner, actionBtn, actionDanger, card, useConfirm, when } from "./kit";
@@ -136,7 +136,7 @@ export function VoicePanel() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PanelHead icon={Mic} title="Voice rooms" subtitle="Whose room it is, when it ran and for how long. Recordings play right here." />
+      <PanelHead icon={Mic} title="Voice rooms" subtitle="Live rooms: tap Listen. Ended rooms play here only if the host recorded them." />
       <Segmented value={view} onChange={setView} options={[{ key: "rooms", label: "Rooms", icon: Radio, count: live }, { key: "replays", label: `Replays · ${data.data?.recordings.length ?? 0}`, icon: Play }]} />
       <SearchField value={search} onChange={setSearch} placeholder="Search a room title or host" />
       {data.isLoading && <Spinner />}
@@ -159,9 +159,12 @@ export function VoicePanel() {
                   <span className="inline-flex items-center gap-1 capitalize">{room.visibility === "public" ? <Users className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />} {room.room_kind === "direct" ? "Private call" : room.visibility}</span>
                   {room.match_id && <Link to="/matches/$id" params={{ id: room.match_id }} className="font-semibold text-primary">Match room</Link>}
                 </div>
-                {recording && <VoiceNote recording={recording} />}
+                {recording ? <VoiceNote recording={recording} /> : isLive ? (
+                  <Link to="/voice/$id" params={{ id: room.id }} className="mt-3 flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition active:scale-[0.98]"><Headphones className="h-4 w-4" /> Listen to this room now</Link>
+                ) : (
+                  <div className="mt-3 flex items-center gap-2 rounded-2xl bg-muted/60 px-3 py-2.5 text-xs text-muted-foreground"><MicOff className="h-4 w-4 shrink-0" /> The host did not record this room, so there is nothing to play back.</div>
+                )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {isLive && <Link to="/voice/$id" params={{ id: room.id }} className={actionBtn}><Radio className="h-4 w-4" /> Listen live</Link>}
                   {isLive && <button onClick={() => void endRoom(room)} className={actionDanger}><PhoneOff className="h-4 w-4" /> End room</button>}
                   <button onClick={() => void deleteRoom(room)} className={`${actionDanger} ms-auto`} aria-label="Delete room"><Trash2 className="h-4 w-4" /></button>
                 </div>
@@ -189,7 +192,7 @@ export function VoicePanel() {
               <VoiceNote recording={recording} />
             </div>
           ))}
-          {!data.isLoading && recordings.length === 0 && <Empty icon={Play} title="No replays saved" hint="Recorded rooms show up here." />}
+          {!data.isLoading && recordings.length === 0 && <Empty icon={Play} title="No recordings yet" hint="A room can only be played back when its host records it. None has been recorded so far." />}
         </div>
       )}
       {confirmDialog}

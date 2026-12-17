@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { SearchBar, filterByText } from "./content-panels";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,7 +15,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { isOwnerEmail } from "@/lib/owner.functions";
 import { sendPush, newsPush } from "@/lib/push-send";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, Sparkles, ImagePlus, Loader2, Newspaper, FileCheck, UserCheck } from "lucide-react";
+import { Plus, Pencil, Trash2, Sparkles, ImagePlus, Loader2, Newspaper, FileCheck, UserCheck, ChevronDown } from "lucide-react";
 import { PanelHead, Pill, Segmented, actionBtn, actionPrimary, card, useConfirm } from "./kit";
 
 type Form = Partial<NewsPost>;
@@ -29,6 +30,16 @@ export function NewsPanel() {
   const [notify, setNotify] = useState(false);
   const [ask, confirmDialog] = useConfirm();
   const [notifyClub, setNotifyClub] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [edition, setEdition] = useState<"en" | "ar">("en");
+  const bigInput = "w-full rounded-2xl border border-border bg-background px-4 py-3.5 text-base outline-none transition focus:border-primary";
+  const toggleRow = (on: boolean, onChange: (on: boolean) => void, label: string, hint: string) => (
+    <button key={label} type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex w-full items-center gap-3 px-4 py-3.5 text-start">
+      <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{label}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-primary" : "bg-muted-foreground/30"}`}><span className={`absolute top-0.5 h-6 w-6 rounded-full bg-background shadow transition-all ${on ? "start-[1.375rem]" : "start-0.5"}`} /></span>
+    </button>
+  );
   const pushNews = async (post: Parameters<typeof newsPush>[0], clubOnly: boolean) => {
     try { await sendPush(newsPush(post, clubOnly)); toast.success("Notification sent"); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Could not send the notification"); }
@@ -80,7 +91,8 @@ export function NewsPanel() {
   });
 
   const save = async () => {
-    if (!form.title) return;
+    if (!form.title || saving) return;
+    setSaving(true);
     const payload = {
       ...form,
       slug: form.slug || slugify(form.title),
@@ -92,8 +104,10 @@ export function NewsPanel() {
       competition_id: form.competition_id ?? null,
       player_id: form.player_id ?? null,
     };
-    if (form.id) await supabase.from("news_posts").update(payload).eq("id", form.id);
-    else await supabase.from("news_posts").insert(payload as never);
+    const { error } = form.id ? await supabase.from("news_posts").update(payload).eq("id", form.id) : await supabase.from("news_posts").insert(payload as never);
+    setSaving(false);
+    if (error) { toast.error("Could not save the post. Try again."); return; }
+    toast.success(payload.published_at ? "Post published" : "Draft saved");
     if (isOwner && notify && payload.published_at) void pushNews({ ...payload, title: payload.title! }, notifyClub);
     setOpen(false); setForm({}); setNotify(false); setNotifyClub(false);
     qc.invalidateQueries({ queryKey: ["admin", "news"] });
@@ -191,41 +205,82 @@ export function NewsPanel() {
         {q.data && q.data.length === 0 && <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No posts yet.</div>}
       </div>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={form.id ? "Edit post" : "New post"} wide>
-        <div className="grid gap-3">
-          <Field label="Title"><input className={inputCls} value={form.title ?? ""} onChange={(e) => setForm({ ...form, title: e.target.value, slug: form.slug || slugify(e.target.value) })} /></Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Slug"><input className={inputCls} value={form.slug ?? ""} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></Field>
-            <Field label="Author"><input className={inputCls} value={form.author_display ?? ""} onChange={(e) => setForm({ ...form, author_display: e.target.value })} /></Field>
-          </div>
-          <Field label="Cover">
-            <ImageInput value={form.cover_url ?? null} onChange={(v) => { setForm({ ...form, cover_url: v, cover_focus: null } as typeof form); if (v) void focusCover(v); }} onFile={async (f) => { const url = await uploadMedia("news-covers", f); if (url) { setForm({ ...form, cover_url: url, cover_focus: null } as typeof form); void focusCover(url); } }} />
-            {form.cover_url && <img src={form.cover_url} alt="" className="mt-2 h-32 w-full rounded object-cover" style={{ objectPosition: (form as { cover_focus?: string | null }).cover_focus ?? "50% 25%" }} />}
-          </Field>
-          <NewsLinkPicker
-            teamId={form.team_id ?? null}
-            competitionId={form.competition_id ?? null}
-            playerId={form.player_id ?? null}
-            onChange={(links: NewsLinks) => setForm({ ...form, ...links })}
-          />
-          <Field label="Excerpt"><textarea rows={2} className={inputCls} value={form.excerpt ?? ""} onChange={(e) => setForm({ ...form, excerpt: e.target.value })} /></Field>
-          <Field label="Body (Markdown)"><textarea rows={8} className={inputCls} value={form.body_markdown ?? ""} onChange={(e) => setForm({ ...form, body_markdown: e.target.value })} /></Field>
-           <div className="border-t border-border pt-3 text-sm font-bold">Arabic edition</div>
-           <Field label="Arabic title"><input dir="rtl" className={inputCls} value={form.title_ar ?? ""} onChange={(e) => setForm({ ...form, title_ar: e.target.value })} /></Field>
-           <Field label="Arabic excerpt"><textarea dir="rtl" rows={2} className={inputCls} value={form.excerpt_ar ?? ""} onChange={(e) => setForm({ ...form, excerpt_ar: e.target.value })} /></Field>
-           <Field label="Arabic body (Markdown)"><textarea dir="rtl" rows={8} className={inputCls} value={form.body_markdown_ar ?? ""} onChange={(e) => setForm({ ...form, body_markdown_ar: e.target.value })} /></Field>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!form.published_at} onChange={(e) => setForm({ ...form, published_at: e.target.checked ? new Date().toISOString() : null })} /> Publish now</label>
-          {isOwner && !!form.published_at && (
-            <div className="grid gap-2 rounded-xl border border-border bg-background p-3 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Also send as a phone notification</label>
-              {notify && form.team_id && <label className="flex items-center gap-2 pl-6 text-muted-foreground"><input type="checkbox" checked={notifyClub} onChange={(e) => setNotifyClub(e.target.checked)} /> Only to followers of the linked club</label>}
+      <Modal open={open} fullPage onClose={() => setOpen(false)} title={form.id ? "Edit post" : "New post"}>
+        <div className="mx-auto max-w-xl space-y-5 pb-28">
+          <label className="relative block cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed border-border bg-muted/40 transition active:scale-[0.99]">
+            <input type="file" accept="image/*" className="sr-only" onChange={async (e) => {
+              const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+              setCoverBusy(true);
+              try { const url = await uploadMedia("news-covers", f); if (url) { setForm((cur) => ({ ...cur, cover_url: url, cover_focus: null } as typeof cur)); void focusCover(url); } }
+              finally { setCoverBusy(false); }
+            }} />
+            {form.cover_url ? (
+              <>
+                <img src={form.cover_url} alt="" className="aspect-[16/9] w-full object-cover" style={{ objectPosition: (form as { cover_focus?: string | null }).cover_focus ?? "50% 25%" }} />
+                <span className="absolute bottom-3 start-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-xs font-bold shadow"><ImagePlus className="h-3.5 w-3.5" /> {coverBusy ? "Uploading…" : "Change photo"}</span>
+              </>
+            ) : (
+              <span className="grid aspect-[16/9] place-items-center text-center">
+                <span>
+                  <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary/10 text-primary">{coverBusy ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />}</span>
+                  <span className="mt-2 block text-sm font-bold">{coverBusy ? "Uploading…" : "Add a cover photo"}</span>
+                </span>
+              </span>
+            )}
+          </label>
+
+          <Segmented className="!mb-0" value={edition} onChange={setEdition} options={[{ key: "en", label: `English${form.title ? " ✓" : ""}` }, { key: "ar", label: `العربية${form.title_ar ? " ✓" : ""}` }]} />
+          {edition === "en" ? (
+            <div className="space-y-3">
+              <input aria-label="Title" className={`${bigInput} font-bold`} placeholder="Headline" value={form.title ?? ""} onChange={(e) => setForm({ ...form, title: e.target.value, slug: form.slug || slugify(e.target.value) })} />
+              <textarea aria-label="Story" rows={10} className={bigInput} placeholder="Write the story…" value={form.body_markdown ?? ""} onChange={(e) => setForm({ ...form, body_markdown: e.target.value })} />
+              <input aria-label="Short summary" className={bigInput} placeholder="One-line summary for the news card (optional)" value={form.excerpt ?? ""} onChange={(e) => setForm({ ...form, excerpt: e.target.value })} />
+            </div>
+          ) : (
+            <div className="space-y-3" dir="rtl">
+              <input aria-label="Arabic title" className={`${bigInput} font-bold`} placeholder="العنوان" value={form.title_ar ?? ""} onChange={(e) => setForm({ ...form, title_ar: e.target.value })} />
+              <textarea aria-label="Arabic story" rows={10} className={bigInput} placeholder="اكتب الخبر…" value={form.body_markdown_ar ?? ""} onChange={(e) => setForm({ ...form, body_markdown_ar: e.target.value })} />
+              <input aria-label="Arabic summary" className={bigInput} placeholder="ملخص قصير (اختياري)" value={form.excerpt_ar ?? ""} onChange={(e) => setForm({ ...form, excerpt_ar: e.target.value })} />
             </div>
           )}
+          {edition === "ar" && !form.title && <p className="px-1 text-xs text-warning">Add the English headline too — it is needed to save the post.</p>}
+
+          <details className="group rounded-2xl border border-border bg-background" open={!!(form.team_id || form.competition_id || form.player_id)}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
+              <span>Tag a club, competition or player <span className="font-normal text-muted-foreground">· optional</span></span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition group-open:rotate-180" />
+            </summary>
+            <div className="border-t border-border p-4">
+              <NewsLinkPicker teamId={form.team_id ?? null} competitionId={form.competition_id ?? null} playerId={form.player_id ?? null} onChange={(links: NewsLinks) => setForm({ ...form, ...links })} />
+            </div>
+          </details>
+          <details className="group rounded-2xl border border-border bg-background">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
+              <span>More options <span className="font-normal text-muted-foreground">· author, link, photo address</span></span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition group-open:rotate-180" />
+            </summary>
+            <div className="grid gap-3 border-t border-border p-4">
+              <Field label="Author"><input className={inputCls} value={form.author_display ?? ""} onChange={(e) => setForm({ ...form, author_display: e.target.value })} /></Field>
+              <Field label="Link name (made from the headline)"><input className={inputCls} value={form.slug ?? ""} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></Field>
+              <Field label="Cover photo address">
+                <ImageInput value={form.cover_url ?? null} onChange={(v) => { setForm({ ...form, cover_url: v, cover_focus: null } as typeof form); if (v) void focusCover(v); }} onFile={async (f) => { const url = await uploadMedia("news-covers", f); if (url) { setForm({ ...form, cover_url: url, cover_focus: null } as typeof form); void focusCover(url); } }} />
+              </Field>
+            </div>
+          </details>
+
+          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-background">
+            {toggleRow(!!form.published_at, (on) => setForm({ ...form, published_at: on ? new Date().toISOString() : null }), "Publish it", form.published_at ? "Everyone can read it once saved" : "Off — it stays a draft only you see")}
+            {isOwner && !!form.published_at && toggleRow(notify, setNotify, "Send a phone notification", "Tells people about this post")}
+            {isOwner && !!form.published_at && notify && !!form.team_id && toggleRow(notifyClub, setNotifyClub, "Only the club's followers", "Off sends it to everyone")}
+          </div>
         </div>
-        <div className="mt-5 flex justify-end gap-2">
-          <button className={btnGhost} onClick={() => setOpen(false)}>Cancel</button>
-          <button className={btnPrimary} onClick={save}>Save</button>
-        </div>
+        {createPortal(
+          <div className="fixed inset-x-0 bottom-0 z-[72] border-t border-border bg-card/95 px-4 pt-3 backdrop-blur-md" style={{ paddingBottom: "calc(0.75rem + var(--sa-bottom))" }}>
+            <button type="button" disabled={!form.title || saving || coverBusy} onClick={() => void save()}
+              className="mx-auto flex h-13 w-full max-w-xl items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground shadow-lg transition active:scale-[0.98] disabled:opacity-50">
+              {saving ? <><Loader2 className="h-5 w-5 animate-spin" /> Saving…</> : form.published_at ? "Save and publish" : "Save as draft"}
+            </button>
+          </div>, document.body)}
       </Modal>
 
       {confirmDialog}

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Check, X, Trash2, Plus, Pencil, UserPlus, MapPin } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Loader2, Check, X, Trash2, Plus, Pencil, UserPlus, MapPin, ImagePlus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listRabtaPosters, removeRabtaPoster, saveRabtaPoster, type RabtaPoster } from "@/lib/owner.functions";
@@ -148,6 +149,7 @@ export function RabtaPostEditor({ post, teams, canPublish = false, folder, onClo
 }) {
   const [form, setForm] = useState<Partial<RabtaPost>>({ ...post, team_id: post.team_id ?? (teams.length === 1 ? teams[0]?.id : undefined) });
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<RabtaPost>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -171,43 +173,98 @@ export function RabtaPostEditor({ post, teams, canPublish = false, folder, onClo
     onSaved();
   };
 
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true); setError(null);
+    try { const url = await uploadMedia("news-covers", file, folder); if (url) set({ photo_url: url }); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not upload the photo."); }
+    setUploading(false);
+  };
+  const big = "w-full rounded-2xl border border-border bg-background px-4 py-3.5 text-base outline-none transition focus:border-primary";
+  const label = (text: string, hint?: string) => (
+    <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1"><span className="text-sm font-bold">{text}</span>{hint && <span className="text-xs text-muted-foreground">{hint}</span>}</div>
+  );
+  const ready = !!form.team_id && !!form.title?.trim();
+
   return (
-    <Modal open onClose={onClose} title={form.id ? "Edit Rabta post" : "New Rabta post"}>
-      <div className="space-y-3">
-        <Field label="Club">
-          <select className={inputCls} value={form.team_id ?? ""} onChange={(e) => set({ team_id: e.target.value })}>
-            <option value="">Pick a club…</option>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Title"><input className={inputCls} value={form.title ?? ""} onChange={(e) => set({ title: e.target.value })} /></Field>
-        <Field label="Where will they meet?"><input className={inputCls} value={form.meeting_place ?? ""} onChange={(e) => set({ meeting_place: e.target.value })} placeholder="North stand, gate 4" /></Field>
-        <Field label="Details"><textarea rows={5} className={inputCls} value={form.body ?? ""} onChange={(e) => set({ body: e.target.value })} /></Field>
-        <Field label="Photo">
-          <ImageInput
-            value={form.photo_url ?? null}
-            onChange={(v) => set({ photo_url: v })}
-            onFile={async (f) => {
-              try { const url = await uploadMedia("news-covers", f, folder); if (url) set({ photo_url: url }); }
-              catch (e) { setError(e instanceof Error ? e.message : "Could not upload the photo."); }
-            }}
-          />
-        </Field>
-        {canPublish && (
-          <Field label="Status">
-            <select className={inputCls} value={form.status ?? "approved"} onChange={(e) => set({ status: e.target.value })}>
-              <option value="approved">Published (visible)</option>
-              <option value="pending">Waiting for approval</option>
-              <option value="rejected">Rejected</option>
-            </select>
-          </Field>
+    <Modal open fullPage onClose={onClose} title={form.id ? "Edit post" : "New post"}>
+      <div className="mx-auto max-w-xl space-y-5 pb-28">
+        {/* The photo comes first: one big tap target instead of a small file field. */}
+        <label className="relative block cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed border-border bg-muted/40 transition active:scale-[0.99]">
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+          {form.photo_url ? (
+            <>
+              <img src={form.photo_url} alt="" className="aspect-[16/10] w-full object-cover" />
+              <span className="absolute bottom-3 start-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-xs font-bold shadow"><ImagePlus className="h-3.5 w-3.5" /> Change photo</span>
+            </>
+          ) : (
+            <span className="grid aspect-[16/10] place-items-center text-center">
+              <span>
+                <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary/10 text-primary">{uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />}</span>
+                <span className="mt-2 block text-sm font-bold">{uploading ? "Uploading…" : "Add a photo"}</span>
+                <span className="block text-xs text-muted-foreground">Optional — tap to choose one</span>
+              </span>
+            </span>
+          )}
+          {form.photo_url && uploading && <span className="absolute inset-0 grid place-items-center bg-background/60"><Loader2 className="h-6 w-6 animate-spin" /></span>}
+        </label>
+        {form.photo_url && <button type="button" onClick={() => set({ photo_url: null })} className="-mt-2 px-1 text-xs font-semibold text-destructive">Remove photo</button>}
+
+        {teams.length > 1 && (
+          <div>
+            {label("Which club?")}
+            {teams.length <= 8 ? (
+              <div className="flex flex-wrap gap-2">
+                {teams.map((t) => (
+                  <button key={t.id} type="button" aria-pressed={form.team_id === t.id} onClick={() => set({ team_id: t.id })}
+                    className={`h-11 rounded-full px-4 text-sm font-bold transition active:scale-95 ${form.team_id === t.id ? "bg-primary text-primary-foreground shadow-sm" : "border border-border bg-background"}`}>{t.name}</button>
+                ))}
+              </div>
+            ) : (
+              <select className={big} value={form.team_id ?? ""} onChange={(e) => set({ team_id: e.target.value })}>
+                <option value="">Pick a club…</option>
+                {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            )}
+          </div>
         )}
-        {error && <p className="text-xs text-destructive">{error}</p>}
-        <div className="flex gap-2">
-          <button className={btnPrimary} disabled={busy} onClick={() => void save()}>{busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save</button>
-          <button className={btnGhost} onClick={onClose}>Cancel</button>
+
+        <div>
+          {label("Title")}
+          <input className={`${big} font-bold`} maxLength={120} placeholder="What is this post about?" value={form.title ?? ""} onChange={(e) => set({ title: e.target.value })} />
         </div>
+        <div>
+          {label("Meeting place", "Optional")}
+          <div className="relative">
+            <MapPin className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input className={`${big} ps-11`} placeholder="North stand, gate 4" value={form.meeting_place ?? ""} onChange={(e) => set({ meeting_place: e.target.value })} />
+          </div>
+        </div>
+        <div>
+          {label("Message", "Optional")}
+          <textarea rows={6} className={big} placeholder="Write the details for the fans…" value={form.body ?? ""} onChange={(e) => set({ body: e.target.value })} />
+        </div>
+
+        {canPublish && (
+          <div>
+            {label("Status")}
+            <div className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
+              {([["approved", "Published"], ["pending", "Waiting"], ["rejected", "Rejected"]] as const).map(([key, text]) => (
+                <button key={key} type="button" aria-pressed={(form.status ?? "approved") === key} onClick={() => set({ status: key })}
+                  className={`h-10 rounded-xl text-xs font-bold ${(form.status ?? "approved") === key ? "bg-card shadow-sm" : "text-muted-foreground"}`}>{text}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {error && <p className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive">{error}</p>}
       </div>
+      {createPortal(
+        <div className="fixed inset-x-0 bottom-0 z-[72] border-t border-border bg-card/95 px-4 pt-3 backdrop-blur-md" style={{ paddingBottom: "calc(0.75rem + var(--sa-bottom))" }}>
+          <button type="button" disabled={busy || uploading || !ready} onClick={() => void save()}
+            className="mx-auto flex h-13 w-full max-w-xl items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground shadow-lg transition active:scale-[0.98] disabled:opacity-50">
+            {busy ? <><Loader2 className="h-5 w-5 animate-spin" /> Saving…</> : <><Send className="h-4 w-4" /> {form.id ? "Save changes" : canPublish ? "Publish post" : "Post"}</>}
+          </button>
+        </div>, document.body)}
     </Modal>
   );
 }

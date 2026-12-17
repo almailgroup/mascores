@@ -13,7 +13,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { PlayerBatchImport } from "./player-batch-import";
 import { useAdminAbility } from "@/lib/admin-ability";
 import { requestReview } from "@/lib/review";
-import { Plus, Sparkles, Pencil, Shield, Trash2, UserMinus, Users, ChevronRight, X } from "lucide-react";
+import { Plus, Sparkles, Shield, Trash2, UserMinus, Users, ChevronRight, X } from "lucide-react";
 
 type Row = Player & { team: Pick<Team, "id" | "name"> | null };
 
@@ -134,12 +134,11 @@ export function PlayersPanel() {
         {(q.data ?? []).map((p) => (
           <div key={p.id} className={`${card} flex items-center gap-2 !p-2.5`}>
             <button type="button" onClick={() => setEditing(p)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
-              <PlayerAvatar src={p.photo_url} name={p.name} />
+              <span className="shrink-0"><PlayerAvatar src={p.photo_url} name={p.name} /></span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold">{p.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{[p.team?.name ?? "Free agent", p.position, p.shirt_number ? `#${p.shirt_number}` : null].filter(Boolean).join(" · ")}</span>
+                <span className="block break-words text-sm font-bold leading-snug">{p.name}</span>
+                <span className="mt-0.5 block break-words text-xs leading-snug text-muted-foreground">{[p.team?.name ?? "Free agent", p.position, p.shirt_number ? `#${p.shirt_number}` : null].filter(Boolean).join(" · ")}</span>
               </span>
-              <Pencil className="h-4 w-4 shrink-0 text-muted-foreground" />
             </button>
             {p.team_id && <button type="button" aria-label={`Release ${p.name} to free agents`} title="Release to free agents" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-accent" onClick={() => void release(p)}><UserMinus className="h-4 w-4" /></button>}
             <button type="button" aria-label={`Delete ${p.name}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-destructive hover:bg-destructive/10" onClick={() => setConfirmPlayer(p)}><Trash2 className="h-4 w-4" /></button>

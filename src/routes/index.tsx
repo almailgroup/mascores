@@ -3,7 +3,6 @@ import { KuwaitAirways } from "@/components/kuwait-airways";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-const H2H_NOTICE_KEY = "mascores:h2h-filter-notice-dismissed";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell, SectionHeader, EmptyState, LoadingSkeleton, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { supabase, formatKickoff, matchClockSeconds, liveMinuteLabel, type Competition, type Match, type Team } from "@/lib/db";
@@ -189,8 +188,6 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
   const [filterOpen, setFilterOpen] = useState(false);
   type FilterTeam = { id: string; name: string; logo_url: string | null };
   const [teamFilters, setTeamFilters] = useState<FilterTeam[]>([]);
-  const [pendingPair, setPendingPair] = useState<FilterTeam[] | null>(null);
-  const [dontShowAgain, setDontShowAgain] = useState(false);
 
   const day = useMemo(() => {
     const d = new Date();
@@ -347,30 +344,8 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
         setTeamFilters([team]);
       }} onPickPair={(pair) => {
         setOffset(0); setStatus("upcoming");
-        let skip = false;
-        try { skip = localStorage.getItem(H2H_NOTICE_KEY) === "1"; } catch { /* ignore */ }
-        if (skip) setTeamFilters(pair); else setPendingPair(pair);
+        setTeamFilters(pair);
       }} />}
-      {pendingPair && createPortal(
-        <div className="fixed inset-0 z-[130] grid place-items-center bg-background/70 p-6 backdrop-blur-sm" role="dialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl">
-            <h3 className="text-base font-bold">{tx("Head-to-head filter")}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {tx("This will show only matches between")} {tx(pendingPair[0].name)} {tx("and")} {tx(pendingPair[1].name)}.
-            </p>
-            <label className="mt-4 flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={dontShowAgain} onChange={(e) => setDontShowAgain(e.target.checked)} className="size-4" />
-              {tx("Don't show again")}
-            </label>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              <Button variant="outline" onClick={() => setPendingPair(null)}>{tx("Cancel")}</Button>
-              <Button onClick={() => {
-                if (dontShowAgain) { try { localStorage.setItem(H2H_NOTICE_KEY, "1"); } catch { /* ignore */ } }
-                setTeamFilters(pendingPair); setPendingPair(null);
-              }}>{tx("Continue")}</Button>
-            </div>
-          </div>
-        </div>, document.body)}
 
       <div className="mt-4">
         {activeQ.isLoading ? (

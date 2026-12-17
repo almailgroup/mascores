@@ -1,14 +1,22 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Megaphone, Pencil, Plus, Trash2, LogIn, Lock } from "lucide-react";
+import { Megaphone, Pencil, Plus, Trash2, LogIn, Lock, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, LoadingSkeleton } from "@/components/app-shell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { RabtaPostCard, RabtaPostEditor, type RabtaPost } from "@/components/admin/ultras-panel";
+import { RabtaPostEditor, type RabtaPost } from "@/components/admin/ultras-panel";
+import { useConfirm } from "@/components/admin/kit";
 import { rabtaClubIds } from "@/lib/rabta-access";
+
+const FILTERS = [{ key: "all", label: "All" }, { key: "approved", label: "Live" }, { key: "pending", label: "Waiting" }, { key: "rejected", label: "Rejected" }] as const;
+const STATES: Record<string, { label: string; cls: string }> = {
+  approved: { label: "Live on the club page", cls: "bg-success/15 text-success" },
+  pending: { label: "Waiting for approval", cls: "bg-warning/15 text-warning" },
+  rejected: { label: "Rejected", cls: "bg-destructive/10 text-destructive" },
+};
 
 export const Route = createFileRoute("/adminrabta")({
   head: () => ({
@@ -30,6 +38,8 @@ function AdminRabta() {
   const { user, loading } = useAuth();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Partial<RabtaPost> | null>(null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
+  const [ask, confirmDialog] = useConfirm();
 
   const access = useQuery({
     enabled: !!user,
@@ -60,11 +70,13 @@ function AdminRabta() {
   });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["rabta-desk", "posts"] }); void qc.invalidateQueries({ queryKey: ["team-ultras"] }); };
   const remove = async (post: RabtaPost) => {
-    if (!confirm("Delete this post?")) return;
+    if (!(await ask({ title: "Delete this post?", body: `“${post.title}” is removed from the club page.`, action: "Delete", danger: true }))) return;
     const { error, data } = await supabase.from("ultras_posts").delete().eq("id", post.id).select("id");
     if (error || !data?.length) toast.error(error?.message ?? "Could not delete this post."); else toast.success("Post deleted");
     refresh();
   };
+  const all = posts.data ?? [];
+  const shown = filter === "all" ? all : all.filter((post) => post.status === filter);
   const teamName = new Map((access.data?.teams ?? []).map((t) => [t.id, t.name]));
 
   const notice = (icon: React.ReactNode, title: string, text: string, action?: React.ReactNode) => (
@@ -85,33 +97,73 @@ function AdminRabta() {
         <Lock className="size-6" />, "No Rabta access", `${user.email ?? "This account"} has not been given Rabta access yet. Ask the MaScores admin to add this email.`,
       ) : (
         <div className="mx-auto max-w-2xl">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><Megaphone className="size-5" /></span>
-              <div className="min-w-0">
-                <h1 className="text-xl font-black tracking-tight">Rabta posts</h1>
-                <p className="truncate text-xs text-muted-foreground">{access.data.every ? "Every club" : access.data.teams.map((t) => t.name).join(", ")}</p>
+          <div className="overflow-hidden rounded-3xl border border-border bg-card">
+            <div className="admin-hero p-5">
+              <span className="grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm"><Megaphone className="size-6" /></span>
+              <h1 className="mt-3 text-2xl font-black tracking-tight">Rabta posts</h1>
+              <p className="mt-1 text-sm text-muted-foreground">{access.data.needsApproval ? "Your posts show on the club page after MaScores approves them." : "Your posts show on the club page straight away."}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {access.data.every ? <span className="rounded-full bg-background/80 px-3 py-1 text-xs font-bold">Every club</span>
+                  : access.data.teams.map((t) => <span key={t.id} className="rounded-full bg-background/80 px-3 py-1 text-xs font-bold">{t.name}</span>)}
               </div>
             </div>
-            <Button className="rounded-full" onClick={() => setEditing({})}><Plus className="size-4" /> New post</Button>
+            <div className="border-t border-border p-4">
+              <button type="button" onClick={() => setEditing({})} className="flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition active:scale-[0.98]">
+                <Plus className="size-4" /> Write a new post
+              </button>
+            </div>
           </div>
-          <p className="mt-3 rounded-2xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-            {access.data.needsApproval ? "Your posts appear on the club page after the MaScores admin approves them." : "Your posts appear on the club page straight away."}
-          </p>
-          <div className="mt-4 space-y-2">
-            {posts.isLoading && <LoadingSkeleton count={3} className="h-20" />}
-            {(posts.data ?? []).map((post) => (
-              <RabtaPostCard key={post.id} post={post} club={teamName.get(post.team_id) ?? "Club"}>
-                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setEditing(post)}><Pencil className="size-3.5" /> Edit</Button>
-                <Button variant="outline" size="sm" className="rounded-full text-destructive" aria-label="Delete post" onClick={() => void remove(post)}><Trash2 className="size-3.5" /></Button>
-              </RabtaPostCard>
-            ))}
-            {!posts.isLoading && (posts.data ?? []).length === 0 && <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">You have not written a post yet.</p>}
+
+          <div role="tablist" className="mt-5 grid grid-cols-4 gap-1 rounded-2xl bg-muted p-1">
+            {FILTERS.map(({ key, label }) => {
+              const count = key === "all" ? all.length : all.filter((post) => post.status === key).length;
+              return (
+                <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}
+                  className={`flex h-10 min-w-0 items-center justify-center gap-1 rounded-xl px-1 text-xs font-bold transition ${filter === key ? "bg-card shadow-sm" : "text-muted-foreground"}`}>
+                  <span className="truncate">{label}</span><span className="shrink-0 tabular-nums opacity-70">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 space-y-3">
+            {posts.isLoading && <LoadingSkeleton count={3} className="h-24" />}
+            {shown.map((post) => {
+              const state = STATES[post.status] ?? { label: post.status, cls: "bg-muted text-muted-foreground" };
+              return (
+                <article key={post.id} className="overflow-hidden rounded-3xl border border-border bg-card">
+                  {post.photo_url && <img src={post.photo_url} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
+                  <div className="p-4">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[0.68rem]">
+                      <span className={`rounded-full px-2.5 py-0.5 font-bold ${state.cls}`}>{state.label}</span>
+                      <span className="font-bold uppercase tracking-wide text-muted-foreground">{teamName.get(post.team_id) ?? "Club"}</span>
+                      <span className="text-muted-foreground">· {new Date(post.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                    </div>
+                    <h2 className="mt-2 break-words text-base font-bold leading-snug">{post.title}</h2>
+                    {post.meeting_place && <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="size-3.5 shrink-0" /><span className="min-w-0 break-words">{post.meeting_place}</span></div>}
+                    {post.body && <p className="mt-2 line-clamp-4 whitespace-pre-line break-words text-sm text-muted-foreground">{post.body}</p>}
+                    {post.status === "rejected" && post.review_note && <p className="mt-3 rounded-2xl bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">Why it was rejected: {post.review_note}</p>}
+                    <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                      <button type="button" onClick={() => setEditing(post)} className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background text-sm font-semibold transition active:scale-[0.98]"><Pencil className="size-4" /> Edit</button>
+                      <button type="button" aria-label="Delete post" onClick={() => void remove(post)} className="grid h-11 w-11 place-items-center rounded-xl bg-destructive/10 text-destructive transition active:scale-95"><Trash2 className="size-4" /></button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+            {!posts.isLoading && shown.length === 0 && (
+              <div className="rounded-3xl border border-dashed border-border p-8 text-center">
+                <span className="mx-auto grid size-12 place-items-center rounded-full bg-muted text-muted-foreground"><Megaphone className="size-5" /></span>
+                <p className="mt-2 text-sm font-bold">{all.length === 0 ? "No posts yet" : "Nothing here"}</p>
+                <p className="text-xs text-muted-foreground">{all.length === 0 ? "Tap “Write a new post” to share your first one." : "Pick another tab to see your other posts."}</p>
+              </div>
+            )}
           </div>
           {editing && (
             <RabtaPostEditor post={editing} teams={access.data.teams} folder={user.id}
               onClose={() => setEditing(null)} onSaved={() => { setEditing(null); toast.success(access.data?.needsApproval ? "Sent for approval" : "Post published"); refresh(); }} />
           )}
+          {confirmDialog}
         </div>
       )}
     </AppShell>

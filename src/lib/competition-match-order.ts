@@ -36,23 +36,29 @@ export function fixtureTime(fixture: Fixture) {
   return scheduleTime(fixture);
 }
 
-/** Keep chronological fixtures together only while their round/group identity agrees. */
+/**
+ * Keep chronological fixtures together only while their round/group identity agrees.
+ * A fixture with no date (a postponed match waiting for a new one) stays with its round's first block,
+ * where it was originally due; with no dated round to join it goes after the known dates.
+ */
 export function chronologicalCompetitionBlocks<T extends Fixture>(
   fixtures: T[],
   identity: (fixture: T) => { round: string; group: string | null },
 ) {
-  const sorted = fixtures.map((fixture, index) => ({ fixture, index }))
-    .sort((a, b) => {
-      const ta = fixtureTime(a.fixture); const tb = fixtureTime(b.fixture);
-      return ta === tb ? a.index - b.index : ta < tb ? -1 : 1;
-    });
+  const indexed = fixtures.map((fixture, index) => ({ fixture, index, time: fixtureTime(fixture) }));
+  const dated = indexed.filter((item) => Number.isFinite(item.time))
+    .sort((a, b) => (a.time === b.time ? a.index - b.index : a.time < b.time ? -1 : 1));
   const blocks: { key: string; round: string; group: string | null; matches: T[] }[] = [];
-  for (const { fixture } of sorted) {
+  const push = (fixture: T, join: "last" | "first") => {
     const { round, group } = identity(fixture);
-    const previous = blocks.at(-1);
-    if (previous && previous.round === round && previous.group === group) previous.matches.push(fixture);
+    const home = join === "last"
+      ? (blocks.at(-1)?.round === round && blocks.at(-1)?.group === group ? blocks.at(-1) : undefined)
+      : blocks.find((block) => block.round === round && block.group === group);
+    if (home) home.matches.push(fixture);
     else blocks.push({ key: `date-block-${blocks.length}`, round, group, matches: [fixture] });
-  }
+  };
+  for (const { fixture } of dated) push(fixture, "last");
+  for (const { fixture } of indexed.filter((item) => !Number.isFinite(item.time))) push(fixture, "first");
   return blocks;
 }
 

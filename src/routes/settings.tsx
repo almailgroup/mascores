@@ -13,8 +13,7 @@ import { isOwnerEmail } from "@/lib/owner.functions";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { clearPushToken } from "@/lib/native-push";
 import { useServerFn } from "@tanstack/react-start";
-import { ImagePlus, MessageSquareText, Send, Save, LogOut, Loader2, LogIn, Camera, Trash2, BellRing, ChevronDown, ChevronRight, User, ShieldCheck, LifeBuoy, Info, Ticket as TicketIcon, Settings as SettingsIcon } from "lucide-react";
-import { PrivatePhotos, uploadPrivatePhotos } from "@/components/private-photos";
+import { MessageSquareText, Save, LogOut, Loader2, LogIn, Camera, Trash2, BellRing, ChevronDown, ChevronRight, User, ShieldCheck, LifeBuoy, Info, Ticket as TicketIcon, Settings as SettingsIcon } from "lucide-react";
 import { ImageCropper } from "@/components/image-cropper";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import type { AlertSoundMap } from "@/lib/alert-sounds";
@@ -338,7 +337,14 @@ function SettingsPage() {
         </Link>
       </section>
 
-      <FeedbackBox />
+      <Link to="/feedback" id="feedback" className="mt-6 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-3xl border border-border bg-card p-4 transition active:scale-[0.99] hover:border-primary/40">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary"><MessageSquareText className="h-5 w-5" /></span>
+        <span className="min-w-0">
+          <span className="block text-base font-bold">{lang === "ar" ? "الملاحظات والطلبات" : "Feedback and requests"}</span>
+          <span className="block text-xs text-muted-foreground">{lang === "ar" ? "أرسل رسالة وتابع الردود على طلباتك" : "Send a message and follow the replies to your requests"}</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+      </Link>
 
       {user && <section className="mt-5 flex flex-wrap items-center gap-4">
           <button onClick={async () => { try { await clearPushToken(); await supabase.auth.signOut(); navigate({ to: "/" }); } catch { setNotice(lang === "ar" ? "تعذر تسجيل الخروج. حاول مرة أخرى." : "Could not sign out. Please try again."); } }} className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-medium hover:bg-accent">
@@ -367,104 +373,6 @@ function SettingsPage() {
         />
       </section>}
     </AppShell>
-  );
-}
-/** Sends the owner feedback about the app straight to his inbox. */
-function FeedbackBox() {
-  const { user } = useAuth();
-  const [message, setMessage] = useState("");
-  const [sent, setSent] = useState(false);
-  const [history, setHistory] = useState<{ id: string; message: string; admin_reply: string | null; created_at: string; photo_paths: string[] }[]>([]);
-  const [photos, setPhotos] = useState<File[]>([]);
-  const [sending, setSending] = useState(false);
-  const [photoError, setPhotoError] = useState("");
-  const owner = "info@mascores.live";
-  const [showEmail, setShowEmail] = useState(false);
-  const loadHistory = async () => {
-    if (!user) return;
-    const { data } = await supabase.from("app_feedback").select("id,message,admin_reply,created_at,photo_paths").eq("user_id", user.id).not("message", "like", "APPEAL:%").order("created_at", { ascending: false }).limit(20);
-    setHistory(data ?? []);
-  };
-  useEffect(() => { void loadHistory(); }, [user?.id]);
-  return (
-    <section id="feedback" className="mt-10 scroll-mt-24 overflow-hidden rounded-3xl border border-border bg-card">
-      <div className="flex items-center gap-3 border-b border-border bg-primary/5 p-5">
-        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><MessageSquareText className="h-5 w-5" /></div>
-        <div className="min-w-0">
-          <h2 className="text-base font-bold">Feedback</h2>
-          <p className="text-xs text-muted-foreground">Tell us what you like, what is missing, or what went wrong.</p>
-        </div>
-      </div>
-      <div className="p-5">
-        <textarea
-          value={message}
-          onChange={(e) => { setMessage(e.target.value); setSent(false); }}
-          rows={4}
-          placeholder="Write your message…"
-          className="w-full rounded-2xl border border-border bg-muted/40 p-3.5 text-base outline-hidden transition focus:border-primary focus:bg-background"
-        />
-        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-          {user ? (
-            <div className="flex min-w-0 items-center gap-2">
-              <label className="inline-flex h-11 min-w-0 cursor-pointer items-center gap-2 rounded-full border border-border px-4 text-xs font-semibold">
-                <ImagePlus className="h-4 w-4 shrink-0 text-primary" /> <span className="truncate">{photos.length > 0 ? `${photos.length} photo${photos.length === 1 ? "" : "s"}` : "Add photos"}</span>
-                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { setPhotos(Array.from(e.target.files ?? []).slice(0, 4)); setPhotoError(""); e.currentTarget.value = ""; }} />
-              </label>
-              {photos.length > 0 && <button type="button" onClick={() => setPhotos([])} className="text-xs font-semibold text-muted-foreground">Remove</button>}
-            </div>
-          ) : <p className="text-[0.7rem] text-muted-foreground">Sign in to attach photos and see replies.</p>}
-          <button
-            disabled={!message.trim() || sending}
-            onClick={async () => {
-              setSending(true); setPhotoError("");
-              try {
-                const { data } = await supabase.auth.getUser();
-                let paths: string[] = [];
-                if (data.user && photos.length > 0) {
-                  try { paths = await uploadPrivatePhotos("feedback-photos", data.user.id, photos); }
-                  catch { setPhotoError("The photos could not be uploaded. Try again or send without them."); return; }
-                }
-                await supabase.from("app_feedback").insert({ message, user_id: data.user?.id ?? null, email: data.user?.email ?? null, photo_paths: paths } as never);
-                setSent(true); setMessage(""); setPhotos([]); void loadHistory();
-              } finally { setSending(false); }
-            }}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground transition active:scale-[0.97] disabled:opacity-50"
-          >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Send
-          </button>
-        </div>
-        {photoError && <p className="mt-2 text-xs text-destructive">{photoError}</p>}
-        {sent && <p className="mt-3 rounded-2xl bg-success/15 p-3 text-xs font-semibold text-success">Thank you — your message was sent. The reply will appear below and as a pop-up.</p>}
-        <div className="mt-3 text-[0.7rem] text-muted-foreground">
-          <button type="button" onClick={() => setShowEmail((v) => !v)} className="font-semibold text-primary">Email instead</button>
-          {showEmail && <a href={`mailto:${owner}`} className="ms-2 font-bold text-primary underline">{owner}</a>}
-        </div>
-      </div>
-      {user && (
-        <div className="border-t border-border p-5">
-          <h3 className="mb-3 text-sm font-bold">My requests</h3>
-          {history.length === 0 && <p className="rounded-2xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">Messages you send appear here with the reply.</p>}
-          <div className="space-y-3">
-            {history.map((item) => (
-              <div key={item.id} className="rounded-2xl border border-border p-3">
-                <div className="mb-2 flex items-center justify-between gap-2 text-[0.68rem] text-muted-foreground">
-                  <span>{new Date(item.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span>
-                  <span className={`rounded-full px-2 py-0.5 font-bold ${item.admin_reply ? "bg-success/15 text-success" : "bg-warning/15 text-warning"}`}>{item.admin_reply ? "Answered" : "Waiting for a reply"}</span>
-                </div>
-                <p className="whitespace-pre-wrap rounded-2xl rounded-ee-md bg-muted/60 p-3 text-sm">{item.message}</p>
-                <PrivatePhotos bucket="feedback-photos" paths={item.photo_paths} className="mt-2" />
-                {item.admin_reply && (
-                  <div className="mt-2 rounded-2xl rounded-ss-md bg-primary/10 p-3">
-                    <div className="mb-1 text-[0.6rem] font-black uppercase tracking-widest text-primary">MaScores reply</div>
-                    <p className="whitespace-pre-wrap text-sm">{item.admin_reply}</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
   );
 }
 

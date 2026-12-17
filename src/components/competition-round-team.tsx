@@ -27,9 +27,14 @@ export function CompetitionRoundTeam({ competitionId, season, competition }: { c
       const { data, error } = await supabase.rpc("competition_round_teams", { _competition_id: competitionId, _season: season ?? undefined });
       if (error) throw error;
       const list = ((Array.isArray(data) ? data : []) as unknown as RoundTeam[]).slice();
-      // Latest round first (Final … Round 1 at the bottom); an unreleased round without a time stays on top.
+      // Numbered rounds always run in number order (latest first), even when an old round was replayed late; knockout rounds sit above them, newest first.
       const time = (r: RoundTeam) => r.available_at ? new Date(r.available_at).getTime() : Number.POSITIVE_INFINITY;
-      list.sort((a, b) => time(b) - time(a) || (b.round_number ?? 0) - (a.round_number ?? 0));
+      list.sort((a, b) => {
+        if (a.round_number != null && b.round_number != null) return b.round_number - a.round_number;
+        if (a.round_number != null) return 1;
+        if (b.round_number != null) return -1;
+        return time(b) - time(a);
+      });
       return list;
     },
   });

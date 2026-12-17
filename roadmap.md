@@ -107,3 +107,24 @@
 - [x] A26 Lineups default to pitch
 - [x] A27 Save details feedback + match information redesign
 - [ ] Owner to confirm while signed in: every redesigned admin section (owner-only screens could not be opened from the sandbox), adding a new helper and signing in with the shown password, reply pop-up on a second account
+
+## Dec 18 second list
+- [x] B1 Last active section in admin (name, minute, date)
+- [x] B2 Player details no longer cut off on iPhone
+- [x] B3 Teams locked in Match information until unlocked
+- [x] B4 Extra player ratings list removed from Lineups
+- [x] B5 Save details pinned to the bottom
+- [x] B6 Competition overview redesigned, plain format names
+- [x] B7 Tickets: no picking from existing matches
+- [x] B8 /adminrabta and the post form redesigned
+- [x] B9 Voice rooms: clear Listen button, note when a room was not recorded
+- [x] B10 News forms simplified for admin and reporters
+- [x] B11 AFC Champions League Two match notes cleared
+- [x] B12 Feedback and requests page with a page per request
+- [x] B13 Verify: badges first, requests second
+- [x] B14 Manage access: big competition tiles
+- [x] B15 Top bar order: notifications, voice, profile
+- [x] B16 Team of the Round rounds in number order
+- [x] B17 Head-to-head pop-up removed
+- [x] B18 Three postponed Zain Premier League entries restored, rescheduled matches kept
+- [ ] Owner to confirm while signed in: the admin screens above (could not be opened from the sandbox)

@@ -11,7 +11,7 @@ import { uploadMedia } from "@/components/admin/upload";
 import { NewsLinkPicker, type NewsLinks } from "@/components/admin/news-link-picker";
 import { redeemReporterCode, applyAsReporter } from "@/lib/reporter.functions";
 import { Button } from '@/components/ui/button';
-import { Loader2, LogIn, ImagePlus, Send, BadgeCheck, Mail, KeyRound, Share2, CheckCircle2, Pencil, Trash2, X, FileText } from "lucide-react";
+import { Loader2, LogIn, ImagePlus, Send, BadgeCheck, Mail, KeyRound, Share2, CheckCircle2, Pencil, Trash2, X, FileText, ChevronDown } from "lucide-react";
 
 export const Route = createFileRoute("/contribute")({
   head: () => ({
@@ -164,6 +164,14 @@ function ContributePage() {
     qc.invalidateQueries({ queryKey: ["my-submissions", user.id] });
   };
 
+  const stepHead = (step: number, text: string, hint?: string) => (
+    <div className="mb-3 flex items-center gap-2.5">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-black text-primary-foreground">{step}</span>
+      <span className="min-w-0 text-sm font-bold">{text}</span>
+      {hint && <span className="ms-auto shrink-0 text-xs text-muted-foreground">{hint}</span>}
+    </div>
+  );
+
   if (loading) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" /></div>;
 
   return (
@@ -295,71 +303,80 @@ function ContributePage() {
         </section>
       ) : (
         <section className="mt-6 grid gap-4">
-          <div ref={editorRef} className="rounded-3xl border border-border bg-card p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-sm font-bold">{editingId ? "Edit submission" : "Write an article"}</div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Everything you send is read by the main admin before it goes live. Your username
-                  <strong className="text-foreground"> @{reporter.data.handle}</strong> is shown on your published articles.
-                </p>
+          <div ref={editorRef} className="overflow-hidden rounded-3xl border border-border bg-card">
+            <div className="flex items-start justify-between gap-3 border-b border-border bg-primary/5 px-5 py-4">
+              <div className="min-w-0">
+                <h2 className="text-lg font-black tracking-tight">{editingId ? "Edit your article" : "Write an article"}</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">Three short steps. It is published as <strong className="text-foreground">@{reporter.data.handle}</strong> after MaScores reads it.</p>
               </div>
-              {sent && <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-500">Sent for review</span>}
+              {sent && <span className="shrink-0 rounded-full bg-success/15 px-3 py-1 text-xs font-bold text-success">Sent for review</span>}
             </div>
 
-            <div className="mt-5 grid gap-3">
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Headline</label>
-                <input className={`${inputCls} mt-1`} maxLength={180} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Headline" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Short summary</label>
-                <input className={`${inputCls} mt-1`} maxLength={280} value={excerpt} onChange={(e) => setExcerpt(e.target.value)} placeholder="One line that appears on the news card" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Article</label>
-                <textarea className={`${inputCls} mt-1`} rows={10} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write the full story here" />
-              </div>
+            <div className="space-y-7 p-5">
+              <section>
+                {stepHead(1, "Add a photo", "Optional")}
+                <label className="relative block cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed border-border bg-muted/40 transition active:scale-[0.99]">
+                  <input type="file" accept="image/*" disabled={!!uploading} className="sr-only"
+                    onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) await uploadArticleFile(f, "cover"); }} />
+                  {cover ? (
+                    <>
+                      <img src={cover} alt="Cover preview" className="aspect-[16/9] w-full object-cover" />
+                      <span className="absolute bottom-3 start-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-xs font-bold shadow"><ImagePlus className="h-3.5 w-3.5" /> {uploading === "cover" ? "Uploading…" : "Change photo"}</span>
+                    </>
+                  ) : (
+                    <span className="grid aspect-[16/9] place-items-center text-center">
+                      <span>
+                        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary">{uploading === "cover" ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}</span>
+                        <span className="mt-2 block text-sm font-bold">{uploading === "cover" ? "Uploading…" : "Tap to choose a cover photo"}</span>
+                      </span>
+                    </span>
+                  )}
+                </label>
+              </section>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Cover photo</label>
-                  <label className="mt-1 flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm">
-                    <ImagePlus className="h-4 w-4 text-muted-foreground" /> {uploading === "cover" ? "Uploading…" : cover ? "Change photo" : "Choose photo"}
-                    <input type="file" accept="image/*" disabled={!!uploading} className="sr-only"
-                      onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) await uploadArticleFile(f, "cover"); }} />
-                  </label>
-                  {cover && <img src={cover} alt="Cover preview" className="mt-2 max-h-60 w-full rounded-lg bg-muted/60 object-contain" />}
+              <section>
+                {stepHead(2, "Write the story")}
+                <div className="space-y-3">
+                  <input aria-label="Headline" className={`${inputCls} py-3.5 font-bold`} maxLength={180} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Headline" />
+                  <textarea aria-label="Article" className={inputCls} rows={9} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write the full story here…" />
+                  <input aria-label="Short summary" className={inputCls} maxLength={280} value={excerpt} onChange={(e) => setExcerpt(e.target.value)} placeholder="One-line summary for the news card (optional)" />
                 </div>
-                <div>
-                  <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Proof (photo or document)</label>
-                  <label className="mt-1 flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm">
-                    <ImagePlus className="h-4 w-4 text-muted-foreground" /> {uploading === "proof" ? "Uploading…" : proofUrl ? "Change file" : "Choose file"}
+              </section>
+
+              <section>
+                {stepHead(3, "Show your source", "Helps it get approved faster")}
+                <div className="space-y-3">
+                  <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3 text-sm font-semibold transition active:scale-[0.99]">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{uploading === "proof" ? <Loader2 className="h-4 w-4 animate-spin" /> : proofUrl ? <CheckCircle2 className="h-4 w-4" /> : <FileText className="h-4 w-4" />}</span>
+                    <span className="min-w-0 flex-1">{uploading === "proof" ? "Uploading…" : proofUrl ? "Proof attached — tap to change" : "Attach a photo or document as proof"}</span>
                     <input type="file" disabled={!!uploading} className="sr-only"
                       onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) await uploadArticleFile(f, "proof"); }} />
                   </label>
                   {proofUrl && (proofIsImage || /\.(png|jpe?g|webp|gif|heic)(\?|$)/i.test(proofUrl)
-                    ? <img src={proofUrl} alt="Proof preview" className="mt-2 max-h-60 w-full rounded-lg bg-muted/60 object-contain" />
-                    : <a href={proofUrl} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2 break-all text-sm text-primary"><FileText className="h-4 w-4 shrink-0" />Open proof document</a>)}
+                    ? <img src={proofUrl} alt="Proof preview" className="max-h-60 w-full rounded-2xl bg-muted/60 object-contain" />
+                    : <a href={proofUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 break-all text-sm text-primary"><FileText className="h-4 w-4 shrink-0" />Open proof document</a>)}
+                  <textarea aria-label="Note about your proof" className={inputCls} rows={2} value={proofNote} onChange={(e) => setProofNote(e.target.value)}
+                    placeholder="Where did this come from? Paste your social media post link too." />
                 </div>
-              </div>
+              </section>
 
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Where does it belong?</label>
-                <div className="mt-1"><NewsLinkPicker teamId={links.team_id} competitionId={links.competition_id} playerId={links.player_id} onChange={setLinks} /></div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Note about your proof</label>
-                <textarea className={`${inputCls} mt-1`} rows={2} value={proofNote} onChange={(e) => setProofNote(e.target.value)}
-                  placeholder="Where did this come from? Add your social media post link too." />
-              </div>
+              <details className="group rounded-2xl border border-border bg-background">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
+                  <span>Tag a club, competition or player <span className="font-normal text-muted-foreground">· optional</span></span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition group-open:rotate-180" />
+                </summary>
+                <div className="border-t border-border p-4"><NewsLinkPicker teamId={links.team_id} competitionId={links.competition_id} playerId={links.player_id} onChange={setLinks} /></div>
+              </details>
 
-              {error && <p className="text-xs text-destructive">{error}</p>}
-              <Button disabled={busy || !!uploading || !title.trim() || !body.trim()} onClick={submit}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {editingId ? "Save for review" : "Send for review"}
-              </Button>
-              {editingId && <Button variant="ghost" onClick={() => { setEditingId(null); setTitle(""); setExcerpt(""); setBody(""); setCover(null); setProofUrl(null); setProofNote(""); setError(null); }}><X className="h-4 w-4" />Cancel editing</Button>}
-              <p className="text-xs text-muted-foreground">False information, impersonation or deliberate misuse of the news service will result in an account ban. Repeated violations lead to longer bans and ultimately a permanent ban.</p>
+              {error && <p className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive">{error}</p>}
+              <div className="space-y-2">
+                {!title.trim() || !body.trim() ? <p className="text-center text-xs text-muted-foreground">Add a headline and the story to send it.</p> : null}
+                <Button className="h-13 w-full rounded-2xl text-sm font-bold" disabled={busy || !!uploading || !title.trim() || !body.trim()} onClick={submit}>
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} {editingId ? "Save and send again" : "Send for review"}
+                </Button>
+                {editingId && <Button variant="ghost" className="w-full" onClick={() => { setEditingId(null); setTitle(""); setExcerpt(""); setBody(""); setCover(null); setProofUrl(null); setProofNote(""); setError(null); }}><X className="h-4 w-4" />Cancel editing</Button>}
+              </div>
+              <p className="text-[0.7rem] leading-relaxed text-muted-foreground">False information, impersonation or deliberate misuse of the news service will result in an account ban. Repeated violations lead to longer bans and ultimately a permanent ban.</p>
             </div>
           </div>
 

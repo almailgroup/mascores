@@ -38,14 +38,15 @@ import { AdminAbilityProvider } from "@/lib/admin-ability";
 import { SeasonMenu } from "@/components/season-menu";
 import { RecycleBinPanel } from "@/components/admin/recycle-bin-panel";
 import { MergePanel } from "@/components/admin/merge-panel";
-import { GitMerge, BellRing, BadgeCheck, Inbox, StickyNote, FlaskConical, type LucideIcon } from "lucide-react";
+import { GitMerge, BellRing, BadgeCheck, Inbox, StickyNote, FlaskConical, Activity, type LucideIcon } from "lucide-react";
+import { LastActivePanel } from "@/components/admin/last-active-panel";
 import { NotesPanel } from "@/components/admin/notes-panel";
 import { TestZonePanel } from "@/components/admin/test-zone-panel";
 import { Modal } from "@/components/admin/ui";
 import { NotificationsPanel } from "@/components/admin/notifications-panel";
 import { VerifyPanel } from "@/components/admin/verify-panel";
 
-const SECTION_KEYS = ["matches", "competitions", "teams", "players", "news", "venues", "channels", "transfers", "reports", "tickets", "users", "voice", "rabta", "approvals", "appeals", "feedback", "manage", "requests", "bin", "merge", "notifications", "verify", "notes", "test zone"] as const;
+const SECTION_KEYS = ["matches", "competitions", "teams", "players", "news", "venues", "channels", "transfers", "reports", "tickets", "users", "voice", "rabta", "approvals", "appeals", "feedback", "manage", "requests", "bin", "merge", "notifications", "verify", "notes", "test zone", "activity"] as const;
 type SectionKey = (typeof SECTION_KEYS)[number];
 const SECTIONS: Record<SectionKey, { label: string; hint: string; icon: LucideIcon }> = {
   matches: { label: "Matches", hint: "Every match, day by day — scores, lineups and events", icon: CalendarDays },
@@ -72,6 +73,7 @@ const SECTIONS: Record<SectionKey, { label: string; hint: string; icon: LucideIc
   verify: { label: "Verify", hint: "Requests and badges", icon: BadgeCheck },
   notes: { label: "Notes", hint: "Your private to-dos", icon: StickyNote },
   "test zone": { label: "Test zone", hint: "Try a match safely", icon: FlaskConical },
+  activity: { label: "Last active", hint: "Who was on, and when", icon: Activity },
 };
 
 export const Route = createFileRoute("/admin")({
@@ -90,7 +92,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<SectionKey | null>(null);
   const [teamsView, setTeamsView] = useState<"clubs" | "countries">("clubs");
-  const [verifyView, setVerifyView] = useState<"requests" | "give">("requests");
+  const [verifyView, setVerifyView] = useState<"requests" | "give">("give");
   useEffect(() => {
     const sync = () => {
       const requested = new URLSearchParams(window.location.search).get("tab");
@@ -157,7 +159,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
     // The owner keeps people, approvals, Manage and the reporter desk to himself,
     // even for someone given "everything".
     if (key === "requests") return !isOwner;
-    if (key === "bin" || key === "merge" || key === "notifications" || key === "verify" || key === "notes" || key === "test zone") return isOwner;
+    if (key === "bin" || key === "merge" || key === "notifications" || key === "verify" || key === "notes" || key === "test zone" || key === "activity") return isOwner;
     if (key === "users" || key === "approvals" || key === "appeals" || key === "feedback" || key === "manage" || key === "rabta") return isOwner || (key === "rabta" && scopes.has("rabta"));
     if (everything) return true;
     switch (key) {
@@ -235,7 +237,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
   const groups: { title: string; items: SectionKey[] }[] = [
     { title: "Football", items: ["matches", "competitions", "teams", "players", "venues", "channels", "transfers"] },
     { title: "Content", items: ["news", "rabta", "notifications", "tickets"] },
-    { title: "Community", items: ["users", "reports", "voice", "verify", "appeals", "feedback"] },
+    { title: "Community", items: ["activity", "users", "reports", "voice", "verify", "appeals", "feedback"] },
     { title: "Tools", items: ["approvals", "requests", "manage", "merge", "bin", "notes", "test zone"] },
   ];
   const canBroadcast = isOwner || everything || scopes.has("channels") || scopes.has("matches");
@@ -356,7 +358,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             {tab === "notifications" && isOwner && <NotificationsPanel />}
             {tab === "verify" && isOwner && (
               <div>
-                <Segmented value={verifyView} onChange={setVerifyView} options={[{ key: "requests", label: "Requests to approve", icon: BadgeCheck, count: pending["verify"] }, { key: "give", label: "Give a badge", icon: ShieldCheck }]} />
+                <Segmented value={verifyView} onChange={setVerifyView} options={[{ key: "give", label: "Edit badges", icon: ShieldCheck }, { key: "requests", label: "Requests", icon: BadgeCheck, count: pending["verify"] }]} />
                 {verifyView === "requests" ? <VerifyPanel /> : (
                   <div>
                     <p className="mb-3 text-xs text-muted-foreground">Search any account and choose its badge directly, without a request.</p>
@@ -367,6 +369,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             )}
             {isOwner && tab === "notes" && <NotesPanel />}
             {isOwner && tab === "test zone" && <TestZonePanel />}
+            {isOwner && tab === "activity" && <LastActivePanel />}
           </Modal>
         </div>
       {openComp && (
@@ -393,7 +396,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             ))}
           </div>
           <div className="mt-5">
-            {compTab === "overview" && <CompetitionOverview competition={openComp} />}
+            {compTab === "overview" && <CompetitionSetup competition={openComp} season={adminSeason ?? openComp.season ?? null} onGo={setCompTab} />}
             {compTab === "teams" && <TeamsPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} competition={openComp} />}
             {compTab === "matches" && <MatchesPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} friendly={openComp.format === "friendly"} />}
             {compTab === "standings" && openComp.format !== "friendly" && <StandingsPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} />}
@@ -409,9 +412,6 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
   );
 }
 
-function CompetitionOverview({ competition }: { competition: Competition }) {
-  return <CompetitionSetup competition={competition} />;
-}
 
 /** Season switcher with inline creation of a new or past season. */
 function SeasonPicker({ competition, onChange, season, onSeason }: { competition: Competition; onChange: (c: Competition) => void; season: string | null; onSeason: (s: string) => void }) {
@@ -479,10 +479,74 @@ function SeasonPicker({ competition, onChange, season, onSeason }: { competition
   );
 }
 
-function CompetitionSetup({ competition }: { competition: Competition }) {
-  const items = [
-    ["Sport", competition.sport], ["Format", competition.format], ["Current season", competition.season],
-    ["Starts", competition.starts_on || "—"], ["Ends", competition.ends_on || "—"],
+const FORMAT_NAMES: Record<string, string> = { league: "League", knockout: "Knockout", "group+knockout": "Groups, then knockout", cup: "Cup", friendly: "Friendly matches" };
+const prettyDate = (value: string | null | undefined) => value ? new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
+
+/** The competition at a glance: live numbers for the chosen season, shortcuts to each part, then its settings in plain words. */
+function CompetitionSetup({ competition, season, onGo }: { competition: Competition; season: string | null; onGo: (tab: "teams" | "matches" | "standings") => void }) {
+  const friendly = competition.format === "friendly";
+  const numbers = useQuery({
+    queryKey: ["admin", "competition-numbers", competition.id, season],
+    queryFn: async () => {
+      const head = { count: "exact" as const, head: true };
+      const matches = () => { const q = supabase.from("matches").select("id", head).eq("competition_id", competition.id); return season ? q.eq("season", season) : q; };
+      const teams = () => { const q = supabase.from("competition_teams").select("team_id", head).eq("competition_id", competition.id); return season ? q.eq("season", season) : q; };
+      const [clubs, all, played, live] = await Promise.all([teams(), matches(), matches().in("status", ["ft", "aet", "pen", "awarded"]), matches().in("status", ["live", "ht"])]);
+      return { clubs: clubs.count ?? 0, all: all.count ?? 0, played: played.count ?? 0, live: live.count ?? 0 };
+    },
+  });
+  const n = numbers.data;
+  const stats: { label: string; value: number | undefined; tab: "teams" | "matches" }[] = [
+    { label: "Teams", value: n?.clubs, tab: "teams" },
+    { label: "Matches", value: n?.all, tab: "matches" },
+    { label: "Played", value: n?.played, tab: "matches" },
+    { label: "To play", value: n ? Math.max(0, n.all - n.played) : undefined, tab: "matches" },
   ];
-  return <div><div className="mb-4 flex items-center gap-2"><CalendarDays className="h-4 w-4 text-primary" /><h2 className="font-bold">Competition setup</h2></div><div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">{items.map(([label, value]) => <div key={label} className="bg-card p-4"><div className="text-[0.65rem] font-semibold uppercase text-muted-foreground">{label}</div><div className="mt-1 text-sm font-semibold">{value || "—"}</div></div>)}</div><p className="mt-4 text-sm text-muted-foreground">Use Teams for the saved club library, Matches for schedules and match centres, and Standings for groups and qualification labels.</p></div>;
+  const shortcuts: { tab: "teams" | "matches" | "standings"; title: string; hint: string; icon: LucideIcon }[] = [
+    { tab: "teams", title: "Teams", hint: "Add or remove clubs", icon: Shield },
+    { tab: "matches", title: "Matches", hint: "Fixtures, scores, lineups", icon: CalendarDays },
+    ...(friendly ? [] : [{ tab: "standings" as const, title: "Standings", hint: "Table, groups, labels", icon: Trophy }]),
+  ];
+  const details: [string, string][] = [
+    ["Type", FORMAT_NAMES[competition.format ?? ""] ?? "Not set"],
+    ["Season", season ?? competition.season ?? "Not set"],
+    ["Starts", prettyDate(competition.starts_on)],
+    ["Ends", prettyDate(competition.ends_on)],
+    ["Half length", `${competition.half_minutes ?? 45} minutes`],
+    ["Knockout rounds", competition.has_knockout ? "Yes" : "No"],
+  ];
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <div className="grid grid-cols-4 gap-2">
+        {stats.map((stat) => (
+          <button key={stat.label} type="button" onClick={() => onGo(stat.tab)} className="rounded-2xl border border-border bg-card p-3 text-center shadow-xs transition active:scale-[0.97]">
+            <div className="text-2xl font-black tabular-nums leading-none">{stat.value ?? "–"}</div>
+            <div className="mt-1.5 text-[0.68rem] font-semibold text-muted-foreground">{stat.label}</div>
+          </button>
+        ))}
+      </div>
+      {!!n?.live && <div className="flex items-center gap-2 rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-bold text-destructive"><span className="h-2 w-2 animate-pulse rounded-full bg-destructive" /> {n.live} match{n.live === 1 ? "" : "es"} live now</div>}
+      <div className="grid gap-2 sm:grid-cols-3">
+        {shortcuts.map(({ tab, title, hint, icon: Icon }) => (
+          <button key={tab} type="button" onClick={() => onGo(tab)} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-start shadow-xs transition hover:border-primary/40 active:scale-[0.98]">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></span>
+            <span className="min-w-0"><span className="block text-sm font-bold">{title}</span><span className="block truncate text-xs text-muted-foreground">{hint}</span></span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+          </button>
+        ))}
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+        <div className="border-b border-border px-4 py-3 text-sm font-bold">Details</div>
+        <dl className="divide-y divide-border">
+          {details.map(([label, value]) => (
+            <div key={label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="text-sm font-bold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">To change these, go back and tap the pencil next to the competition.</p>
+      </div>
+    </div>
+  );
 }

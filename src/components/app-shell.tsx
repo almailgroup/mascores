@@ -10,6 +10,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { LiveVoiceAlert } from "@/components/live-voice-alert";
 import { PrivateCallAlerts } from "@/components/private-calls";
 import { FeedbackReplyNotice } from "@/components/feedback-reply-notice";
+import { useLastActiveHeartbeat } from "@/lib/last-active";
 import { useReminderAlerts } from "@/components/match-reminders";
 import { useAskForAlerts, useLiveEventAlerts } from "@/lib/live-alerts";
 import { Button } from "@/components/ui/button";
@@ -139,6 +140,7 @@ let shellEnv: { native: boolean; ios: boolean } | null = null;
 
 export function AppShell({ children, bare = false, fullScreen = false, suppressNativeTabBar = false }: { children: ReactNode; bare?: boolean; fullScreen?: boolean; suppressNativeTabBar?: boolean }) {
   const { user, loading } = useAuth();
+  useLastActiveHeartbeat(user?.id);
   const { t, lang } = useI18n();
   const location = useLocation();
   const router = useRouter();
@@ -227,9 +229,9 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
       <div data-browse-page className="relative z-10">
       {!bare && <header data-shell-header className={`${hideHeader ? "relative hidden md:block" : "sticky top-0"} z-40 border-b border-border/60 bg-background/90 pt-[var(--sa-top)] backdrop-blur-md`}>
         <div dir="ltr" className="mx-auto grid min-h-16 max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:px-6">
-          <div className="col-start-3 row-start-1 flex items-center gap-1"><Link to="/settings" aria-label={t("nav.settings")} className={`col-start-3 row-start-1 grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-bold transition active:scale-95 ${user ? "bg-primary/12 text-primary ring-2 ring-primary/25" : "bg-muted text-foreground ring-1 ring-border"}`}>
+          <div className="col-start-3 row-start-1 flex items-center gap-1">{user && <SocialActivityButton />}<Link to="/voice" aria-label={t("nav.voice")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-primary to-primary/75 text-primary-foreground shadow-sm ring-1 ring-primary/30 transition active:scale-95"><Mic className="h-[1.15rem] w-[1.15rem]" strokeWidth={2.4} /></Link><Link to="/settings" aria-label={t("nav.settings")} className={`col-start-3 row-start-1 grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-bold transition active:scale-95 ${user ? "bg-primary/12 text-primary ring-2 ring-primary/25" : "bg-muted text-foreground ring-1 ring-border"}`}>
             {user && profile.data?.avatar_url ? <img src={profile.data.avatar_url} alt="" className="h-full w-full object-cover" /> : user ? <span>{initials}</span> : <UserRound className="h-[1.2rem] w-[1.2rem]" strokeWidth={2.2} />}
-          </Link><Link to="/voice" aria-label={t("nav.voice")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-primary to-primary/75 text-primary-foreground shadow-sm ring-1 ring-primary/30 transition active:scale-95"><Mic className="h-[1.15rem] w-[1.15rem]" strokeWidth={2.4} /></Link>{user && <SocialActivityButton />}</div>
+          </Link></div>
           <Link to="/" aria-label="MaScores" className="col-start-1 row-start-1 shrink-0"><BrandLogo showWordmark={false} className="h-10 w-10 object-contain" /></Link>
           <Link to="/search" onClick={(event) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) { event.preventDefault(); document.startViewTransition(() => router.navigate({ to: "/search" })); } }} className="mas-search-field flex h-11 min-w-0 items-center gap-2 rounded-full border border-border bg-card px-4 text-muted-foreground" aria-label="Search MaScores"><Search className="h-5 w-5 shrink-0" /><span className="truncate text-sm">Search MaScores</span></Link>
         </div>

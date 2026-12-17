@@ -3252,6 +3252,22 @@ export type Database = {
           },
         ]
       }
+      user_activity: {
+        Row: {
+          last_active_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_active_at?: string
+          user_id: string
+        }
+        Update: {
+          last_active_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_ban_history: {
         Row: {
           action: string
@@ -3802,6 +3818,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_last_active: {
+        Args: { _limit?: number; _search?: string }
+        Returns: {
+          active_now: number
+          active_today: number
+          avatar_url: string
+          display_name: string
+          email: string
+          last_active_at: string
+          total: number
+          user_id: string
+          username: string
+        }[]
+      }
       admin_recent_pushes: {
         Args: { _limit?: number }
         Returns: {
@@ -4042,6 +4072,10 @@ export type Database = {
         }[]
       }
       social_profile: { Args: { _username: string }; Returns: Json }
+      touch_last_active: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       unblock_user: { Args: { _target: string }; Returns: undefined }
       user_voice_room_ids: {
         Args: Record<PropertyKey, never>

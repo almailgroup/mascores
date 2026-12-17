@@ -97,17 +97,17 @@ export function PlayerEditor({ player, teamId, teamName, onClose }: { player: Pa
   if (typeof document === "undefined") return null;
   // Portalled so page transforms can never push the editor off-screen; opens at the top instantly.
   return createPortal(
-    <div data-no-gesture className="fixed inset-0 z-[120] overflow-y-auto overscroll-contain bg-background">
+    <div data-no-gesture className="fixed inset-0 z-[120] overflow-x-hidden overflow-y-auto overscroll-contain bg-background">
       <div className="sticky top-0 z-10 border-b border-border bg-background/95 px-4 pb-3 pt-[calc(0.75rem+var(--sa-top))] backdrop-blur lg:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
           <button className={btnGhost} onClick={onClose}><ArrowLeft className="h-3.5 w-3.5" /> Back</button>
           <button className={btnPrimary} disabled={busy || photoUploading || !form.name?.trim()} onClick={save}>
             {busy || photoUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} {photoUploading ? "Uploading photo…" : form.id ? "Save" : needsApproval ? "Send for review" : "Create"}
           </button>
-          <div className="min-w-0 flex-1 truncate text-sm font-bold">{form.name || "New player"}{clubName ? ` · ${clubName}` : " · Free agent"}</div>
+          <div className="order-first w-full min-w-0 truncate text-sm font-bold sm:order-none sm:w-auto sm:flex-1">{form.name || "New player"}{clubName ? ` · ${clubName}` : " · Free agent"}</div>
         </div>
       </div>
-      <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 lg:px-8">
+      <div className="mx-auto min-w-0 max-w-6xl space-y-5 px-4 py-5 lg:px-8 [&_*]:max-w-full">
         {isOwner && <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-primary" /> Almail AI player assistant</div>
@@ -132,7 +132,7 @@ export function PlayerEditor({ player, teamId, teamName, onClose }: { player: Pa
         </div>
 }
 
-        <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           <Field label="Name *"><input className={inputCls} value={form.name ?? ""} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
           <Field label="Short name (used in lineups)"><input className={inputCls} placeholder={autoShortName(form.name) || "e.g. A. Aziz"} value={form.short_name ?? ""} onChange={(e) => setForm({ ...form, short_name: e.target.value || null })} /></Field>
           <Field label="Arabic name"><input dir="rtl" className={inputCls} placeholder="الاسم بالعربية" value={form.name_ar ?? ""} onChange={(e) => setForm({ ...form, name_ar: e.target.value || null })} /></Field>
@@ -165,13 +165,13 @@ export function PlayerEditor({ player, teamId, teamName, onClose }: { player: Pa
         </div>
 
         {form.id ? (
-          <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+          <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
             <div className="rounded-2xl border border-border bg-card p-4">
               <TransfersEditor personType="player" personId={form.id} personName={form.name ?? ""} />
             </div>
             <div className="rounded-2xl border border-border bg-card p-4">
               <div className="mb-2 text-sm font-bold">Squad moves</div>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0 [&>button]:justify-center">
                 <TeamSelect teams={(teams.data ?? []).filter((t) => t.id !== form.team_id)} value={moveTo} onChange={(id) => setMoveTo(id ?? "")} placeholder="Transfer to another club…" allowFreeAgent={false} />
                 <button className={btnPrimary} disabled={!moveTo} onClick={async () => {
                   const target = (teams.data ?? []).find((t) => t.id === moveTo);

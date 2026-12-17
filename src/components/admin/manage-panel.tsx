@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Copy, KeyRound, Loader2, Mail, Pencil, Trash2, UserPlus } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, Mail, Pencil, Trash2, Trophy, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -176,7 +176,7 @@ function AccessEditor({ user, onClose, onSaved }: { user: ManagedUser | null; on
   const save = useServerFn(setManagedScopes);
 
   const teams = useQuery({ queryKey: ["owner-teams"], queryFn: async () => (await supabase.from("teams").select("id,name").order("name")).data ?? [] });
-  const comps = useQuery({ queryKey: ["owner-competitions"], queryFn: async () => (await supabase.from("competitions").select("id,name,country").order("name")).data ?? [] });
+  const comps = useQuery({ queryKey: ["owner-competitions"], queryFn: async () => (await supabase.from("competitions").select("id,name,country,logo_url").order("name")).data ?? [] });
 
   const chosen: GrantScope[] = level === "all" ? ["all"] : scopes;
   const needsTeam = chosen.includes("club_news");
@@ -248,21 +248,31 @@ function AccessEditor({ user, onClose, onSaved }: { user: ManagedUser | null; on
             <Switch on={limitCompetitions} onChange={setLimitCompetitions} label="Only certain competitions" hint={limitCompetitions ? `${competitionIds.length} chosen` : "Off — they can work on every competition"} />
           </div>
           {limitCompetitions && (
-            <div className="mt-3">
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                <span className="text-sm font-bold">Tap the competitions they may work on</span>
+                {competitionIds.length > 0 && <button type="button" onClick={() => setCompetitionIds([])} className="shrink-0 text-xs font-bold text-primary">Clear</button>}
+              </div>
               <SearchField value={compSearch} onChange={setCompSearch} placeholder="Search competitions" />
-              <div className="max-h-64 space-y-1 overflow-y-auto rounded-2xl border border-border p-1.5">
+              <div className="grid gap-2 sm:grid-cols-2">
                 {compList.map((c) => {
                   const on = competitionIds.includes(c.id);
                   return (
                     <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => setCompetitionIds((ids) => (on ? ids.filter((id) => id !== c.id) : [...ids, c.id]))}
-                      className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-start text-sm ${on ? "bg-primary/10 font-semibold text-primary" : "hover:bg-accent"}`}>
-                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md ${on ? "bg-primary text-primary-foreground" : "border border-border"}`}>{on && <Check className="h-3.5 w-3.5" />}</span>
-                      <span className="min-w-0 flex-1 truncate">{c.name}{c.country ? ` · ${c.country}` : ""}</span>
+                      className={`grid min-h-16 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 p-3 text-start transition active:scale-[0.98] ${on ? "border-primary bg-primary/10" : "border-border bg-card"}`}>
+                      <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-xl bg-muted p-1">
+                        {c.logo_url ? <img src={c.logo_url} alt="" loading="lazy" className="h-full w-full object-contain" /> : <Trophy className="h-5 w-5 text-muted-foreground" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-bold">{c.name}</span>
+                        {c.country && <span className="block truncate text-xs text-muted-foreground">{c.country}</span>}
+                      </span>
+                      <span className={`grid h-7 w-7 place-items-center rounded-full transition ${on ? "bg-primary text-primary-foreground" : "border-2 border-border"}`}>{on && <Check className="h-4 w-4" />}</span>
                     </button>
                   );
                 })}
-                {compList.length === 0 && <p className="p-3 text-xs text-muted-foreground">No matching competition.</p>}
               </div>
+              {compList.length === 0 && <p className="p-3 text-center text-xs text-muted-foreground">No matching competition.</p>}
             </div>
           )}
         </section>

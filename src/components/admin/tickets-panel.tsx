@@ -298,21 +298,7 @@ function OffersView({ needsApproval }: { needsApproval: boolean }) {
         <Modal open fullPage title={editing ? "Edit ticket" : "New ticket"} onClose={closeForm}>
           <div className="mx-auto max-w-xl space-y-7 pb-6">
             <section>
-              {stepTitle(1, "Which match is it for?", editing ? "These details are printed on the ticket." : "Pick a match to fill the details in, or type them yourself.")}
-              {!editing && (
-                <div className="mb-3">
-                  <SearchField value={search} onChange={setSearch} placeholder="Search a match by club" />
-                  <div className="max-h-56 space-y-1 overflow-y-auto rounded-2xl border border-border p-1.5">
-                    {filtered.slice(0, 40).map((m) => (
-                      <button key={m.id} type="button" onClick={() => pickMatch(m.id)} className={`flex w-full flex-col rounded-xl px-3 py-2 text-start ${matchId === m.id ? "bg-primary/10 text-primary" : "hover:bg-accent"}`}>
-                        <span className="truncate text-sm font-semibold">{m.home?.name ?? "TBD"} vs {m.away?.name ?? "TBD"}</span>
-                        <span className="truncate text-[0.68rem] text-muted-foreground">{[m.competition?.name, formatKickoff(m.kickoff_at)].filter(Boolean).join(" · ")}</span>
-                      </button>
-                    ))}
-                    {filtered.length === 0 && <p className="p-3 text-xs text-muted-foreground">No match found — type the details below.</p>}
-                  </div>
-                </div>
-              )}
+              {stepTitle(1, "Which match is it for?", "Type the match details. They are printed on the ticket.")}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Home team"><input className={inputCls} value={form.event_home} onChange={(e) => setForm({ ...form, event_home: e.target.value })} placeholder="Al Arabi" /></Field>
                 <Field label="Away team"><input className={inputCls} value={form.event_away} onChange={(e) => setForm({ ...form, event_away: e.target.value })} placeholder="Kuwait SC" /></Field>
