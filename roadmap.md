@@ -142,3 +142,10 @@
 - [x] C10 Zain Premier League postponed/rescheduled check (3 pairs, no extra duplicates)
 - [x] C11 Notes: show the whole note without scrolling inside it
 - [ ] Owner to confirm while signed in: Gate scanners, awards picker, notes, Last active, match Save bar and date box on iPhone, scanning a real ticket
+
+## Dec 18 fourth list
+- [x] D1 One-tap language button on /scanner, /adminrabta and /admin
+- [x] D2 Back button on /scanner and /adminrabta (admin keeps "Back to the app")
+- [x] D3 Shortcuts where "Admin section" shows: owner gets Admin, Rabta, Scanner small in one line; others get a full line per access they have
+- [x] D4 Arabic actually shows on /scanner, /adminrabta and the admin home after switching
+- [x] D5 Last active counts simply opening the app, even with no action

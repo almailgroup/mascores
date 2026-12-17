@@ -10,7 +10,6 @@ import { BrandLogo } from "@/components/brand-logo";
 import { LiveVoiceAlert } from "@/components/live-voice-alert";
 import { PrivateCallAlerts } from "@/components/private-calls";
 import { FeedbackReplyNotice } from "@/components/feedback-reply-notice";
-import { useLastActiveHeartbeat } from "@/lib/last-active";
 import { useReminderAlerts } from "@/components/match-reminders";
 import { useAskForAlerts, useLiveEventAlerts } from "@/lib/live-alerts";
 import { Button } from "@/components/ui/button";
@@ -140,7 +139,6 @@ let shellEnv: { native: boolean; ios: boolean } | null = null;
 
 export function AppShell({ children, bare = false, fullScreen = false, suppressNativeTabBar = false }: { children: ReactNode; bare?: boolean; fullScreen?: boolean; suppressNativeTabBar?: boolean }) {
   const { user, loading } = useAuth();
-  useLastActiveHeartbeat(user?.id);
   const { t, lang } = useI18n();
   const location = useLocation();
   const router = useRouter();

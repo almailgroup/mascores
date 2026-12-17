@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { LanguageToggle } from "@/components/language-toggle";
 import { ScannersPanel } from "@/components/admin/scanners-panel";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -7,6 +8,7 @@ import { AppShell } from "@/components/app-shell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
+import { useTx } from "@/lib/auto-translate";
 import { unlockAdmin } from "@/lib/admin.functions";
 import { Loader2, ShieldCheck, ArrowLeft, ChevronRight, CalendarDays, Newspaper, Radio, Repeat2, Trophy, Landmark, Shield, Users, LogOut, Flag, ScanLine, Globe, Ticket, UserCog, Mic, Megaphone, KeyRound, CheckCheck, LifeBuoy, ClipboardList, Trash2, Tv } from "lucide-react";
 import type { Competition } from "@/lib/db";
@@ -87,7 +89,8 @@ export const Route = createFileRoute("/admin")({
 export function AdminConsole({ owner = false }: { owner?: boolean }) {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const tx = useTx();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -251,18 +254,21 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
           <div className="admin-hero relative overflow-hidden rounded-3xl border border-primary/20 p-4 sm:p-6">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
               <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[0.65rem] font-black uppercase tracking-widest text-primary"><ShieldCheck className="h-3.5 w-3.5" /> {owner || isOwner ? "Owner" : "Admin"}</div>
-                <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{owner ? "Owner control centre" : "Admin control centre"}</h1>
-                <p className="mt-1 truncate text-xs text-muted-foreground sm:text-sm">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · {user?.email}</p>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[0.65rem] font-black uppercase tracking-widest text-primary"><ShieldCheck className="h-3.5 w-3.5" /> {tx(owner || isOwner ? "Owner" : "Admin")}</div>
+                <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{tx(owner ? "Owner control centre" : "Admin control centre")}</h1>
+                <p className="mt-1 truncate text-xs text-muted-foreground sm:text-sm">{new Date().toLocaleDateString(lang === "ar" ? "ar" : "en-GB", { weekday: "long", day: "numeric", month: "long" })} · {user?.email}</p>
               </div>
-              <button aria-label="Sign out" title="Sign out"
-                onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-card/80 text-muted-foreground hover:bg-accent">
-                <LogOut className="h-4 w-4" />
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <LanguageToggle />
+                <button aria-label="Sign out" title="Sign out"
+                  onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-card/80 text-muted-foreground hover:bg-accent">
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <Link to="/" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-bold text-background transition active:scale-[0.97]">
-              <ArrowLeft className="h-4 w-4 rtl:rotate-180" /> Back to the app
+              <ArrowLeft className="h-4 w-4 rtl:rotate-180" /> {tx("Back to the app")}
             </Link>
           </div>
 
@@ -272,7 +278,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             if (items.length === 0 && !showBroadcast) return null;
             return (
               <section key={group.title} className="mt-6">
-                <h2 className="mb-2 px-1 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground">{group.title}</h2>
+                <h2 className="mb-2 px-1 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground">{tx(group.title)}</h2>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
                   {items.map((key) => {
                     const meta = SECTIONS[key];
@@ -283,8 +289,8 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
                         <button key={key} onClick={() => setTab(key)} className="admin-tile-main col-span-full flex items-center gap-4 rounded-3xl p-4 text-start text-primary-foreground shadow-lg transition active:scale-[0.985]">
                           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary-foreground/15"><Icon className="h-7 w-7" /></span>
                           <span className="min-w-0 flex-1">
-                            <span className="block text-lg font-black leading-tight">{meta.label}</span>
-                            <span className="block text-xs opacity-85">{meta.hint}</span>
+                            <span className="block text-lg font-black leading-tight">{tx(meta.label)}</span>
+                            <span className="block text-xs opacity-85">{tx(meta.hint)}</span>
                           </span>
                           <ChevronRight className="h-5 w-5 shrink-0 opacity-80 rtl:rotate-180" />
                         </button>
@@ -295,8 +301,8 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
                         <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground"><Icon className="h-5 w-5" /></span>
                         {count > 0 && <span className="absolute end-3 top-3 grid h-6 min-w-6 place-items-center rounded-full bg-destructive px-1.5 text-[0.7rem] font-black text-destructive-foreground">{count}</span>}
                         <span className="mt-3 min-w-0">
-                          <span className="block truncate text-sm font-bold">{meta.label}</span>
-                          <span className="block truncate text-[0.68rem] text-muted-foreground">{meta.hint}</span>
+                          <span className="block truncate text-sm font-bold">{tx(meta.label)}</span>
+                          <span className="block truncate text-[0.68rem] text-muted-foreground">{tx(meta.hint)}</span>
                         </span>
                       </button>
                     );
@@ -305,8 +311,8 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
                     <Link to="/admin/broadcast" className="group relative flex min-h-[6.25rem] flex-col justify-between rounded-2xl border border-border bg-card p-3.5 text-start shadow-xs transition hover:border-primary/40 hover:shadow-md active:scale-[0.97]">
                       <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground"><Tv className="h-5 w-5" /></span>
                       <span className="mt-3 min-w-0">
-                        <span className="block truncate text-sm font-bold">Broadcast Studio</span>
-                        <span className="block truncate text-[0.68rem] text-muted-foreground">Live streams for matches</span>
+                        <span className="block truncate text-sm font-bold">{tx("Broadcast Studio")}</span>
+                        <span className="block truncate text-[0.68rem] text-muted-foreground">{tx("Live streams for matches")}</span>
                       </span>
                     </Link>
                   )}
@@ -315,9 +321,9 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             );
           })}
           {!everything && !canRabta && !access.isLoading && (access.data?.grants ?? []).length === 0 && (
-            <p className="mt-6 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">You do not have access to any sections yet. The site owner decides what you can manage.</p>
+            <p className="mt-6 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">{tx("You do not have access to any sections yet. The site owner decides what you can manage.")}</p>
           )}
-          <Modal open={!!tab && allowed(tab)} fullPage title={tab ? SECTIONS[tab].label : ""} onClose={closeSection}>
+          <Modal open={!!tab && allowed(tab)} fullPage title={tab ? tx(SECTIONS[tab].label) : ""} onClose={closeSection}>
             {tab === "matches" && allowed("matches") && <AllMatchesPanel />}
             {tab === "competitions" && allowed("competitions") && <CompetitionsPanel onOpen={setOpenComp} />}
 

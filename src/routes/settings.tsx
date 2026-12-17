@@ -10,10 +10,11 @@ import { CURRENCIES, useCurrency } from "@/lib/currency";
 import { useHeightUnit } from "@/lib/units";
 import { getTimeFormat, setTimeFormat, adoptProfileTimeFormat, subscribeTimeFormat, type TimeFormat } from "@/lib/time-format";
 import { isOwnerEmail } from "@/lib/owner.functions";
+import { staffShortcuts } from "@/lib/staff-shortcuts";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { clearPushToken } from "@/lib/native-push";
 import { useServerFn } from "@tanstack/react-start";
-import { MessageSquareText, Save, LogOut, Loader2, LogIn, Camera, Trash2, BellRing, ChevronDown, ChevronRight, User, ShieldCheck, LifeBuoy, Info, Ticket as TicketIcon, Settings as SettingsIcon } from "lucide-react";
+import { MessageSquareText, Megaphone, ScanLine, Save, LogOut, Loader2, LogIn, Camera, Trash2, BellRing, ChevronDown, ChevronRight, User, ShieldCheck, LifeBuoy, Info, Ticket as TicketIcon, Settings as SettingsIcon } from "lucide-react";
 import { ImageCropper } from "@/components/image-cropper";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import type { AlertSoundMap } from "@/lib/alert-sounds";
@@ -41,11 +42,13 @@ function SettingsPage() {
     const { data, error } = await supabase.rpc("is_main_admin", { _uid: user.id });
     return !error && data === true;
   }});
-  const hasGrants = useQuery({ queryKey: ["settings-admin-grants", user?.id], enabled: !!user && !isOwnerEmail(user?.email), queryFn: async () => {
-    if (!user) return false;
-    const { count } = await supabase.from("admin_grants").select("id", { count: "exact", head: true }).eq("user_id", user.id);
-    return (count ?? 0) > 0;
+  const myScopes = useQuery({ queryKey: ["settings-admin-grants", user?.id], enabled: !!user && !isOwnerEmail(user?.email), queryFn: async () => {
+    if (!user) return [] as string[];
+    const { data } = await supabase.from("admin_grants").select("scope").eq("user_id", user.id);
+    return [...new Set((data ?? []).map((row) => row.scope as string))];
   }});
+  const staffLinks = staffShortcuts(owner.data === true || isOwnerEmail(user?.email), myScopes.data ?? []);
+
   const navigate = useNavigate();
   const { t, lang, setLang } = useI18n();
   const { theme, setTheme } = useTheme();
@@ -150,11 +153,24 @@ function SettingsPage() {
     <AppShell>
       <BackButton iconOnly className="mb-3" />
       <div className="flex items-center justify-between"><h1 className="text-3xl font-bold">{t("settings.title")}</h1>{user && <SocialActivityButton />}</div>
-      {user && (owner.data || hasGrants.data) && (
-        <Link to={isOwnerEmail(user.email) ? "/secretadminsafha" : "/admin"} className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">
-          <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> {lang === "ar" ? "قسم الإدارة" : "Admin section"}</span>
-          <ChevronRight className="h-4 w-4" />
-        </Link>
+      {user && staffLinks.length > 0 && (
+        <div className={`mt-3 grid gap-2 ${staffLinks.length > 1 && (owner.data || isOwnerEmail(user.email)) ? "grid-cols-3" : "grid-cols-1"}`}>
+          {staffLinks.map((link) => {
+            const Icon = link.key === "admin" ? ShieldCheck : link.key === "rabta" ? Megaphone : ScanLine;
+            const compact = staffLinks.length > 1 && (owner.data || isOwnerEmail(user.email));
+            const to = link.key === "admin" ? (isOwnerEmail(user.email) ? "/secretadminsafha" : "/admin") : link.key === "rabta" ? "/adminrabta" : "/scanner";
+            return compact ? (
+              <Link key={link.key} to={to} className="flex min-w-0 flex-col items-center gap-1 rounded-2xl border border-primary/40 bg-primary/10 px-2 py-2.5 text-xs font-bold text-primary transition active:scale-[0.97]">
+                <Icon className="h-4 w-4 shrink-0" /><span className="max-w-full truncate">{lang === "ar" ? link.ar : link.short}</span>
+              </Link>
+            ) : (
+              <Link key={link.key} to={to} className="flex items-center justify-between gap-2 rounded-2xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">
+                <span className="flex min-w-0 items-center gap-2"><Icon className="h-4 w-4 shrink-0" /> <span className="truncate">{lang === "ar" ? link.arLong : link.long}</span></span>
+                <ChevronRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
+              </Link>
+            );
+          })}
+        </div>
       )}
       {user && <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>}
 

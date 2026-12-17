@@ -7,4 +7,4 @@
 - Rabta posting access is `rabta` grants, one row per club (no club = every club); the Manage panel's single-club save would collapse them, so edit them from the Rabta Access tab.
 - Granting or removing Manage access calls `syncAdminEntry`, so helpers enter /admin with their own account password; Manage never edits `rabta` grants.
 - `chronologicalCompetitionBlocks` orders dated fixtures by time and files undated (postponed) ones into their round's first block, so a postponed entry and its rescheduled match can both show.
-- Last-active times live in `user_activity`, written only by `touch_last_active` (throttled heartbeat in AppShell) and read only through the main-admin `admin_last_active` function; never expose them on profiles.
+- Last-active times live in `user_activity`, written only by `touch_last_active` (throttled heartbeat in the root route, so every page counts) and read only through the main-admin `admin_last_active` function; never expose them on profiles.

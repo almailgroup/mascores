@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Ban, Camera, CheckCircle2, CircleHelp, Keyboard, Loader2, QrCode, ScanLine, XCircle } from "lucide-react";
+import { useTx } from "@/lib/auto-translate";
 import { scanTicket } from "@/lib/tickets.functions";
 
 type ScanResult = {
@@ -38,6 +39,7 @@ function Corners() {
 
 /** Gate scanning: reads a QR code with the camera, or checks a typed code. */
 export function TicketScanner() {
+  const tx = useTx();
   const scan = useServerFn(scanTicket);
   const [code, setCode] = useState("");
   const [typing, setTyping] = useState(false);
@@ -114,8 +116,8 @@ export function TicketScanner() {
   return (
     <div className="mx-auto max-w-xl space-y-3">
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-2xl border border-border bg-card p-3 text-center"><div className="text-2xl font-black tabular-nums text-success">{tally.allowed}</div><div className="text-[0.68rem] font-semibold text-muted-foreground">Let in</div></div>
-        <div className="rounded-2xl border border-border bg-card p-3 text-center"><div className="text-2xl font-black tabular-nums text-destructive">{tally.refused}</div><div className="text-[0.68rem] font-semibold text-muted-foreground">Refused</div></div>
+        <div className="rounded-2xl border border-border bg-card p-3 text-center"><div className="text-2xl font-black tabular-nums text-success">{tally.allowed}</div><div className="text-[0.68rem] font-semibold text-muted-foreground">{tx("Let in")}</div></div>
+        <div className="rounded-2xl border border-border bg-card p-3 text-center"><div className="text-2xl font-black tabular-nums text-destructive">{tally.refused}</div><div className="text-[0.68rem] font-semibold text-muted-foreground">{tx("Refused")}</div></div>
       </div>
 
       <div className="overflow-hidden rounded-3xl border border-border bg-card">
@@ -140,8 +142,8 @@ export function TicketScanner() {
                   <span className="scan-ring absolute inset-0 rounded-full border-2 border-primary" />
                   <span className="grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground"><Loader2 className="h-7 w-7 animate-spin" /></span>
                 </span>
-                <div className="mt-3 text-base font-black">Checking the ticket…</div>
-                <div className="text-xs text-muted-foreground">Code read. Looking it up.</div>
+                <div className="mt-3 text-base font-black">{tx("Checking the ticket…")}</div>
+                <div className="text-xs text-muted-foreground">{tx("Code read. Looking it up.")}</div>
               </div>
             </div>
           )}
@@ -149,42 +151,42 @@ export function TicketScanner() {
             <div role="status" aria-live="assertive" className={`scan-result absolute inset-0 grid place-items-center border-b ${tone.box} p-5 text-center`}>
               <div className="min-w-0 max-w-full">
                 <span className={`mx-auto grid h-20 w-20 place-items-center rounded-full ${tone.icon}`}><tone.Icon className="h-11 w-11" /></span>
-                <div className="mt-3 text-2xl font-black tracking-tight">{verdict.title}</div>
-                <div className="mt-1 text-sm text-muted-foreground">{verdict.text}</div>
+                <div className="mt-3 text-2xl font-black tracking-tight">{tx(verdict.title)}</div>
+                <div className="mt-1 text-sm text-muted-foreground">{tx(verdict.text)}</div>
                 {result?.ticket && (
                   <div className="mx-auto mt-4 max-w-xs rounded-2xl bg-card p-3 text-start text-sm shadow-xs">
                     <div className="font-mono text-base font-black tracking-wide">{result.ticket.code}</div>
                     {result.ticket.holder_name && <div className="mt-0.5 truncate font-semibold">{result.ticket.holder_name}</div>}
                     {(result.ticket.row_label || result.ticket.seat_label) && (
-                      <div className="mt-0.5 text-xs text-muted-foreground">{[result.ticket.row_label ? `Row ${result.ticket.row_label}` : null, result.ticket.seat_label ? `Seat ${result.ticket.seat_label}` : null].filter(Boolean).join(" · ")}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">{[result.ticket.row_label ? `${tx("Row")} ${result.ticket.row_label}` : null, result.ticket.seat_label ? `${tx("Seat")} ${result.ticket.seat_label}` : null].filter(Boolean).join(" · ")}</div>
                     )}
                   </div>
                 )}
               </div>
             </div>
           )}
-          {camera && <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center"><span className="inline-flex items-center gap-1.5 rounded-full bg-background/85 px-3 py-1.5 text-xs font-bold shadow"><ScanLine className="h-3.5 w-3.5 text-primary" /> Hold the QR code inside the frame</span></div>}
+          {camera && <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center"><span className="inline-flex items-center gap-1.5 rounded-full bg-background/85 px-3 py-1.5 text-xs font-bold shadow"><ScanLine className="h-3.5 w-3.5 text-primary" /> {tx("Hold the QR code inside the frame")}</span></div>}
         </div>
 
         <div className="space-y-2 p-4">
           {camera ? (
-            <button type="button" onClick={() => setCamera(false)} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-background text-base font-bold transition active:scale-[0.98]"><Ban className="h-5 w-5" /> Stop camera</button>
+            <button type="button" onClick={() => setCamera(false)} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-background text-base font-bold transition active:scale-[0.98]"><Ban className="h-5 w-5" /> {tx("Stop camera")}</button>
           ) : (
             <button type="button" disabled={busy} onClick={start} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-sm transition active:scale-[0.98] disabled:opacity-60">
-              <Camera className="h-5 w-5" /> {verdict ? "Scan next ticket" : "Scan a ticket"}
+              <Camera className="h-5 w-5" /> {tx(verdict ? "Scan next ticket" : "Scan a ticket")}
             </button>
           )}
           {!typing ? (
-            <button type="button" onClick={() => { setTyping(true); setCamera(false); }} className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-muted-foreground"><Keyboard className="h-4 w-4" /> Type the code instead</button>
+            <button type="button" onClick={() => { setTyping(true); setCamera(false); }} className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-muted-foreground"><Keyboard className="h-4 w-4" /> {tx("Type the code instead")}</button>
           ) : (
             <form onSubmit={(e) => { e.preventDefault(); void check(code); }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <input autoFocus aria-label="Ticket code" autoCapitalize="characters" autoComplete="off" className="h-12 min-w-0 rounded-xl border border-border bg-background px-3.5 font-mono text-base uppercase outline-hidden focus:border-primary" placeholder="MAS-XXXXXXXX" value={code} onChange={(e) => setCode(e.target.value)} />
-              <button type="submit" disabled={busy || !code.trim()} className="h-12 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-50">Check</button>
+              <input autoFocus aria-label={tx("Ticket code")} autoCapitalize="characters" autoComplete="off" className="h-12 min-w-0 rounded-xl border border-border bg-background px-3.5 font-mono text-base uppercase outline-hidden focus:border-primary" placeholder="MAS-XXXXXXXX" value={code} onChange={(e) => setCode(e.target.value)} />
+              <button type="submit" disabled={busy || !code.trim()} className="h-12 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-50">{tx("Check")}</button>
             </form>
           )}
         </div>
       </div>
-      <p className="px-2 text-center text-xs text-muted-foreground">Each ticket works once. A second scan of the same code is refused.</p>
+      <p className="px-2 text-center text-xs text-muted-foreground">{tx("Each ticket works once. A second scan of the same code is refused.")}</p>
     </div>
   );
 }

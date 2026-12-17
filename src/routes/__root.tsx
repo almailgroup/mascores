@@ -1,3 +1,4 @@
+import { useLastActiveHeartbeat } from "@/lib/last-active";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -173,6 +174,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useLastActiveHeartbeat();
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const detectTimezone = useServerFn(connectionTimezone);
