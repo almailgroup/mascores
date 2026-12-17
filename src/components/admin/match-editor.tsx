@@ -547,6 +547,8 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
   const [playerSaving, setPlayerSaving] = useState(false);
   const [benchPicker, setBenchPicker] = useState<string | null>(null);
   const [clearTeam, setClearTeam] = useState<string | null>(null);
+  const [benchRemoval, setBenchRemoval] = useState<{ playerId: string; teamId: string; name: string } | null>(null);
+  const [removingBench, setRemovingBench] = useState(false);
   const teamIds = [match.home_team_id, match.away_team_id].filter(Boolean) as string[];
 
   const playersQ = useQuery({
@@ -909,7 +911,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
                           {rating != null && <span className={`absolute -bottom-1 -right-2 rounded-md px-1 text-[0.55rem] font-black shadow ring-2 ring-background ${ratingClass(Number(rating))}`}>{formatRating(rating)}</span>}
                         </span>
                         <span className="line-clamp-2 text-[0.55rem] font-semibold leading-tight">{p?.name ?? "—"}</span></Button>
-                        <button onClick={() => toggle(l.player_id, tid, false)} className="text-destructive" aria-label="Remove from bench"><Trash2 className="h-3 w-3" /></button>
+                        <button onClick={() => setBenchRemoval({ playerId: l.player_id, teamId: tid, name: p?.name ?? "this player" })} className="text-destructive" aria-label="Remove from bench"><Trash2 className="h-3 w-3" /></button>
                       </div>
                     );
                   })}
@@ -1023,6 +1025,24 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
           })}
         </div>
       </Modal>
+
+      <AlertDialog open={!!benchRemoval} onOpenChange={open => { if (!open && !removingBench) setBenchRemoval(null); }}>
+        <AlertDialogContent overlayClassName="z-[169] bg-foreground/50 backdrop-blur-sm" className="z-[170] w-[calc(100%-2rem)] max-w-sm rounded-3xl p-6 text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-destructive/10 text-destructive"><Trash2 className="size-6" /></span>
+          <AlertDialogHeader className="items-center text-center sm:text-center">
+            <AlertDialogTitle>Remove from bench?</AlertDialogTitle>
+            <AlertDialogDescription>{benchRemoval?.name} will be taken off the bench for this match. You can add him back any time.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="grid grid-cols-2 gap-2">
+            <AlertDialogCancel disabled={removingBench} className="mt-0 h-11 rounded-xl">Cancel</AlertDialogCancel>
+            <Button variant="destructive" disabled={removingBench} className="h-11 rounded-xl" onClick={async () => {
+              if (!benchRemoval) return;
+              setRemovingBench(true);
+              try { await toggle(benchRemoval.playerId, benchRemoval.teamId, false); } finally { setRemovingBench(false); setBenchRemoval(null); }
+            }}>Remove</Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <ConfirmDelete
         open={!!clearTeam}

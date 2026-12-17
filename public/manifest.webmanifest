@@ -2,7 +2,7 @@
   "id": "/",
   "name": "MansourAlmailScores",
   "short_name": "MAS",
-  "description": "Live football scores, match centers, lineups and news.",
+  "description": "Free Kuwaiti football live scores, lineups, ratings and news. Also free on the App Store and Google Play.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

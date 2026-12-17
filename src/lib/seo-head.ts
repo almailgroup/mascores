@@ -55,7 +55,7 @@ export const getSeoInfo = createServerFn({ method: "GET" })
 
 export function seoHead(info: SeoInfo | undefined, fallbackTitle: string, path: string) {
   const title = info?.title ?? fallbackTitle;
-  const description = info?.description ?? "Kuwaiti and international football live scores, lineups and stats on MaScores.";
+  const description = info?.description ?? "Kuwaiti and international football live scores, lineups and stats on MaScores — free on the App Store and Google Play.";
   return {
     meta: [
       { title },

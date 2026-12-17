@@ -108,24 +108,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "MAS" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { title: "MaScores — Live Football Scores" },
+      { title: "MaScores — Free Live Football Scores App" },
       {
         name: "description",
         content:
-          "Live scores, match centers, lineups, and coverage of the best leagues of the world.",
+          "Free live football scores, lineups, ratings and standings for Kuwaiti football. Free on the App Store and Google Play.",
       },
       { name: "author", content: "MaScores" },
       { name: "theme-color", content: "#0a1628" },
-      { property: "og:title", content: "MaScores — Live Football Scores" },
+      { property: "og:title", content: "MaScores — Free Live Football Scores App" },
       {
         property: "og:description",
         content:
-          "Live scores, match centers, lineups, and coverage of the best leagues of the world.",
+          "Free live football scores, lineups, ratings and standings for Kuwaiti football. Free on the App Store and Google Play.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "MaScores — Live Football Scores" },
-      { name: "twitter:description", content: "Live scores, match centers, lineups, and coverage of the best leagues of the world." },
+      { name: "twitter:title", content: "MaScores — Free Live Football Scores App" },
+      { name: "twitter:description", content: "Free live football scores, lineups, ratings and standings for Kuwaiti football. Free on the App Store and Google Play." },
     ],
     links: [
       {
@@ -184,6 +184,18 @@ function RootComponent() {
       else router.history.back();
     }).then((listener) => { handle = listener; });
     return () => { void handle?.remove(); };
+  }, [router]);
+  // Installed apps have no browser zoom controls, so a double-tap zoom leaves the
+  // screen stuck enlarged: lock the scale there. The website keeps pinch zoom.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const lock = () => {
+      const meta = document.querySelector('meta[name="viewport"]');
+      const content = "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+      if (meta && meta.getAttribute("content") !== content) meta.setAttribute("content", content);
+    };
+    lock();
+    return router.subscribe("onResolved", lock);
   }, [router]);
   useEffect(() => {
     initTimeFormat();

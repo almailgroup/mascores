@@ -69,23 +69,22 @@ export function CompetitionRoundTeam({ competitionId, season, competition }: { c
       }} />}
     </div>
     {rounds.isError ? <p className="p-4 text-xs text-destructive">{tx("Unable to load round ratings")}</p> : complete && round ? <>
-      <div className="relative mx-3 overflow-hidden rounded-2xl">
-        <span className="match-lineup-turf pointer-events-none absolute inset-0" />
-        <span className="match-lineup-marking pointer-events-none absolute inset-2 rounded-lg border-2" />
-        <span className="match-lineup-marking pointer-events-none absolute left-2 right-2 top-1/2 border-t-2" />
-        <span className="match-lineup-marking pointer-events-none absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-2" />
-        <span className="match-lineup-marking pointer-events-none absolute bottom-2 left-1/2 h-10 w-28 -translate-x-1/2 border-2 border-b-0" />
+      <div className="relative mx-3 overflow-hidden rounded-2xl border border-border bg-background">
+        <span className="pointer-events-none absolute inset-2 rounded-lg border border-border" />
+        <span className="pointer-events-none absolute left-2 right-2 top-1/2 border-t border-border" />
+        <span className="pointer-events-none absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border" />
+        <span className="pointer-events-none absolute bottom-2 left-1/2 h-10 w-28 -translate-x-1/2 border border-b-0 border-border" />
         <div className="relative z-10 flex flex-col gap-5 px-2 py-6">
           {["Forward","Midfielder","Defender","Goalkeeper"].map(position => <div key={position} className="grid auto-cols-fr grid-flow-col items-start gap-1">
             {round.players.filter(p => p.position === position).map(player => {
               const isTemp = tempFlags.data?.has(player.id) ?? false;
               const content = <>
                 <span className="relative block size-12">
-                  <PlayerAvatar src={player.photo_url} name={player.name} temporary={isTemp} className="size-12 ring-2 ring-white/70" />
+                  <PlayerAvatar src={player.photo_url} name={player.name} temporary={isTemp} className="size-12 ring-2 ring-border" />
                   <TeamCrest name={player.team_name} logo={player.team_logo} className="absolute -end-1.5 -top-1 size-5 drop-shadow" />
                   <span className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-md px-1.5 text-[0.65rem] font-black leading-4 shadow-sm ${ratingClass(player.rating)}`}>{num(formatRating(player.rating))}</span>
                 </span>
-                <span className="mt-2.5 line-clamp-2 w-full text-balance text-[0.66rem] font-bold leading-tight text-white [text-shadow:0_1px_2px_rgb(0_0_0/45%)]">{tx(player.name)}</span>
+                <span className="mt-2.5 line-clamp-2 w-full text-balance text-[0.66rem] font-bold leading-tight text-foreground">{tx(player.name)}</span>
               </>;
               const cls = "mx-auto flex w-full min-w-0 max-w-20 flex-col items-center text-center";
               return isTemp ? (

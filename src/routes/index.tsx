@@ -26,11 +26,11 @@ import { useFullScreenOverlay } from "@/lib/overlay-store";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "MaScores — Kuwaiti League Live Scores, Lineups & Stats | ماسكورز" },
-      { name: "description", content: "Live scores, fixtures, lineups, ratings and standings for the Zain Kuwait Premier League, Emir Cup and Kuwait national team. نتائج الدوري الكويتي مباشر." },
-      { name: "keywords", content: "Kuwaiti league, Kuwait Premier League, Zain Premier League, Kuwait football live scores, Kuwait Emir Cup, Kuwait national team, Al Kuwait SC, Al Qadsia, Al Arabi, الدوري الكويتي, دوري زين, نتائج مباريات الكويت, كأس الأمير, MaScores, ماسكورز" },
-      { property: "og:title", content: "MaScores — Kuwaiti League Live Scores & Stats" },
-      { property: "og:description", content: "Live scores, lineups, ratings and standings for Kuwaiti football — Zain Premier League, Emir Cup and more." },
+      { title: "MaScores — Free Kuwaiti Football Live Scores App | ماسكورز" },
+      { name: "description", content: "MaScores is the best free Kuwaiti football app: live scores, lineups, ratings and standings for the Zain Premier League. Free on the App Store and Google Play." },
+      { name: "keywords", content: "Kuwaiti league, Kuwait Premier League, Zain Premier League, Kuwait football live scores, Kuwait Emir Cup, Kuwait national team, Al Kuwait SC, Al Qadsia, Al Arabi, free football app, live score app, best Kuwait football app, MaScores app, App Store, Google Play, iPhone, Android, تطبيق مجاني, تطبيق نتائج المباريات, أفضل تطبيق كرة قدم كويتي, آب ستور, جوجل بلاي, الدوري الكويتي, دوري زين, نتائج مباريات الكويت, كأس الأمير, MaScores, ماسكورز" },
+      { property: "og:title", content: "MaScores — Free Kuwaiti Football Live Scores App" },
+      { property: "og:description", content: "The best free app for Kuwaiti football: live scores, lineups, ratings and standings. Free on the App Store and Google Play." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://mascores.live/" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -49,7 +49,10 @@ export const Route = createFileRoute("/")({
             potentialAction: { "@type": "SearchAction", target: "https://mascores.live/search?q={q}", "query-input": "required name=q" } },
           { "@type": "Organization", name: "MaScores", url: "https://mascores.live/", logo: "https://mascores.live/icon-512.png", founder: { "@type": "Person", name: "Mansour Almail" },
             description: "Kuwaiti football app covering the Zain Kuwait Premier League, Emir Cup, youth leagues and the Kuwait national team." },
-          { "@type": "MobileApplication", name: "MaScores", operatingSystem: "iOS", applicationCategory: "SportsApplication", offers: { "@type": "Offer", price: "0", priceCurrency: "KWD" } },
+          { "@type": "MobileApplication", name: "MaScores", operatingSystem: "iOS", applicationCategory: "SportsApplication", isAccessibleForFree: true, url: "https://mascores.live/", downloadUrl: "https://apps.apple.com/kw/app/mascores/id6819263516", installUrl: "https://apps.apple.com/kw/app/mascores/id6819263516",
+            description: "Free Kuwaiti football live scores app for iPhone on the App Store.", offers: { "@type": "Offer", price: "0", priceCurrency: "KWD" } },
+          { "@type": "MobileApplication", name: "MaScores", operatingSystem: "Android", applicationCategory: "SportsApplication", isAccessibleForFree: true, url: "https://mascores.live/", downloadUrl: "https://play.google.com/store/apps/details?id=com.almailgroup.mascores", installUrl: "https://play.google.com/store/apps/details?id=com.almailgroup.mascores",
+            description: "Free Kuwaiti football live scores app for Android on Google Play.", offers: { "@type": "Offer", price: "0", priceCurrency: "KWD" } },
         ],
       }),
     }],
@@ -306,14 +309,14 @@ function ScoreBoard({ liveCount, hideLive, title }: { liveCount: number; hideLiv
             {tx("Filter")}
           </Button>
           {status === "live" ? (
-            <div className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border text-xs font-semibold shadow-xs">
-              <span className="size-1.5 shrink-0 rounded-full bg-destructive" />
-              <span className="truncate">{t("board.today")}</span>
+            <div aria-label={t("board.today")} className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border text-xs font-semibold shadow-xs ${teamFilters.length > 0 ? "w-10 shrink-0" : "min-w-0 flex-1"}`}>
+              {teamFilters.length > 0 ? <CalendarDays className="size-4" /> : <><span className="size-1.5 shrink-0 rounded-full bg-destructive" />
+              <span className="truncate">{t("board.today")}</span></>}
             </div>
           ) : (
-            <div className="flex h-10 min-w-0 flex-1 items-center rounded-xl border border-border shadow-xs">
+            <div className={`flex h-10 items-center rounded-xl border border-border shadow-xs ${teamFilters.length > 0 ? "shrink-0" : "min-w-0 flex-1"}`}>
               <Button variant="ghost" size="icon" disabled={!canGoBack} className="size-10 shrink-0 rounded-xl text-muted-foreground disabled:opacity-25" onClick={() => setOffset(offset - 1)} aria-label={tx("Previous day")}><ChevronLeft className="size-4 rtl:rotate-180" /></Button>
-              <Button variant="ghost" onClick={() => setCalendarOpen(true)} className="h-10 min-w-0 flex-1 gap-1.5 rounded-none px-1 text-xs font-semibold"><CalendarDays className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{dayLabel}</span></Button>
+              <Button variant="ghost" onClick={() => setCalendarOpen(true)} aria-label={dayLabel} className={`h-10 gap-1.5 rounded-none text-xs font-semibold ${teamFilters.length > 0 ? "w-9 shrink-0 px-0" : "min-w-0 flex-1 px-1"}`}><CalendarDays className={`shrink-0 ${teamFilters.length > 0 ? "size-4 text-foreground" : "size-3.5 text-muted-foreground"}`} />{teamFilters.length === 0 && <span className="truncate">{dayLabel}</span>}</Button>
               <Button variant="ghost" size="icon" disabled={!canGoForward} className="size-10 shrink-0 rounded-xl text-muted-foreground disabled:opacity-25" onClick={() => setOffset(offset + 1)} aria-label={tx("Next day")}><ChevronRight className="size-4 rtl:rotate-180" /></Button>
             </div>
           )}
@@ -404,6 +407,7 @@ function TeamFilterDialog({ onClose, onPick, onPickPair }: {
 }) {
   const tx = useTx();
   const [mode, setMode] = useState<"club" | "h2h">("club");
+  useFullScreenOverlay(true);
   const [q, setQ] = useState("");
   type FilterTeam = { id: string; name: string; logo_url: string | null };
   const [slots, setSlots] = useState<[FilterTeam | null, FilterTeam | null]>([null, null]);

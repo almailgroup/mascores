@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AppShell, EmptyState, LoadingSkeleton, SectionHeader } from "@/components/app-shell";
+import { AppShell, BackButton, EmptyState, LoadingSkeleton, SectionHeader } from "@/components/app-shell";
 import { supabase, type Competition } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
 import { useCompetitionLogo } from "@/lib/comp-logo";
@@ -28,6 +28,7 @@ function CompetitionsList() {
   });
   return (
     <AppShell>
+      <div className="mb-2"><BackButton /></div>
       <SectionHeader title={tx("Competitions")} />
       {q.isLoading ? <LoadingSkeleton /> : !q.data || q.data.length === 0 ? (
         <EmptyState title={tx("No competitions yet")} />

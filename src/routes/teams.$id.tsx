@@ -205,17 +205,17 @@ function TeamPage() {
             return (
          <LineupPortraits ready={!coaches.isPending && !(t.is_national ? nationalSquad.isPending : squad.isPending)} sources={[...(t.is_national ? nationalSquad.data ?? [] : squad.data ?? []).map(p=>p.photo_url), ...(coaches.data ?? []).map(c=>c.photo_url)]}>
          <div className="space-y-7">
-           <section><h2 className="mb-3 text-sm font-bold uppercase text-muted-foreground">{tx("Coach")}</h2>{coaches.data && coaches.data.length > 0 ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{coaches.data.map((coach) => <Link key={coach.id} to="/coaches/$id" params={{ id: coach.id }} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:border-primary/50"><PlayerAvatar src={coach.photo_url} name={coach.name} size="sm" /><div><div className="font-medium">{tx(coach.name)}</div><div className="text-xs text-muted-foreground">{tx(coach.nationality) ?? "—"}</div></div></Link>)}</div> : <EmptyState title={tx("No coach")} />}</section>
+           <section><h2 className="mb-3 text-sm font-bold uppercase text-muted-foreground">{tx("Coach")}</h2>{coaches.data && coaches.data.length > 0 ? <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">{coaches.data.map((coach) => <Link key={coach.id} to="/coaches/$id" params={{ id: coach.id }} className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:border-primary/50"><PlayerAvatar src={coach.photo_url} name={coach.name} size="sm" /><div className="min-w-0"><div className="truncate font-medium">{tx(coach.name)}</div><div className="text-xs text-muted-foreground">{tx(coach.nationality) ?? "—"}</div></div></Link>)}</div> : <EmptyState title={tx("No coach")} />}</section>
            {(["Goalkeeper", "Defender", "Midfielder", "Forward", "Unknown"] as const).map((position) => {
              const list: Player[] = t.is_national ? (nationalSquad.data ?? []) : (squad.data ?? []);
              const players = list.filter((player) => (player.position ?? "Unknown") === position);
              if (position === "Unknown" && players.length === 0) return null;
-             return <section key={position}><h2 className="mb-3 text-sm font-bold uppercase text-muted-foreground">{tx(position)}</h2>{players.length > 0 ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{players.map((p) => {
+             return <section key={position}><h2 className="mb-3 text-sm font-bold uppercase text-muted-foreground">{tx(position)}</h2>{players.length > 0 ? <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">{players.map((p) => {
               // In a national squad his club is shown next to the position, and opening him
               // keeps the national photo because he was tapped from here.
               const club = t.is_national ? (p as NationalPlayer) : null;
               return (
-              <Link key={p.id} to="/players/$id" params={{ id: p.id }} search={t.is_national ? { nt: id } : {}} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:border-primary/50">
+              <Link key={p.id} to="/players/$id" params={{ id: p.id }} search={t.is_national ? { nt: id } : {}} className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:border-primary/50">
                 <PlayerAvatar src={p.photo_url} name={p.name} size="sm" />
                 <div className="min-w-0">
                   <div className="truncate font-medium">{tx(p.name)}</div>
