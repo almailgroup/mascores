@@ -1,76 +1,23 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, CheckCheck, Ticket, UserPen, X } from "lucide-react";
+import { toast } from "sonner";
+import { Empty, PanelHead, Pill, Spinner, actionDanger, actionPrimary, card, useConfirm, when } from "./kit";
 import { supabase } from "@/integrations/supabase/client";
-import { NewsSubmissionsPanel } from "./news-submissions-panel";
-import { btnGhost } from "./ui";
 import { useServerFn } from "@tanstack/react-start";
 import { listChangeRequests, decideChangeRequest } from "@/lib/review.functions";
 
-type PendingPost = { id: string; team_id: string; title: string; body: string; photo_url: string | null; meeting_place: string | null; created_at: string };
-
 /**
- * One place for everything waiting on the owner: news sent in by contributors
- * and Rabta posts. Editing existing entries never needs approval.
+ * Work from the owner's admins that is waiting for a yes: players, teams and matches
+ * they added or removed, and tickets they created. News and Rabta are approved in
+ * their own sections.
  */
 export function ApprovalsPanel() {
-  const qc = useQueryClient();
-  const teams = useQuery({
-    queryKey: ["approval-teams"],
-    queryFn: async () => (await supabase.from("teams").select("id,name").order("name")).data ?? [],
-  });
-  const posts = useQuery({
-    queryKey: ["approval-rabta"],
-    queryFn: async () =>
-      ((await supabase.from("ultras_posts").select("id,team_id,title,body,photo_url,meeting_place,created_at").eq("status", "pending").order("created_at", { ascending: false })).data ?? []) as PendingPost[],
-  });
-  const teamName = new Map((teams.data ?? []).map((t) => [t.id, t.name]));
-  const decide = async (id: string, status: "approved" | "rejected") => {
-    if(!confirm(status==='approved' ? 'Approve this Rabta post and make it public?' : 'Reject this Rabta post?'))return;
-    await supabase.from("ultras_posts").update({ status }).eq("id", id);
-    qc.invalidateQueries({ queryKey: ["approval-rabta"] });
-    qc.invalidateQueries({ queryKey: ["ultras-posts"] });
-  };
-
   return (
-    <div className="space-y-10">
-      <div>
-        <h2 className="text-lg font-bold">Waiting for approval</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Everything someone sent in for a yes or no. Approve it and it goes live straight away.
-        </p>
-      </div>
-
-      <div>
-        <h3 className="mb-3 text-sm font-bold uppercase tracking-widest text-muted-foreground">Rabta posts</h3>
-        {posts.isLoading && <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
-        <div className="space-y-2">
-          {(posts.data ?? []).map((post) => (
-            <div key={post.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
-              {post.photo_url && <img src={post.photo_url} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />}
-              <div className="min-w-0 flex-1 basis-[55%]">
-                <div className="truncate text-sm font-bold">{post.title}</div>
-                <div className="truncate text-[0.7rem] text-muted-foreground">
-                  {teamName.get(post.team_id) ?? "Club"}{post.meeting_place ? ` · ${post.meeting_place}` : ""}
-                </div>
-                <div className="line-clamp-2 text-[0.7rem] text-muted-foreground">{post.body}</div>
-              </div>
-              <button className={btnGhost} onClick={() => decide(post.id, "approved")}><Check className="h-3.5 w-3.5" /> Approve</button>
-              <button className={btnGhost} onClick={() => decide(post.id, "rejected")}><X className="h-3.5 w-3.5" /> Reject</button>
-            </div>
-          ))}
-          {!posts.isLoading && (posts.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">No Rabta posts are waiting.</p>}
-        </div>
-      </div>
-
+    <div className="mx-auto max-w-2xl">
+      <PanelHead icon={CheckCheck} title="Admin work" subtitle="Changes your admins made that need your yes. Nothing here goes live until you approve it. News articles are approved in News, Rabta posts in Rabta." />
       <PendingChanges />
-
-      <PendingTickets />
-
-      <div>
-        <h3 className="mb-3 text-sm font-bold uppercase tracking-widest text-muted-foreground">News sent in</h3>
-        <NewsSubmissionsPanel />
-      </div>
+      <div className="mt-8"><PendingTickets /></div>
     </div>
   );
 }
@@ -103,36 +50,39 @@ function PendingTickets() {
     return `${m.home?.name ?? "TBD"} vs ${m.away?.name ?? "TBD"}${m.kickoff_at ? ` · ${new Date(m.kickoff_at).toLocaleString()}` : ""}`;
   };
 
+  const [ask, confirmDialog] = useConfirm();
   const decide = async (id: string, approve: boolean) => {
-    if(!confirm(approve ? 'Approve this ticket offer and make it available?' : 'Reject this ticket offer?'))return;
+    if (!(await ask(approve ? { title: "Approve this ticket?", body: "It goes on sale straight away.", action: "Approve" } : { title: "Reject this ticket?", body: "It stays off sale.", action: "Reject", danger: true }))) return;
     await supabase
       .from("ticket_offers")
       .update(approve ? { approval_status: "approved", is_active: true } : { approval_status: "rejected", is_active: false })
       .eq("id", id);
+    toast.success(approve ? "Ticket approved" : "Ticket rejected");
     qc.invalidateQueries({ queryKey: ["approval-tickets"] });
     qc.invalidateQueries({ queryKey: ["admin-ticket-offers"] });
+    qc.invalidateQueries({ queryKey: ["admin", "pending-counts"] });
   };
 
   return (
     <div>
-      <h3 className="mb-3 text-sm font-bold uppercase tracking-widest text-muted-foreground">Tickets</h3>
-      {offers.isLoading && <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
-      <div className="space-y-2">
+      <h3 className="mb-2 px-1 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground">Tickets they created</h3>
+      {offers.isLoading && <Spinner />}
+      <div className="space-y-2.5">
         {(offers.data ?? []).map((offer) => (
-          <div key={offer.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
-            <div className="min-w-0 flex-1 basis-[55%]">
-              <div className="truncate text-sm font-bold">
-                {offer.name}{offer.stand ? ` · ${offer.stand}` : ""} <span className="text-muted-foreground">{offer.is_free ? "· Free" : `· ${offer.price} ${offer.currency}`}</span>
-              </div>
-              <div className="truncate text-[0.7rem] text-muted-foreground">{matchLabel(offer.match_id)}</div>
-              {offer.capacity ? <div className="text-[0.65rem] text-muted-foreground">{offer.capacity} places</div> : null}
+          <div key={offer.id} className={card}>
+            <div className="flex flex-wrap items-center gap-1.5"><Pill tone="primary">Ticket</Pill><Pill tone="warning">Waiting</Pill><span className="ms-auto text-[0.68rem] text-muted-foreground">{when(offer.created_at)}</span></div>
+            <div className="mt-2 text-sm font-bold">{offer.name}{offer.stand ? ` · ${offer.stand}` : ""}</div>
+            <div className="text-xs text-muted-foreground">{matchLabel(offer.match_id)}</div>
+            <div className="mt-1 text-xs"><b>{offer.is_free ? "Free" : `${offer.price} ${offer.currency}`}</b>{offer.capacity ? ` · ${offer.capacity} places` : ""}</div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button className={actionPrimary} onClick={() => void decide(offer.id, true)}><Check className="h-4 w-4" /> Approve</button>
+              <button className={actionDanger} onClick={() => void decide(offer.id, false)}><X className="h-4 w-4" /> Reject</button>
             </div>
-            <button className={btnGhost} onClick={() => decide(offer.id, true)}><Check className="h-3.5 w-3.5" /> Approve</button>
-            <button className={btnGhost} onClick={() => decide(offer.id, false)}><X className="h-3.5 w-3.5" /> Reject</button>
           </div>
         ))}
-        {!offers.isLoading && (offers.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">No tickets are waiting.</p>}
       </div>
+      {!offers.isLoading && (offers.data ?? []).length === 0 && <Empty icon={Ticket} title="No tickets waiting" />}
+      {confirmDialog}
     </div>
   );
 }
@@ -148,11 +98,13 @@ function PendingChanges() {
   const [error, setError] = useState<string | null>(null);
   const requests = useQuery({ queryKey: ["approval-changes"], queryFn: () => list({}) });
 
+  const [ask, confirmDialog] = useConfirm();
   const decide = async (id: string, approve: boolean) => {
-    if(!confirm(approve ? 'Accept and apply this requested change?' : 'Reject this requested change?'))return;
+    if (!(await ask(approve ? { title: "Approve this change?", body: "It is applied to the app straight away.", action: "Approve" } : { title: "Reject this change?", body: "Nothing changes in the app.", action: "Reject", danger: true }))) return;
     setError(null);
     try {
       await decideFn({ data: { id, approve } });
+      toast.success(approve ? "Change approved" : "Change rejected");
       qc.invalidateQueries({ queryKey: ["approval-changes"] });
       qc.invalidateQueries({ queryKey: ["admin"] });
     } catch (e) {
@@ -162,25 +114,28 @@ function PendingChanges() {
 
   return (
     <div>
-      <h3 className="mb-3 text-sm font-bold uppercase tracking-widest text-muted-foreground">Players, teams and matches</h3>
+      <h3 className="mb-2 px-1 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground">Players, teams and matches</h3>
       {error && <p className="mb-2 text-xs font-semibold text-destructive">{error}</p>}
-      <div className="space-y-3">
-        {requests.isLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+      {requests.isLoading && <Spinner />}
+      <div className="space-y-2.5">
         {(requests.data ?? []).map((row) => (
-          <div key={row.id} className="rounded-2xl border border-border bg-card p-4">
-            <div className="text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">
-              {ENTITY_LABEL[row.entity] ?? row.entity} · {row.action === "create" ? "Add" : "Remove"}
+          <div key={row.id} className={card}>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Pill tone="primary">{ENTITY_LABEL[row.entity] ?? row.entity}</Pill>
+              <Pill tone={row.action === "create" ? "success" : "danger"}>{row.action === "create" ? "Wants to add" : "Wants to remove"}</Pill>
+              <span className="ms-auto text-[0.68rem] text-muted-foreground">{when(row.created_at)}</span>
             </div>
-            <div className="mt-1 font-semibold">{row.label}</div>
-            <div className="mt-0.5 text-xs text-muted-foreground">{row.requester_email ?? "an admin"} · {new Date(row.created_at).toLocaleString()}</div>
-            <div className="mt-3 flex gap-2">
-              <button className={btnGhost} onClick={() => decide(row.id, true)}><Check className="h-3.5 w-3.5" /> Approve</button>
-              <button className={btnGhost} onClick={() => decide(row.id, false)}><X className="h-3.5 w-3.5" /> Reject</button>
+            <div className="mt-2 text-sm font-bold">{row.label}</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">Asked by <b className="text-foreground">{row.requester_email ?? "an admin"}</b></div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button className={actionPrimary} onClick={() => void decide(row.id, true)}><Check className="h-4 w-4" /> Approve</button>
+              <button className={actionDanger} onClick={() => void decide(row.id, false)}><X className="h-4 w-4" /> Reject</button>
             </div>
           </div>
         ))}
-        {!requests.isLoading && (requests.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">Nothing is waiting.</p>}
       </div>
+      {!requests.isLoading && (requests.data ?? []).length === 0 && <Empty icon={UserPen} title="Nothing is waiting" hint="When an admin adds or removes something that needs your yes, it shows here." />}
+      {confirmDialog}
     </div>
   );
 }

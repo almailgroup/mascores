@@ -55,3 +55,20 @@ export const mergeRecords = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+export const purgeDeletedSchema = z.object({
+  /** One deletion to erase for good; leave out to empty the whole bin. */
+  batchId: z.number().int().positive().optional(),
+});
+
+/** Erases recycle-bin entries for good, so they can never be restored. Main admin only. */
+export const purgeDeleted = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => purgeDeletedSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const admin = await requireMainAdminClient(context.supabase, context.userId);
+    const query = admin.from("deleted_records").delete({ count: "exact" });
+    const { error, count } = data.batchId ? await query.eq("batch_id", data.batchId) : await query.gt("id", 0);
+    if (error) throw new Error(error.message);
+    return { count: count ?? 0 };
+  });

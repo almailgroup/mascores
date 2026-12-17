@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { Check, ImagePlus, Loader2, Plus, StickyNote, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/db";
 import { PrivatePhotos, uploadPrivatePhotos } from "@/components/private-photos";
-import { btnPrimary, inputCls } from "./ui";
+import { Empty, PanelHead, Segmented, Spinner, actionPrimary, card, useConfirm, when } from "./kit";
 
 type Note = { id: string; body: string; photo_paths: string[]; done: boolean; created_at: string };
 
@@ -57,47 +57,58 @@ export function NotesPanel() {
 
   const open = (notes.data ?? []).filter((n) => !n.done);
   const done = (notes.data ?? []).filter((n) => n.done);
+  const [ask, confirmDialog] = useConfirm();
+  const askRemove = async (note: Note) => {
+    if (!(await ask({ title: "Delete this note?", body: "Its photos are deleted too.", action: "Delete", danger: true }))) return;
+    await remove(note);
+  };
   const row = (note: Note) => (
-    <div key={note.id} className={`rounded-2xl border border-border bg-card p-3 ${note.done ? "opacity-70" : ""}`}>
+    <div key={note.id} className={`${card} ${note.done ? "opacity-70" : ""}`}>
       <div className="flex items-start gap-3">
         <button type="button" role="checkbox" aria-checked={note.done} aria-label={note.done ? "Mark as not done" : "Mark as done"} onClick={() => void toggle(note)}
-          className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 ${note.done ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
+          className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 transition active:scale-90 ${note.done ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>
           {note.done && <Check className="h-4 w-4" />}
         </button>
         <textarea defaultValue={note.body} rows={Math.min(8, Math.max(1, note.body.split("\n").length))} onBlur={(e) => void saveText(note, e.target.value)}
-          className={`min-w-0 flex-1 resize-none bg-transparent text-base outline-hidden ${note.done ? "line-through" : ""}`} aria-label="Note text" />
-        <button type="button" aria-label="Delete note" onClick={() => void remove(note)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></button>
+          className={`min-w-0 flex-1 resize-none bg-transparent pt-1 text-base outline-hidden ${note.done ? "text-muted-foreground line-through" : ""}`} aria-label="Note text" />
+        <button type="button" aria-label="Delete note" onClick={() => void askRemove(note)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
       </div>
-      <PrivatePhotos bucket="admin-notes" paths={note.photo_paths} className="mt-2 ps-10" />
-      <div className="mt-1 ps-10 text-[0.65rem] text-muted-foreground">{new Date(note.created_at).toLocaleString()}</div>
+      <PrivatePhotos bucket="admin-notes" paths={note.photo_paths} className="mt-2 ps-11" />
+      <div className="mt-1.5 ps-11 text-[0.65rem] text-muted-foreground">{when(note.created_at)}</div>
     </div>
   );
+  const total = open.length + done.length;
+  const list = showDone ? done : open;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <p className="text-sm text-muted-foreground">Private notes only you can see. Tick a note when it is done.</p>
-      <div className="rounded-2xl border border-border bg-card p-3">
-        <textarea className={inputCls} rows={3} placeholder="Write a note…" value={body} onChange={(e) => setBody(e.target.value)} />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border px-4 text-xs font-semibold">
-            <ImagePlus className="h-4 w-4 text-primary" /> {files.length ? `${files.length} photo${files.length === 1 ? "" : "s"}` : "Attach photos"}
-            <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { setFiles(Array.from(e.target.files ?? []).slice(0, 8)); e.currentTarget.value = ""; }} />
-          </label>
-          {files.length > 0 && <button type="button" className="text-xs font-semibold text-muted-foreground" onClick={() => setFiles([])}>Remove</button>}
-          <button className={`${btnPrimary} ms-auto`} disabled={busy || (!body.trim() && files.length === 0)} onClick={() => void add()}>
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Add note
+    <div className="mx-auto max-w-2xl">
+      <PanelHead icon={StickyNote} title="Notes" subtitle="Private to you. Tick a note when it is done." />
+      <div className="mb-4 rounded-3xl border border-primary/25 bg-primary/5 p-3">
+        <textarea className="w-full resize-none bg-transparent p-1.5 text-base outline-hidden placeholder:text-muted-foreground" rows={3} placeholder="Write a note…" value={body} onChange={(e) => setBody(e.target.value)} />
+        <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-semibold">
+              <ImagePlus className="h-4 w-4 text-primary" /> {files.length ? `${files.length} photo${files.length === 1 ? "" : "s"}` : "Photos"}
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { setFiles(Array.from(e.target.files ?? []).slice(0, 8)); e.currentTarget.value = ""; }} />
+            </label>
+            {files.length > 0 && <button type="button" className="text-xs font-semibold text-muted-foreground" onClick={() => setFiles([])}>Remove</button>}
+          </div>
+          <button className={actionPrimary} disabled={busy || (!body.trim() && files.length === 0)} onClick={() => void add()}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Add note
           </button>
         </div>
       </div>
-      {notes.isLoading && <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
-      {!notes.isLoading && open.length === 0 && done.length === 0 && <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">No notes yet.</p>}
-      <div className="space-y-2">{open.map(row)}</div>
-      {done.length > 0 && (
-        <div>
-          <button type="button" className="text-xs font-bold text-primary" onClick={() => setShowDone((v) => !v)}>{showDone ? "Hide" : "Show"} done ({done.length})</button>
-          {showDone && <div className="mt-2 space-y-2">{done.map(row)}</div>}
+      {total > 0 && (
+        <div className="mb-4">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground"><span>{done.length} of {total} done</span><span>{Math.round((done.length / total) * 100)}%</span></div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(done.length / total) * 100}%` }} /></div>
         </div>
       )}
+      <Segmented value={showDone ? "done" : "todo"} onChange={(value) => setShowDone(value === "done")} options={[{ key: "todo", label: `To do · ${open.length}` }, { key: "done", label: `Done · ${done.length}` }]} />
+      {notes.isLoading && <Spinner />}
+      <div className="space-y-2.5">{list.map(row)}</div>
+      {!notes.isLoading && list.length === 0 && <Empty icon={StickyNote} title={showDone ? "Nothing done yet" : total ? "Everything is done" : "No notes yet"} hint={showDone ? undefined : "Write your first note above."} />}
+      {confirmDialog}
     </div>
   );
 }

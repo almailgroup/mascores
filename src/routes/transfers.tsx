@@ -77,6 +77,7 @@ function TransfersPage() {
       const { data } = await supabase
         .from("transfers")
         .select("*")
+        .eq("hidden", false)
         .order("moved_on", { ascending: false, nullsFirst: false })
         .limit(600);
       const rows = (data ?? []) as Transfer[];

@@ -951,3 +951,12 @@ a, button, [role="button"] {
 }
 .club-transfers .club-fill-in { background: var(--club-in); color: var(--club-in-ink); }
 .club-transfers .club-fill-out { background: var(--club-out); color: white; }
+
+/* Admin full pages slide in from the side like a pushed screen. */
+.mas-admin-page { animation: mas-admin-page-in 240ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes mas-admin-page-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mas-admin-page { animation: none; } }
+
+/* Admin home: soft primary wash behind the title, solid primary for the Matches tile. */
+.admin-hero { background: radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--primary) 16%, var(--card)) 0%, var(--card) 62%); }
+.admin-tile-main { background: linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 68%, black)); }

@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { unlockAdmin } from "@/lib/admin.functions";
-import { Loader2, ShieldCheck, ArrowLeft, Bot, CalendarDays, Newspaper, Radio, Repeat2, Trophy, Landmark, Shield, Users, LogOut, Flag, Globe, Ticket, UserCog, Mic, Megaphone, KeyRound, CheckCheck, LifeBuoy, ClipboardList, Trash2, Tv } from "lucide-react";
+import { Loader2, ShieldCheck, ArrowLeft, ChevronRight, CalendarDays, Newspaper, Radio, Repeat2, Trophy, Landmark, Shield, Users, LogOut, Flag, Globe, Ticket, UserCog, Mic, Megaphone, KeyRound, CheckCheck, LifeBuoy, ClipboardList, Trash2, Tv } from "lucide-react";
 import type { Competition } from "@/lib/db";
 import { CompetitionsPanel } from "@/components/admin/competitions-panel";
 import { TeamsPanel } from "@/components/admin/teams-panel";
@@ -18,10 +18,11 @@ import { AllMatchesPanel } from "@/components/admin/all-matches-panel";
 import { StandingsPanel } from "@/components/admin/standings-panel";
 import { KnockoutPanel } from "@/components/admin/knockout-panel";
 import { NewsPanel } from "@/components/admin/news-panel";
-import { AlmailAiPanel, ChannelsPanel, TransfersAdminPanel, VenuesPanel } from "@/components/admin/content-panels";
+import { ChannelsPanel, VenuesPanel } from "@/components/admin/content-panels";
+import { TransfersAdminPanel } from "@/components/admin/transfers-admin-panel";
+import { ReportsPanel } from "@/components/admin/reports-panel";
+import { Segmented } from "@/components/admin/kit";
 import { CompetitionAwardsManager, MediaManager } from "@/components/admin/media-manager";
-import { ChatReportsPanel } from "@/components/admin/chat-reports-panel";
-import { ChatManagerPanel } from "@/components/admin/chat-manager-panel";
 import { TicketsPanel } from "@/components/admin/tickets-panel";
 import { UsersPanel } from "@/components/admin/users-panel";
 import { VoicePanel } from "@/components/admin/voice-panel";
@@ -37,12 +38,41 @@ import { AdminAbilityProvider } from "@/lib/admin-ability";
 import { SeasonMenu } from "@/components/season-menu";
 import { RecycleBinPanel } from "@/components/admin/recycle-bin-panel";
 import { MergePanel } from "@/components/admin/merge-panel";
-import { GitMerge, BellRing, BadgeCheck, Inbox, StickyNote, FlaskConical } from "lucide-react";
+import { GitMerge, BellRing, BadgeCheck, Inbox, StickyNote, FlaskConical, type LucideIcon } from "lucide-react";
 import { NotesPanel } from "@/components/admin/notes-panel";
 import { TestZonePanel } from "@/components/admin/test-zone-panel";
 import { Modal } from "@/components/admin/ui";
 import { NotificationsPanel } from "@/components/admin/notifications-panel";
 import { VerifyPanel } from "@/components/admin/verify-panel";
+
+const SECTION_KEYS = ["matches", "competitions", "teams", "players", "news", "venues", "channels", "transfers", "reports", "tickets", "users", "voice", "rabta", "approvals", "appeals", "feedback", "manage", "requests", "bin", "merge", "notifications", "verify", "notes", "test zone"] as const;
+type SectionKey = (typeof SECTION_KEYS)[number];
+const SECTIONS: Record<SectionKey, { label: string; hint: string; icon: LucideIcon }> = {
+  matches: { label: "Matches", hint: "Every match, day by day — scores, lineups and events", icon: CalendarDays },
+  competitions: { label: "Competitions", hint: "Leagues, cups and seasons", icon: Trophy },
+  teams: { label: "Teams", hint: "Clubs and countries", icon: Shield },
+  players: { label: "Players", hint: "Find and edit anyone", icon: Users },
+  news: { label: "News", hint: "Posts, reporters, articles", icon: Newspaper },
+  venues: { label: "Stadiums", hint: "Saved venues", icon: Landmark },
+  channels: { label: "Channels", hint: "TV and streaming", icon: Radio },
+  transfers: { label: "Transfers", hint: "Show or hide moves", icon: Repeat2 },
+  reports: { label: "Reports", hint: "Who reported who", icon: Flag },
+  tickets: { label: "Tickets", hint: "Sell, issue and scan", icon: Ticket },
+  users: { label: "Users", hint: "Ban or suspend", icon: UserCog },
+  voice: { label: "Voice rooms", hint: "Rooms and replays", icon: Mic },
+  rabta: { label: "Rabta", hint: "Approve and post", icon: Megaphone },
+  approvals: { label: "Admin work", hint: "Approve your admins' changes", icon: CheckCheck },
+  appeals: { label: "Appeals", hint: "Banned users asking back", icon: LifeBuoy },
+  feedback: { label: "Feedback", hint: "Messages from users", icon: Inbox },
+  manage: { label: "Manage access", hint: "Who can do what", icon: KeyRound },
+  requests: { label: "My requests", hint: "Waiting for the owner", icon: ClipboardList },
+  bin: { label: "Recycle bin", hint: "Restore or erase", icon: Trash2 },
+  merge: { label: "Merge", hint: "Combine duplicates", icon: GitMerge },
+  notifications: { label: "Notifications", hint: "Send to phones", icon: BellRing },
+  verify: { label: "Verify", hint: "Requests and badges", icon: BadgeCheck },
+  notes: { label: "Notes", hint: "Your private to-dos", icon: StickyNote },
+  "test zone": { label: "Test zone", hint: "Try a match safely", icon: FlaskConical },
+};
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin — Mansour Almail Scores" }, { name: "robots", content: "noindex" }, { name: "description", content: "Manage football content and access in MaScores." }, { property: "og:title", content: "Admin — Mansour Almail Scores" }, { property: "og:description", content: "Manage football content and access in MaScores." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -58,12 +88,16 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"matches" | "competitions" | "teams" | "countries" | "players" | "news" | "ai" | "venues" | "channels" | "transfers" | "reports" | "tickets" | "users" | "voice" | "voice users" | "rabta" | "approvals" | "appeals" | "feedback" | "manage" | "requests" | "bin" | "merge" | "notifications" | "verify" | "notes" | "test zone" | null>(null);
+  const [tab, setTab] = useState<SectionKey | null>(null);
+  const [teamsView, setTeamsView] = useState<"clubs" | "countries">("clubs");
+  const [verifyView, setVerifyView] = useState<"requests" | "give">("requests");
   useEffect(() => {
     const sync = () => {
       const requested = new URLSearchParams(window.location.search).get("tab");
-      const sections = ["matches", "competitions", "teams", "countries", "players", "news", "ai", "venues", "channels", "transfers", "reports", "tickets", "users", "voice", "voice users", "rabta", "approvals", "appeals", "feedback", "manage", "requests", "bin", "merge", "notifications", "verify", "notes", "test zone"] as const;
-      setTab(sections.find((section) => section === requested) ?? null);
+      // Older links to sections that were merged still land in the right place.
+      if (requested === "countries") { setTeamsView("countries"); setTab("teams"); return; }
+      if (requested === "voice users") { setVerifyView("give"); setTab("verify"); return; }
+      setTab(SECTION_KEYS.find((section) => section === requested) ?? null);
     };
     sync();
     window.addEventListener("popstate", sync);
@@ -83,6 +117,32 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
   const accessFn = useServerFn(myAccess);
   const access = useQuery({ enabled: !!user, queryKey: ["my-access", user?.id], queryFn: () => accessFn({}) });
   const isOwner = isOwnerEmail(user?.email);
+  /** How many things are waiting in each section, shown as a red number on its tile. */
+  const counts = useQuery({
+    enabled: !!user && isOwner,
+    queryKey: ["admin", "pending-counts"],
+    refetchInterval: 60_000,
+    queryFn: async (): Promise<Partial<Record<SectionKey, number>>> => {
+      const head = { count: "exact" as const, head: true };
+      const [verify, appeals, feedback, social, chat, articles, reporters, changes, offers, rabta] = await Promise.all([
+        supabase.from("verification_requests").select("id", head).eq("status", "pending"),
+        supabase.from("app_feedback").select("id", head).like("message", "APPEAL:%").is("replied_at", null),
+        supabase.from("app_feedback").select("id", head).not("message", "like", "APPEAL:%").is("replied_at", null),
+        supabase.from("social_reports").select("id", head).eq("status", "open"),
+        supabase.from("match_chat_reports").select("id", head).eq("status", "open"),
+        supabase.from("news_submissions").select("id", head).eq("status", "pending"),
+        supabase.from("news_reporters").select("id", head).eq("status", "pending"),
+        supabase.from("admin_change_requests").select("id", head).eq("status", "pending"),
+        supabase.from("ticket_offers").select("id", head).eq("approval_status", "pending"),
+        supabase.from("ultras_posts").select("id", head).eq("status", "pending"),
+      ]);
+      return {
+        verify: verify.count ?? 0, appeals: appeals.count ?? 0, feedback: feedback.count ?? 0,
+        reports: (social.count ?? 0) + (chat.count ?? 0), news: (articles.count ?? 0) + (reporters.count ?? 0),
+        approvals: (changes.count ?? 0) + (offers.count ?? 0), rabta: rabta.count ?? 0,
+      };
+    },
+  });
   const scopes = new Set((access.data?.grants ?? []).map((g) => g.scope));
   /** Rabta stays with the owner unless he hands that one section out on purpose. */
   const canRabta = isOwner || scopes.has("rabta");
@@ -97,17 +157,15 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
     // The owner keeps people, approvals, Manage and the reporter desk to himself,
     // even for someone given "everything".
     if (key === "requests") return !isOwner;
-    if (key === "ai" || key === "bin" || key === "merge" || key === "notifications" || key === "voice users" || key === "verify" || key === "notes" || key === "test zone") return isOwner;
+    if (key === "bin" || key === "merge" || key === "notifications" || key === "verify" || key === "notes" || key === "test zone") return isOwner;
     if (key === "users" || key === "approvals" || key === "appeals" || key === "feedback" || key === "manage" || key === "rabta") return isOwner || (key === "rabta" && scopes.has("rabta"));
     if (everything) return true;
     switch (key) {
       case "matches": return scopes.has("competitions") || scopes.has("matches");
       case "competitions": return scopes.has("competitions") || scopes.has("matches") || scopes.has("standings");
       case "teams": return scopes.has("teams");
-      case "countries": return scopes.has("teams");
       case "players": return scopes.has("players");
       case "news": return scopes.has("news") || scopes.has("club_news");
-      case "ai": return scopes.has("ai");
       case "venues": return scopes.has("venues");
       case "channels": return scopes.has("channels");
       case "transfers": return scopes.has("transfers");
@@ -173,75 +231,120 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
     );
   }
 
+  const pending = counts.data ?? {};
+  const groups: { title: string; items: SectionKey[] }[] = [
+    { title: "Football", items: ["matches", "competitions", "teams", "players", "venues", "channels", "transfers"] },
+    { title: "Content", items: ["news", "rabta", "notifications", "tickets"] },
+    { title: "Community", items: ["users", "reports", "voice", "verify", "appeals", "feedback"] },
+    { title: "Tools", items: ["approvals", "requests", "manage", "merge", "bin", "notes", "test zone"] },
+  ];
+  const canBroadcast = isOwner || everything || scopes.has("channels") || scopes.has("matches");
+
   return (
     <AdminAbilityProvider value={{ isOwner, needsApproval: ticketsNeedApproval, competitionIds: isOwner ? [] : (access.data?.competitionIds ?? []) }}>
     <AppShell>
         <div className="min-w-0">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:flex-wrap sm:justify-between">
-            <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight sm:text-3xl">{owner ? "Owner control centre" : "Admin control centre"}</h1>
-              <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Pick a section below. Everything is grouped, so nothing needs sideways scrolling.</p>
+          <div className="admin-hero relative overflow-hidden rounded-3xl border border-primary/20 p-4 sm:p-6">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[0.65rem] font-black uppercase tracking-widest text-primary"><ShieldCheck className="h-3.5 w-3.5" /> {owner || isOwner ? "Owner" : "Admin"}</div>
+                <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{owner ? "Owner control centre" : "Admin control centre"}</h1>
+                <p className="mt-1 truncate text-xs text-muted-foreground sm:text-sm">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · {user?.email}</p>
+              </div>
+              <button aria-label="Sign out" title="Sign out"
+                onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-card/80 text-muted-foreground hover:bg-accent">
+                <LogOut className="h-4 w-4" />
+              </button>
             </div>
-            <button
-              onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-3 text-xs font-semibold hover:bg-accent sm:px-4 sm:text-sm"
-            >
-              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sign out</span>
-            </button>
+            <Link to="/" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-bold text-background transition active:scale-[0.97]">
+              <ArrowLeft className="h-4 w-4 rtl:rotate-180" /> Back to the app
+            </Link>
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {isOwner && <button onClick={() => setTab("voice users")} className="flex min-h-20 flex-col items-start justify-between rounded-lg border border-border bg-card p-3 text-left font-semibold"><ShieldCheck className="h-4 w-4" />Voice users</button>}
-            {(isOwner || everything || scopes.has("channels") || scopes.has("matches")) && (
-              <Link to="/admin/broadcast" className="flex min-h-20 flex-col items-start justify-between rounded-lg border border-primary/40 bg-primary/10 p-3 text-left font-semibold text-primary hover:border-primary">
-                <Tv className="h-4 w-4" />Broadcast Studio
-              </Link>
-            )}
-            {([
-              ["matches", CalendarDays], ["competitions", Trophy], ["teams", Shield], ["countries", Globe], ["players", Users], ["news", Newspaper], ["ai", Bot], ["venues", Landmark], ["channels", Radio], ["transfers", Repeat2], ["tickets", Ticket], ["reports", Flag], ["voice", Mic], ...(canRabta ? [["rabta", Megaphone] as const] : []), ...(isOwner ? [["users", UserCog] as const, ["approvals", CheckCheck] as const, ["appeals", LifeBuoy] as const, ["feedback", Inbox] as const] : []), ...(!isOwner ? [["requests", ClipboardList] as const] : []), ...(isOwner ? [["notifications", BellRing] as const, ["manage", KeyRound] as const, ["merge", GitMerge] as const, ["bin", Trash2] as const, ["verify", BadgeCheck] as const, ["notes", StickyNote] as const, ["test zone", FlaskConical] as const] : []),
-            ] as const)
-              .filter(([k]) => allowed(k))
-              .map(([k, Icon]) => (
-              <button key={k} onClick={() => setTab(k)} className={`flex min-h-20 flex-col items-start justify-between rounded-lg border p-3 text-left font-semibold capitalize ${tab === k ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:border-primary/50"}`}><Icon className="h-4 w-4" />{k === "ai" ? "Almail AI" : k === "bin" ? "Recycle bin" : k}</button>
-            ))}
-          </div>
+
+          {groups.map((group) => {
+            const items = group.items.filter((key) => allowed(key) && (key !== "rabta" || canRabta));
+            const showBroadcast = group.title === "Football" && canBroadcast;
+            if (items.length === 0 && !showBroadcast) return null;
+            return (
+              <section key={group.title} className="mt-6">
+                <h2 className="mb-2 px-1 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground">{group.title}</h2>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                  {items.map((key) => {
+                    const meta = SECTIONS[key];
+                    const Icon = meta.icon;
+                    const count = pending[key] ?? 0;
+                    if (key === "matches") {
+                      return (
+                        <button key={key} onClick={() => setTab(key)} className="admin-tile-main col-span-full flex items-center gap-4 rounded-3xl p-4 text-start text-primary-foreground shadow-lg transition active:scale-[0.985]">
+                          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary-foreground/15"><Icon className="h-7 w-7" /></span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-lg font-black leading-tight">{meta.label}</span>
+                            <span className="block text-xs opacity-85">{meta.hint}</span>
+                          </span>
+                          <ChevronRight className="h-5 w-5 shrink-0 opacity-80 rtl:rotate-180" />
+                        </button>
+                      );
+                    }
+                    return (
+                      <button key={key} onClick={() => setTab(key)} className="group relative flex min-h-[6.25rem] flex-col justify-between rounded-2xl border border-border bg-card p-3.5 text-start shadow-xs transition hover:border-primary/40 hover:shadow-md active:scale-[0.97]">
+                        <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground"><Icon className="h-5 w-5" /></span>
+                        {count > 0 && <span className="absolute end-3 top-3 grid h-6 min-w-6 place-items-center rounded-full bg-destructive px-1.5 text-[0.7rem] font-black text-destructive-foreground">{count}</span>}
+                        <span className="mt-3 min-w-0">
+                          <span className="block truncate text-sm font-bold">{meta.label}</span>
+                          <span className="block truncate text-[0.68rem] text-muted-foreground">{meta.hint}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {showBroadcast && (
+                    <Link to="/admin/broadcast" className="group relative flex min-h-[6.25rem] flex-col justify-between rounded-2xl border border-border bg-card p-3.5 text-start shadow-xs transition hover:border-primary/40 hover:shadow-md active:scale-[0.97]">
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground"><Tv className="h-5 w-5" /></span>
+                      <span className="mt-3 min-w-0">
+                        <span className="block truncate text-sm font-bold">Broadcast Studio</span>
+                        <span className="block truncate text-[0.68rem] text-muted-foreground">Live streams for matches</span>
+                      </span>
+                    </Link>
+                  )}
+                </div>
+              </section>
+            );
+          })}
           {!everything && !canRabta && !access.isLoading && (access.data?.grants ?? []).length === 0 && (
-            <p className="mt-6 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">You do not have access to any sections yet. The site owner decides what you can manage.</p>
+            <p className="mt-6 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">You do not have access to any sections yet. The site owner decides what you can manage.</p>
           )}
-          <Modal open={!!tab && allowed(tab)} fullPage title={tab === "ai" ? "Almail AI" : tab === "bin" ? "Recycle bin" : (tab ?? "").replace(/^./, (letter) => letter.toUpperCase())} onClose={closeSection}>
+          <Modal open={!!tab && allowed(tab)} fullPage title={tab ? SECTIONS[tab].label : ""} onClose={closeSection}>
             {tab === "matches" && allowed("matches") && <AllMatchesPanel />}
             {tab === "competitions" && allowed("competitions") && <CompetitionsPanel onOpen={setOpenComp} />}
 
             {tab === "teams" && allowed("teams") && (
               <div>
-                <p className="mb-4 text-sm text-muted-foreground">Every saved club in one place — create and edit clubs, squads and coaches without opening a competition.</p>
-                <TeamsPanel competitionId={null} lockKind="clubs" />
-              </div>
-            )}
-            {tab === "countries" && allowed("countries") && (
-              <div className="space-y-10">
-                <div>
-                  <p className="mb-4 text-sm text-muted-foreground">National teams live here, separate from clubs — squads are call-ups, so players keep their club.</p>
-                  <TeamsPanel competitionId={null} lockKind="national" />
-                </div>
-                <FifaRankingsPanel />
+                <Segmented value={teamsView} onChange={setTeamsView} options={[{ key: "clubs", label: "Clubs", icon: Shield }, { key: "countries", label: "Countries", icon: Globe }]} />
+                {teamsView === "clubs" ? (
+                  <div>
+                    <p className="mb-4 text-xs text-muted-foreground">Every saved club in one place — create and edit clubs, squads and coaches without opening a competition.</p>
+                    <TeamsPanel key="clubs" competitionId={null} lockKind="clubs" />
+                  </div>
+                ) : (
+                  <div className="space-y-10">
+                    <div>
+                      <p className="mb-4 text-xs text-muted-foreground">National teams live here, separate from clubs — squads are call-ups, so players keep their club.</p>
+                      <TeamsPanel key="national" competitionId={null} lockKind="national" />
+                    </div>
+                    <FifaRankingsPanel />
+                  </div>
+                )}
               </div>
             )}
             {tab === "players" && allowed("players") && <PlayersPanel />}
             {tab === "news" && allowed("news") && <NewsPanel />}
-             {isOwner && tab === "ai" && allowed("ai") && <AlmailAiPanel onNews={() => setTab("news")} onCompetitions={() => setTab("competitions")} onVenues={() => setTab("venues")} />}
             {tab === "venues" && allowed("venues") && <VenuesPanel />}
             {tab === "channels" && allowed("channels") && <ChannelsPanel />}
             {tab === "transfers" && allowed("transfers") && <TransfersAdminPanel />}
             {tab === "tickets" && allowed("tickets") && <TicketsPanel needsApproval={ticketsNeedApproval} />}
-            {tab === "reports" && allowed("reports") && (
-              <div className="space-y-8">
-                {isOwner && <ChatManagerPanel />}
-                <ChatReportsPanel />
-              </div>
-            )}
+            {tab === "reports" && allowed("reports") && <ReportsPanel isOwner={isOwner} />}
             {tab === "users" && isOwner && <UsersPanel />}
-            {tab === "voice users" && isOwner && <VoicePeople admin />}
-           {tab === "voice" && allowed("voice") && <VoicePanel />}
+            {tab === "voice" && allowed("voice") && <VoicePanel />}
             {tab === "approvals" && isOwner && <ApprovalsPanel />}
             {tab === "appeals" && isOwner && <AppealsPanel />}
             {tab === "feedback" && isOwner && <FeedbackPanel />}
@@ -250,11 +353,20 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             {tab === "manage" && isOwner && <ManagePanel />}
             {tab === "bin" && isOwner && <RecycleBinPanel />}
             {tab === "merge" && isOwner && <MergePanel />}
-            {isOwner && tab === "notifications" && isOwner && <NotificationsPanel />}
-            {isOwner && tab === "verify" && <VerifyPanel />}
+            {tab === "notifications" && isOwner && <NotificationsPanel />}
+            {tab === "verify" && isOwner && (
+              <div>
+                <Segmented value={verifyView} onChange={setVerifyView} options={[{ key: "requests", label: "Requests to approve", icon: BadgeCheck, count: pending["verify"] }, { key: "give", label: "Give a badge", icon: ShieldCheck }]} />
+                {verifyView === "requests" ? <VerifyPanel /> : (
+                  <div>
+                    <p className="mb-3 text-xs text-muted-foreground">Search any account and choose its badge directly, without a request.</p>
+                    <VoicePeople admin />
+                  </div>
+                )}
+              </div>
+            )}
             {isOwner && tab === "notes" && <NotesPanel />}
             {isOwner && tab === "test zone" && <TestZonePanel />}
-
           </Modal>
         </div>
       {openComp && (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
+import { useFullScreenOverlay } from "@/lib/overlay-store";
 import { ImageCropper } from "@/components/image-cropper";
 
 let openModalCount = 0;
@@ -44,21 +45,39 @@ export function Modal({ open, onClose, title, children, wide, fullPage, onSave }
       if (--openModalCount === 0) document.body.style.overflow = originalBodyOverflow;
     };
   }, [open]);
+  useFullScreenOverlay(open && !!fullPage);
   if (!open || !mounted || typeof document === "undefined") return null;
+  // A full page keeps its title bar fixed and scrolls only its own content, so
+  // pulling the list never drags the whole sheet down and shows the page behind.
+  if (fullPage) {
+    return createPortal(
+      <div role="dialog" aria-modal="true" aria-label={title} className="mas-admin-page fixed inset-0 z-[70] flex min-w-0 flex-col bg-card text-card-foreground">
+        <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card/95 px-2 pb-1.5 backdrop-blur-xl" style={{ paddingTop: "calc(0.375rem + var(--sa-top))" }}>
+          <button onClick={onClose} aria-label="Back" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-accent"><ChevronLeft className="h-6 w-6 rtl:rotate-180" /></button>
+          <h3 className="min-w-0 flex-1 truncate text-center text-base font-bold">{title}</h3>
+          {onSave ? <button type="button" onClick={onSave} className={`${btnPrimary} me-1`}>Save</button> : <span className="w-11 shrink-0" />}
+        </div>
+        <div ref={scroller} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:p-6" style={{ paddingBottom: "calc(1.5rem + var(--sa-bottom))", WebkitOverflowScrolling: "touch" }}>
+          <div className="mx-auto min-w-0 max-w-5xl [&>*]:min-w-0 [&_*]:max-w-full">{children}</div>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
   return createPortal(
     <div
       ref={scroller}
-      className={`fixed inset-0 z-[70] flex items-start justify-center overflow-x-hidden overflow-y-auto overscroll-contain bg-foreground/60 ${fullPage ? "p-0" : "p-2 backdrop-blur-sm sm:p-4"}`}
+      className="fixed inset-0 z-[70] flex items-start justify-center overflow-x-hidden overflow-y-auto overscroll-contain bg-foreground/60 p-2 backdrop-blur-sm sm:p-4"
       onClick={onClose}
       style={{ WebkitOverflowScrolling: "touch" }}
     >
       <div
         role="dialog" aria-modal="true" aria-label={title}
-        className={`${fullPage ? "min-h-[100dvh] max-w-full rounded-none" : `my-3 ${wide ? "max-w-4xl" : "max-w-lg"} rounded-3xl sm:my-8`} w-full min-w-0 max-w-full break-words border border-border bg-card p-4 shadow-2xl sm:p-6`}
-        style={{ paddingBottom: "calc(1rem + var(--sa-bottom))" }}
+        className={`my-3 ${wide ? "max-w-4xl" : "max-w-lg"} w-full min-w-0 max-w-full break-words rounded-3xl border border-border bg-card p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:my-8 sm:p-6`}
+        style={{ marginTop: "calc(0.75rem + var(--sa-top))", paddingBottom: "calc(1rem + var(--sa-bottom))" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`sticky z-10 -mx-4 mb-4 flex items-center justify-between border-b border-border bg-card px-4 pb-2 sm:-mx-6 sm:px-6 ${fullPage ? "-mt-4 top-0 sm:-mt-6" : "top-0 pt-1"}`} style={fullPage ? { paddingTop: "calc(0.75rem + var(--sa-top))" } : undefined}>
+        <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center justify-between border-b border-border bg-card px-4 pb-2 pt-1 sm:-mx-6 sm:px-6">
           <h3 className="min-w-0 truncate text-base font-bold sm:text-lg">{title}</h3>
           {onSave && <button type="button" onClick={onSave} className={`${btnPrimary} ms-auto me-2`}>Save</button>}
           <button onClick={onClose} aria-label="Close" className="-me-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm text-muted-foreground hover:bg-accent"><X className="h-5 w-5" /></button>

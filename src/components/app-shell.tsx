@@ -9,6 +9,7 @@ import { initTimeFormat } from "@/lib/time-format";
 import { BrandLogo } from "@/components/brand-logo";
 import { LiveVoiceAlert } from "@/components/live-voice-alert";
 import { PrivateCallAlerts } from "@/components/private-calls";
+import { FeedbackReplyNotice } from "@/components/feedback-reply-notice";
 import { useReminderAlerts } from "@/components/match-reminders";
 import { useAskForAlerts, useLiveEventAlerts } from "@/lib/live-alerts";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,19 @@ function SuspendedScreen({ text }: { text: string }) {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // The owner's answer to an appeal is shown right here, since a restricted person sees nothing else.
+  const answer = useQuery({
+    queryKey: ["my-appeal-answer"],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data: me } = await supabase.auth.getUser();
+      if (!me.user) return null;
+      const { data } = await supabase.from("app_feedback").select("id,admin_reply,replied_at").eq("user_id", me.user.id)
+        .like("message", "APPEAL:%").not("replied_at", "is", null).order("replied_at", { ascending: false }).limit(1).maybeSingle();
+      return data ?? null;
+    },
+  });
+
   const send = async () => {
     if (!message.trim()) return;
     setBusy(true);
@@ -58,6 +72,12 @@ function SuspendedScreen({ text }: { text: string }) {
         <p className="mt-3 text-sm text-muted-foreground">
           {label("You cannot use the app while this is in place. You can write to the owner below.", "لا يمكنك استخدام التطبيق أثناء ذلك. يمكنك مراسلة المالك أدناه.")}
         </p>
+        {answer.data?.admin_reply && (
+          <div className="mt-4 rounded-2xl border border-primary/25 bg-primary/10 p-3">
+            <div className="text-[0.65rem] font-black uppercase tracking-widest text-primary">{label("Reply from the owner", "رد المالك")}</div>
+            <p className="mt-1 whitespace-pre-wrap text-sm">{answer.data.admin_reply}</p>
+          </div>
+        )}
         {sent ? (
           <p className="mt-4 rounded-2xl bg-muted p-3 text-sm font-semibold">{label("Your appeal was sent.", "تم إرسال طلبك.")}</p>
         ) : (
@@ -220,6 +240,7 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
 
       {!bare && <LiveVoiceAlert />}
       <PrivateCallAlerts />
+      <FeedbackReplyNotice />
 
       {/* Extra bottom room so the iPhone home bar never covers page actions. */}
       <main

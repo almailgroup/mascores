@@ -638,6 +638,13 @@
       "when": 1797427787582,
       "tag": "0090_rabta_posters_approval_and_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797541557646,
+      "tag": "0091_admin_redesign_support",
+      "breakpoints": true
     }
   ]
 }

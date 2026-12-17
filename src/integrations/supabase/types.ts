@@ -3120,6 +3120,7 @@ export type Database = {
           fee: string | null
           from_club: string | null
           from_club_logo_url: string | null
+          hidden: boolean
           id: string
           moved_on: string | null
           person_id: string
@@ -3136,6 +3137,7 @@ export type Database = {
           fee?: string | null
           from_club?: string | null
           from_club_logo_url?: string | null
+          hidden?: boolean
           id?: string
           moved_on?: string | null
           person_id: string
@@ -3151,6 +3153,7 @@ export type Database = {
           fee?: string | null
           from_club?: string | null
           from_club_logo_url?: string | null
+          hidden?: boolean
           id?: string
           moved_on?: string | null
           person_id?: string
