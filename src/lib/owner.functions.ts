@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { grantTeam, isSelectedGrant } from "./grant-selection";
+import { grantTeam, isSelectedGrant, needsAdminEntry } from "./grant-selection";
 
 /** The single owner account that can hand out and take away access. */
 export const OWNER_EMAIL = "mansouralmailscores@gmail.com";
@@ -33,6 +33,36 @@ async function accountPassword(userId: string) {
   const word = words[bytes[0]! % words.length];
   const digits = String(100000 + ((bytes[1]! << 16) | (bytes[2]! << 8) | bytes[3]!) % 900000);
   return `${word}-${digits}-Mas`;
+}
+
+type OwnerAdmin = Awaited<ReturnType<typeof ownerAdmin>>;
+
+/** Looks through every account, not just the first page, so an existing email is always found. */
+async function findUserByEmail(admin: OwnerAdmin, email: string) {
+  for (let page = 1; page <= 50; page += 1) {
+    const { data: list, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) throw new Error(error.message);
+    const found = list.users.find((u) => (u.email ?? "").toLowerCase() === email);
+    if (found) return found;
+    if (list.users.length < 200) break;
+  }
+  return null;
+}
+
+/**
+ * A helper given admin sections is let straight into /admin with their own account
+ * password; without this they were asked for the separate admin unlock password,
+ * which they do not have.
+ */
+async function syncAdminEntry(admin: OwnerAdmin, userId: string) {
+  const { data: rows } = await admin.from("admin_grants").select("scope").eq("user_id", userId);
+  if (needsAdminEntry((rows ?? []).map((row) => row.scope))) {
+    const { error } = await admin.rpc("grant_admin", { _uid: userId });
+    if (error) throw new Error(error.message);
+    return;
+  }
+  const { data: main } = await admin.rpc("is_main_admin", { _uid: userId });
+  if (!main) await admin.rpc("revoke_admin", { _uid: userId });
 }
 
 /** Sends the person a sign-in email so they can get in even without the password. */
@@ -70,8 +100,6 @@ export const listManagedUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ManagedUser[]> => {
     const admin = await ownerAdmin(context.claims as Record<string, unknown>);
-    const { data: users, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-    if (error) throw new Error(error.message);
     const [{ data: grants }, { data: profiles }, { data: teams }, { data: comps }] = await Promise.all([
       admin.from("admin_grants").select("id,user_id,scope,team_id,requires_approval"),
       admin.from("profiles").select("id,display_name"),
@@ -80,7 +108,10 @@ export const listManagedUsers = createServerFn({ method: "GET" })
     ]);
     const teamName = new Map((teams ?? []).map((t) => [t.id, t.name]));
     const name = new Map((profiles ?? []).map((p) => [p.id, p.display_name]));
-    return users.users.map((u) => ({
+    // Built from the people who hold access, so nobody is missed however many accounts exist.
+    const holderIds = [...new Set((grants ?? []).map((g) => g.user_id))];
+    const holders = (await Promise.all(holderIds.map((id) => admin.auth.admin.getUserById(id)))).flatMap((res) => (res.data.user ? [res.data.user] : []));
+    return holders.map((u) => ({
       id: u.id,
       email: u.email ?? null,
       displayName: name.get(u.id) ?? null,
@@ -129,8 +160,7 @@ export const addManagedUser = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const admin = await ownerAdmin(context.claims as Record<string, unknown>);
     const email = data.email.trim().toLowerCase();
-    const { data: existing } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-    let user = existing?.users.find((u) => (u.email ?? "").toLowerCase() === email) ?? null;
+    let user: { id: string } | null = await findUserByEmail(admin, email);
     if (!user) {
       const created = await admin.auth.admin.createUser({ email, email_confirm: true });
       if (created.error) throw new Error(created.error.message);
@@ -156,6 +186,7 @@ export const addManagedUser = createServerFn({ method: "POST" })
     );
     if (error) throw new Error(error.message);
     await syncCompetitionAccess(admin, user.id, data.competitionIds ?? [], context.userId);
+    await syncAdminEntry(admin, user.id);
     const emailed = await emailSignInLink(email);
     return { ok: true as const, userId: user.id, password, emailed };
   });
@@ -189,11 +220,14 @@ export const setManagedScopes = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     // Anything the owner unticked goes away, so the list always matches the ticks.
     const { data: rows } = await admin.from("admin_grants").select("id,scope,team_id").eq("user_id", data.userId);
-    const stale = (rows ?? []).filter((row) => !isSelectedGrant(row, data.scopes, teamId)).map((row) => row.id);
+    // Rabta posting is one row per club and is edited from the Rabta section, so it is left alone here.
+    const keepRabta = !data.scopes.includes("rabta");
+    const stale = (rows ?? []).filter((row) => !(keepRabta && row.scope === "rabta") && !isSelectedGrant(row, data.scopes, teamId)).map((row) => row.id);
     if (stale.length) await admin.from("admin_grants").delete().in("id", stale);
     // Keep the approval setting the same across everything they hold.
-    await admin.from("admin_grants").update({ requires_approval: data.requiresApproval }).eq("user_id", data.userId);
+    await admin.from("admin_grants").update({ requires_approval: data.requiresApproval }).eq("user_id", data.userId).neq("scope", "rabta");
     await syncCompetitionAccess(admin, data.userId, data.competitionIds ?? [], context.userId);
+    await syncAdminEntry(admin, data.userId);
     return { ok: true as const };
   });
 
@@ -202,8 +236,23 @@ export const removeManagedGrant = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ grantId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const { data: row } = await admin.from("admin_grants").select("user_id").eq("id", data.grantId).maybeSingle();
     const { error } = await admin.from("admin_grants").delete().eq("id", data.grantId);
     if (error) throw new Error(error.message);
+    if (row?.user_id) await syncAdminEntry(admin, row.user_id);
+    return { ok: true as const };
+  });
+
+/** Takes away everything a helper was given in Manage (Rabta posting is handled in its own section). */
+export const removeManagedUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const { error } = await admin.from("admin_grants").delete().eq("user_id", data.userId).neq("scope", "rabta");
+    if (error) throw new Error(error.message);
+    await admin.from("admin_competition_access").delete().eq("user_id", data.userId);
+    await syncAdminEntry(admin, data.userId);
     return { ok: true as const };
   });
 

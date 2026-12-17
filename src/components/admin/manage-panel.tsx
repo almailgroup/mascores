@@ -1,333 +1,276 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, KeyRound, Trash2, UserPlus, LogOut, Copy, Mail, Pencil } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, Mail, Pencil, Trash2, UserPlus } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  addManagedUser, listManagedUsers, removeManagedGrant, resetManagedPassword, resendAccessEmail, setGrantApproval,
-  setManagedScopes, signOutEveryoneElse, GRANT_SCOPES, type GrantScope, type ManagedUser,
+  addManagedUser, listManagedUsers, removeManagedUser, resetManagedPassword, resendAccessEmail,
+  setManagedScopes, type GrantScope, type ManagedUser,
 } from "@/lib/owner.functions";
-
-import { Field, inputCls, btnPrimary, btnGhost, btnDanger, Modal } from "./ui";
+import { Field, inputCls, Modal } from "./ui";
+import { Empty, Face, PanelHead, Pill, SearchField, Segmented, Spinner, actionBtn, actionDanger, actionPrimary, card, useConfirm } from "./kit";
 
 const SCOPE_LABEL: Record<GrantScope, string> = {
-  all: "Everything",
-  news: "News (all clubs)",
-  club_news: "News for one club",
-  rabta: "Rabta / Ultras posts",
-  tickets: "Tickets",
-  matches: "Matches & live",
-  voice: "Voice rooms",
-  teams: "Clubs & squads",
-  players: "Players",
-  standings: "Standings",
-  transfers: "Transfers",
-  venues: "Stadiums",
-  competitions: "Competitions",
-  channels: "TV channels",
-  ai: "Almail AI tools",
-  chat: "Chat moderation",
-  scanner: "Ticket scanning only (/scanner)",
-
+  all: "Everything", news: "News", club_news: "News for one club", rabta: "Rabta posts", tickets: "Tickets",
+  matches: "Matches & live", voice: "Voice rooms", teams: "Clubs & squads", players: "Players", standings: "Standings",
+  transfers: "Transfers", venues: "Stadiums", competitions: "Competitions", channels: "TV channels", ai: "AI tools",
+  chat: "Reports & chat", scanner: "Ticket scanning",
 };
 
-/** Owner-only area: hand out limited access and decide who needs approval. */
+/** The sections a helper can be given, grouped the way the control centre groups them. */
+const GROUPS: { title: string; scopes: { scope: GrantScope; hint: string }[] }[] = [
+  { title: "Football", scopes: [
+    { scope: "matches", hint: "Scores, events, lineups and live matches" },
+    { scope: "competitions", hint: "Leagues, cups and seasons" },
+    { scope: "standings", hint: "Tables and groups" },
+    { scope: "teams", hint: "Clubs, squads and coaches" },
+    { scope: "players", hint: "Player profiles" },
+    { scope: "transfers", hint: "Player and coach moves" },
+    { scope: "venues", hint: "Stadiums" },
+    { scope: "channels", hint: "TV channels" },
+  ] },
+  { title: "Content", scopes: [
+    { scope: "news", hint: "News for every club" },
+    { scope: "club_news", hint: "News for one club only" },
+    { scope: "tickets", hint: "Create and manage tickets" },
+    { scope: "scanner", hint: "Only scan tickets at the gate" },
+  ] },
+  { title: "Community", scopes: [
+    { scope: "voice", hint: "Voice rooms and replays" },
+    { scope: "chat", hint: "Reports and match chat" },
+  ] },
+];
+
+type Secret = { email: string; password: string; emailed: boolean };
+
+/** Owner-only: who helps run the app, what each person can open, and whether their work waits for approval. */
 export function ManagePanel() {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [secret, setSecret] = useState<{ email: string; password: string; emailed: boolean } | null>(null);
-  const [editUser, setEditUser] = useState<ManagedUser | null>(null);
-  const [expandedUsers, setExpandedUsers] = useState<Set<string>>(new Set());
-  const [note, setNote] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ManagedUser | "new" | null>(null);
+  const [secret, setSecret] = useState<Secret | null>(null);
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [ask, confirmDialog] = useConfirm();
   const load = useServerFn(listManagedUsers);
-  const removeGrant = useServerFn(removeManagedGrant);
-  const approval = useServerFn(setGrantApproval);
+  const removeUser = useServerFn(removeManagedUser);
   const resetPassword = useServerFn(resetManagedPassword);
   const resendEmail = useServerFn(resendAccessEmail);
-  const signOutOthers = useServerFn(signOutEveryoneElse);
-
 
   const users = useQuery({ queryKey: ["owner-managed"], queryFn: () => load() });
   const refresh = () => qc.invalidateQueries({ queryKey: ["owner-managed"] });
-  const withAccess = (users.data ?? []).filter((u) => u.grants.length > 0);
+  const term = search.trim().toLowerCase();
+  // Rabta-only posters are managed from the Rabta section.
+  const people = (users.data ?? [])
+    .filter((u) => u.grants.some((g) => g.scope !== "rabta"))
+    .filter((u) => !term || `${u.displayName ?? ""} ${u.email ?? ""}`.toLowerCase().includes(term));
+
+  const showPassword = async (user: ManagedUser) => {
+    setBusy(user.id);
+    try { const res = await resetPassword({ data: { userId: user.id } }); setSecret({ email: user.email ?? "", password: res.password, emailed: false }); }
+    catch { toast.error("Could not load the password"); }
+    finally { setBusy(null); }
+  };
+  const emailAgain = async (user: ManagedUser) => {
+    setBusy(user.id);
+    try { const res = await resendEmail({ data: { userId: user.id } }); if (res.emailed) toast.success(`Sign-in email sent to ${user.email}`); else toast.error(`Could not email ${user.email} right now`); }
+    catch { toast.error("Could not send the email"); }
+    finally { setBusy(null); }
+  };
+  const remove = async (user: ManagedUser) => {
+    if (!(await ask({ title: `Remove ${user.displayName ?? user.email}'s access?`, body: "They can no longer open the control centre. Their account itself stays.", action: "Remove access", danger: true }))) return;
+    setBusy(user.id);
+    try { await removeUser({ data: { userId: user.id } }); toast.success("Access removed"); void refresh(); }
+    catch { toast.error("Could not remove access"); }
+    finally { setBusy(null); }
+  };
 
   return (
-    <div>
-      <div className="mb-4">
-        <h2 className="text-lg font-bold">Manage people</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Add someone, choose exactly what they can touch, and decide whether their posts wait for your approval.
-        </p>
-      </div>
-
-      <div className="mb-4 flex flex-wrap gap-2">
-        <button className={btnPrimary} onClick={() => setOpen(true)}><UserPlus className="h-3.5 w-3.5" /> Add person</button>
-        <button
-          className={btnGhost}
-          onClick={async () => {
-            if (!confirm("Sign every other account out of every device?")) return;
-            const res = await signOutOthers();
-            alert(`Signed out ${res.count} accounts.`);
-          }}
-        >
-          <LogOut className="h-3.5 w-3.5" /> Sign out everyone else
-        </button>
-      </div>
-
-      {users.isLoading && <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
+    <div className="mx-auto max-w-2xl">
+      <PanelHead icon={KeyRound} title="Manage access" subtitle="The people who help you run MaScores, and what each one can open."
+        action={<button className={actionPrimary} onClick={() => setEditing("new")}><UserPlus className="h-4 w-4" /> Add person</button>} />
+      {(users.data ?? []).length > 4 && <SearchField value={search} onChange={setSearch} placeholder="Search a name or email" />}
+      {users.isLoading && <Spinner />}
       {users.isError && <p className="text-sm text-destructive">Only the owner account can open this section.</p>}
 
-      <div className="space-y-2">
-        {withAccess.map((user) => (
-          <div key={user.id} className="rounded-2xl border border-border bg-card p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="min-w-0 flex-1 basis-[55%]">
-                <div className="truncate text-sm font-bold">{user.displayName ?? user.email}</div>
-                <div className="truncate text-[0.7rem] text-muted-foreground">{user.email}</div>
-              </div>
-              <button className={btnGhost} onClick={() => setEditUser(user)}>
-                <Pencil className="h-3.5 w-3.5" /> Manage access
-              </button>
-              <button
-                className={btnGhost}
-                onClick={async () => {
-                  const res = await resetPassword({ data: { userId: user.id } });
-                  setSecret({ email: user.email ?? "", password: res.password, emailed: res.emailed });
-                }}
-              >
-                <KeyRound className="h-3.5 w-3.5" /> Show password
-              </button>
-              <button
-                className={btnGhost}
-                onClick={async () => {
-                  const res = await resendEmail({ data: { userId: user.id } });
-                  setNote(res.emailed ? `Sign-in email sent again to ${user.email}.` : `Could not email ${user.email} right now.`);
-                }}
-              >
-                <Mail className="h-3.5 w-3.5" /> Send email again
-              </button>
-
-            </div>
-            <button type="button" aria-expanded={expandedUsers.has(user.id)} className={`${btnGhost} mt-2 w-full justify-between`} onClick={() => setExpandedUsers(previous => { const next = new Set(previous); if (next.has(user.id)) next.delete(user.id); else next.add(user.id); return next; })}>Access · {user.grants.length} {expandedUsers.has(user.id) ? "−" : "+"}</button>
-            {expandedUsers.has(user.id) && <div className="mt-2 space-y-1.5">
-              {user.grants.map((g) => (
-                <div key={g.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 px-3 py-2">
-                  <span className="min-w-0 flex-1 basis-[50%] truncate text-xs font-semibold">
-                    {SCOPE_LABEL[g.scope]}{g.teamName ? ` — ${g.teamName}` : ""}
-                  </span>
-                  <button
-                    className={`inline-flex h-7 items-center rounded-full px-3 text-[0.65rem] font-bold ${g.requiresApproval ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/15 text-emerald-600"}`}
-                    onClick={async () => { await approval({ data: { grantId: g.id, requiresApproval: !g.requiresApproval } }); refresh(); }}
-                  >
-                    {g.requiresApproval ? "Needs my approval" : "Free access"}
-                  </button>
-                  <button className={btnDanger} onClick={async () => { await removeGrant({ data: { grantId: g.id } }); refresh(); }}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+      <div className="space-y-2.5">
+        {people.map((user) => {
+          const scopes = user.grants.filter((g) => g.scope !== "rabta");
+          const everything = scopes.some((g) => g.scope === "all");
+          const review = scopes.some((g) => g.requiresApproval);
+          return (
+            <div key={user.id} className={card}>
+              <div className="flex items-center gap-3">
+                <Face name={user.displayName} className="h-11 w-11" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-bold">{user.displayName ?? user.email}</div>
+                  <div className="truncate text-xs text-muted-foreground">{user.email}</div>
                 </div>
-              ))}
-            </div>}
-          </div>
-        ))}
-        {!users.isLoading && withAccess.length === 0 && <p className="text-sm text-muted-foreground">Nobody has extra access yet.</p>}
+                <Pill tone={review ? "warning" : "success"}>{review ? "You approve" : "Free"}</Pill>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {everything ? <Pill tone="primary">Everything</Pill> : scopes.map((g) => <Pill key={g.id} tone="primary">{SCOPE_LABEL[g.scope]}{g.teamName ? ` · ${g.teamName}` : ""}</Pill>)}
+                {user.competitionIds.length > 0 && <Pill>{user.competitionIds.length} competition{user.competitionIds.length === 1 ? "" : "s"} only</Pill>}
+              </div>
+              <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-2">
+                <button className={actionPrimary} onClick={() => setEditing(user)}><Pencil className="h-4 w-4" /> Edit access</button>
+                <button className={actionBtn} disabled={busy === user.id} aria-label="Show password" title="Show password" onClick={() => void showPassword(user)}><KeyRound className="h-4 w-4" /></button>
+                <button className={actionBtn} disabled={busy === user.id} aria-label="Send sign-in email again" title="Send sign-in email again" onClick={() => void emailAgain(user)}><Mail className="h-4 w-4" /></button>
+                <button className={actionDanger} disabled={busy === user.id} aria-label="Remove access" title="Remove access" onClick={() => void remove(user)}><Trash2 className="h-4 w-4" /></button>
+              </div>
+            </div>
+          );
+        })}
       </div>
+      {!users.isLoading && !users.isError && people.length === 0 && <Empty icon={UserPlus} title="Nobody has access yet" hint="Tap Add person to give someone a part of the control centre." />}
 
-      {open && <AddPersonModal onClose={() => setOpen(false)} onDone={(s) => { setOpen(false); setSecret(s); refresh(); }} />}
-      {editUser && <EditAccessModal user={editUser} onClose={() => setEditUser(null)} onSaved={() => { setEditUser(null); refresh(); }} />}
-      {note && (
-        <Modal open onClose={() => setNote(null)} title="Email">
-          <p className="text-sm">{note}</p>
-        </Modal>
-      )}
+      {editing && <AccessEditor user={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={(created) => { setEditing(null); if (created) setSecret(created); void refresh(); }} />}
       {secret && (
-        <Modal open onClose={() => setSecret(null)} title="Share these details">
-          <p className="text-sm text-muted-foreground">This is their password. It stays the same, so you can look it up here any time.</p>
-          <div className="mt-3 space-y-2 rounded-2xl border border-border bg-muted/50 p-3 text-sm">
-            <div><span className="text-muted-foreground">Email:</span> <b>{secret.email}</b></div>
-            <div><span className="text-muted-foreground">Password:</span> <b>{secret.password}</b></div>
+        <Modal open onClose={() => setSecret(null)} title="Sign-in details">
+          <p className="text-sm text-muted-foreground">They sign in to the app with these, then open the control centre. The password stays the same, so you can look it up here any time.</p>
+          <div className="mt-3 space-y-2 rounded-2xl bg-muted/60 p-4 text-sm">
+            <div className="text-[0.6rem] font-black uppercase tracking-widest text-muted-foreground">Email</div>
+            <div className="break-all font-bold">{secret.email}</div>
+            <div className="pt-1 text-[0.6rem] font-black uppercase tracking-widest text-muted-foreground">Password</div>
+            <div className="font-mono text-lg font-bold tracking-wide">{secret.password}</div>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {secret.emailed ? "A sign-in email was sent to them as well." : "We could not email them — pass these details on yourself."}
-          </p>
-          <button className={`${btnGhost} mt-3`} onClick={() => navigator.clipboard?.writeText(`${secret.email} / ${secret.password}`)}>
-            <Copy className="h-3.5 w-3.5" /> Copy
+          {secret.emailed && <p className="mt-2 text-xs text-muted-foreground">A sign-in email was sent to them as well.</p>}
+          <button className={`${actionPrimary} mt-4 h-12 w-full text-sm`} onClick={() => { void navigator.clipboard?.writeText(`${secret.email}\n${secret.password}`); toast.success("Copied"); }}>
+            <Copy className="h-4 w-4" /> Copy both
           </button>
         </Modal>
       )}
-
+      {confirmDialog}
     </div>
   );
 }
 
-/** Lets the owner tie a helper to certain competitions. Nothing ticked = every competition. */
-function CompetitionPicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
-  const [search, setSearch] = useState("");
-  const comps = useQuery({
-    queryKey: ["owner-competitions"],
-    queryFn: async () => (await supabase.from("competitions").select("id,name,country").order("name")).data ?? [],
-  });
-  const needle = search.trim().toLowerCase();
-  const list = (comps.data ?? []).filter((c) => !needle || `${c.name} ${c.country ?? ""}`.toLowerCase().includes(needle)).slice(0, 120);
-  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (on: boolean) => void; label: string; hint?: string }) {
   return (
-    <Field label="Which competitions can they manage? (leave empty for all)">
-      <input className={inputCls} placeholder="Search competitions…" value={search} onChange={(e) => setSearch(e.target.value)} />
-      <div className="mt-2 max-h-52 space-y-1 overflow-y-auto rounded-xl border border-border p-1">
-        {list.map((c) => {
-          const on = value.includes(c.id);
-          return (
-            <button key={c.id} type="button" onClick={() => toggle(c.id)}
-              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-start text-xs font-semibold ${on ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent"}`}>
-              <span className="min-w-0 truncate">{c.name}{c.country ? ` · ${c.country}` : ""}</span>
-              {on && <span>✓</span>}
-            </button>
-          );
-        })}
-        {list.length === 0 && <p className="p-3 text-xs text-muted-foreground">No matching competition.</p>}
-      </div>
-      <p className="mt-1 text-[0.65rem] text-muted-foreground">
-        {value.length === 0 ? "They can manage every competition and club." : `Only ${value.length} competition${value.length === 1 ? "" : "s"} and the clubs inside them.`}
-      </p>
-    </Field>
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex w-full items-center gap-3 px-3.5 py-3 text-start">
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{label}</span>
+        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+      </span>
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-primary" : "bg-muted-foreground/30"}`}>
+        <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-background shadow transition-all ${on ? "start-[1.375rem]" : "start-0.5"}`} />
+      </span>
+    </button>
   );
 }
 
-function AddPersonModal({ onClose, onDone }: { onClose: () => void; onDone: (secret: { email: string; password: string; emailed: boolean } | null) => void }) {
+/** One screen for adding a person or changing what they can open: three plain questions. */
+function AccessEditor({ user, onClose, onSaved }: { user: ManagedUser | null; onClose: () => void; onSaved: (created: Secret | null) => void }) {
+  const held = (user?.grants ?? []).filter((g) => g.scope !== "rabta" && g.scope !== "ai");
   const [email, setEmail] = useState("");
-  const [scopes, setScopes] = useState<GrantScope[]>(["news"]);
-  const [teamId, setTeamId] = useState("");
-  const [competitionIds, setCompetitionIds] = useState<string[]>([]);
-  const [requiresApproval, setRequiresApproval] = useState(true);
+  const [level, setLevel] = useState<"all" | "some">(held.some((g) => g.scope === "all") || !user ? (user ? "all" : "some") : "some");
+  const [scopes, setScopes] = useState<GrantScope[]>(held.filter((g) => g.scope !== "all").map((g) => g.scope));
+  const [teamId, setTeamId] = useState(held.find((g) => g.scope === "club_news")?.teamId ?? "");
+  const [limitCompetitions, setLimitCompetitions] = useState((user?.competitionIds ?? []).length > 0);
+  const [competitionIds, setCompetitionIds] = useState<string[]>(user?.competitionIds ?? []);
+  const [compSearch, setCompSearch] = useState("");
+  const [requiresApproval, setRequiresApproval] = useState(user ? held.some((g) => g.requiresApproval) : true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const add = useServerFn(addManagedUser);
-
-  const teams = useQuery({
-    queryKey: ["owner-teams"],
-    queryFn: async () => (await supabase.from("teams").select("id,name").order("name")).data ?? [],
-  });
-
-  const needsTeam = scopes.includes("club_news") || scopes.includes("rabta");
-  const toggle = (scope: GrantScope) =>
-    setScopes((list) => (list.includes(scope) ? list.filter((item) => item !== scope) : [...list, scope]));
-
-  const submit = async () => {
-    setBusy(true); setError(null);
-    try {
-      const res = await add({ data: { email, scopes, teamId: needsTeam ? (teamId || null) : null, competitionIds, requiresApproval } });
-      onDone(res.password ? { email: email.trim().toLowerCase(), password: res.password, emailed: res.emailed } : null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save that.");
-    } finally { setBusy(false); }
-  };
-
-  return (
-    <Modal open onClose={onClose} title="Add person">
-      <div className="space-y-3">
-        <Field label="Their email"><input className={inputCls} inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></Field>
-        <Field label="What can they reach? (pick as many as you like)">
-          <div className="grid grid-cols-2 gap-1.5">
-            {GRANT_SCOPES.map((s) => {
-              const on = scopes.includes(s);
-              return (
-                <button key={s} type="button" onClick={() => toggle(s)}
-                  className={`rounded-xl border px-3 py-2 text-start text-xs font-semibold ${on ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>
-                  {SCOPE_LABEL[s]}
-                </button>
-              );
-            })}
-          </div>
-        </Field>
-        {needsTeam && (
-          <Field label="Which club?">
-            <select className={inputCls} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-              <option value="">Pick a club…</option>
-              {(teams.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </Field>
-        )}
-        <CompetitionPicker value={competitionIds} onChange={setCompetitionIds} />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={requiresApproval} onChange={(e) => setRequiresApproval(e.target.checked)} />
-          Their posts wait for my approval
-        </label>
-        {error && <p className="text-xs text-destructive">{error}</p>}
-        <div className="flex gap-2">
-          <button className={btnPrimary} disabled={busy || !email || scopes.length === 0 || (needsTeam && !teamId)} onClick={submit}>
-            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save access
-          </button>
-          <button className={btnGhost} onClick={onClose}>Cancel</button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-/** Changes what an existing person can reach — ticks are added or removed, nobody is deleted. */
-function EditAccessModal({ user, onClose, onSaved }: { user: ManagedUser; onClose: () => void; onSaved: () => void }) {
-  const [scopes, setScopes] = useState<GrantScope[]>(user.grants.map((g) => g.scope));
-  const [teamId, setTeamId] = useState(user.grants.find((g) => g.teamId)?.teamId ?? "");
-  const [competitionIds, setCompetitionIds] = useState<string[]>(user.competitionIds ?? []);
-  const [requiresApproval, setRequiresApproval] = useState(user.grants.some((g) => g.requiresApproval));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const save = useServerFn(setManagedScopes);
 
-  const teams = useQuery({
-    queryKey: ["owner-teams"],
-    queryFn: async () => (await supabase.from("teams").select("id,name").order("name")).data ?? [],
-  });
+  const teams = useQuery({ queryKey: ["owner-teams"], queryFn: async () => (await supabase.from("teams").select("id,name").order("name")).data ?? [] });
+  const comps = useQuery({ queryKey: ["owner-competitions"], queryFn: async () => (await supabase.from("competitions").select("id,name,country").order("name")).data ?? [] });
 
-  const needsTeam = scopes.includes("club_news") || scopes.includes("rabta");
-  const toggle = (scope: GrantScope) =>
-    setScopes((list) => (list.includes(scope) ? list.filter((item) => item !== scope) : [...list, scope]));
+  const chosen: GrantScope[] = level === "all" ? ["all"] : scopes;
+  const needsTeam = chosen.includes("club_news");
+  const toggle = (scope: GrantScope, on: boolean) => setScopes((list) => (on ? [...new Set([...list, scope])] : list.filter((item) => item !== scope)));
+  const needle = compSearch.trim().toLowerCase();
+  const compList = (comps.data ?? []).filter((c) => !needle || `${c.name} ${c.country ?? ""}`.toLowerCase().includes(needle)).slice(0, 100);
+  const ready = chosen.length > 0 && (!needsTeam || !!teamId) && (!!user || /\S+@\S+\.\S+/.test(email.trim()));
 
   const submit = async () => {
+    if (!ready || busy) return;
     setBusy(true); setError(null);
+    const payload = { scopes: chosen, teamId: needsTeam ? (teamId || null) : null, competitionIds: limitCompetitions ? competitionIds : [], requiresApproval };
     try {
-      await save({ data: { userId: user.id, scopes, teamId: needsTeam ? (teamId || null) : null, competitionIds, requiresApproval } });
-      onSaved();
+      if (user) { await save({ data: { userId: user.id, ...payload } }); toast.success("Access saved"); onSaved(null); }
+      else {
+        const res = await add({ data: { email, ...payload } });
+        toast.success("Person added");
+        onSaved(res.password ? { email: email.trim().toLowerCase(), password: res.password, emailed: res.emailed } : null);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save that.");
     } finally { setBusy(false); }
   };
 
+  const heading = (step: number, text: string) => <div className="mb-2 px-1 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground">{step} · {text}</div>;
+  const first = user ? 1 : 2;
   return (
-    <Modal open onClose={onClose} title={`Access for ${user.displayName ?? user.email ?? "this person"}`}>
-      <div className="space-y-3">
-        <Field label="What can they reach? (pick as many as you like)">
-          <div className="grid grid-cols-2 gap-1.5">
-            {GRANT_SCOPES.map((s) => {
-              const on = scopes.includes(s);
-              return (
-                <button key={s} type="button" onClick={() => toggle(s)}
-                  className={`rounded-xl border px-3 py-2 text-start text-xs font-semibold ${on ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}>
-                  {SCOPE_LABEL[s]}
-                </button>
-              );
-            })}
-          </div>
-        </Field>
-        {needsTeam && (
-          <Field label="Which club?">
-            <select className={inputCls} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-              <option value="">Pick a club…</option>
-              {(teams.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </Field>
+    <Modal open fullPage onClose={onClose} title={user ? user.displayName ?? user.email ?? "Edit access" : "Add person"}>
+      <div className="mx-auto max-w-xl space-y-6 pb-6">
+        {!user && (
+          <section>
+            {heading(1, "Who")}
+            <Field label="Their email"><input autoFocus className={inputCls} inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></Field>
+            <p className="mt-1.5 px-1 text-xs text-muted-foreground">If they have no account yet, one is made and you get their password to pass on.</p>
+          </section>
         )}
-        <CompetitionPicker value={competitionIds} onChange={setCompetitionIds} />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={requiresApproval} onChange={(e) => setRequiresApproval(e.target.checked)} />
-          Their new posts and tickets wait for my approval
-        </label>
-        {error && <p className="text-xs text-destructive">{error}</p>}
-        <div className="flex gap-2">
-          <button className={btnPrimary} disabled={busy || scopes.length === 0 || (needsTeam && !teamId)} onClick={submit}>
-            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save access
-          </button>
-          <button className={btnGhost} onClick={onClose}>Cancel</button>
-        </div>
+
+        <section>
+          {heading(first, "What can they open")}
+          <Segmented value={level} onChange={setLevel} options={[{ key: "some", label: "Only some sections" }, { key: "all", label: "Everything" }]} />
+          {level === "all" ? (
+            <p className="rounded-2xl bg-primary/5 p-4 text-sm text-muted-foreground">They can open every football and content section. Users, appeals, feedback, notifications, the recycle bin and this page always stay with you.</p>
+          ) : (
+            <div className="space-y-4">
+              {GROUPS.map((group) => (
+                <div key={group.title}>
+                  <div className="mb-1 px-1 text-xs font-bold">{group.title}</div>
+                  <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+                    {group.scopes.map(({ scope, hint }) => <Switch key={scope} on={scopes.includes(scope)} onChange={(on) => toggle(scope, on)} label={SCOPE_LABEL[scope]} hint={hint} />)}
+                  </div>
+                </div>
+              ))}
+              {needsTeam && (
+                <Field label="News for which club?">
+                  <select className={inputCls} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+                    <option value="">Pick a club…</option>
+                    {(teams.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                </Field>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section>
+          {heading(first + 1, "Limits")}
+          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+            <Switch on={requiresApproval} onChange={setRequiresApproval} label="Their work waits for my approval" hint="New players, teams, matches and tickets show in Admin work first" />
+            <Switch on={limitCompetitions} onChange={setLimitCompetitions} label="Only certain competitions" hint={limitCompetitions ? `${competitionIds.length} chosen` : "Off — they can work on every competition"} />
+          </div>
+          {limitCompetitions && (
+            <div className="mt-3">
+              <SearchField value={compSearch} onChange={setCompSearch} placeholder="Search competitions" />
+              <div className="max-h-64 space-y-1 overflow-y-auto rounded-2xl border border-border p-1.5">
+                {compList.map((c) => {
+                  const on = competitionIds.includes(c.id);
+                  return (
+                    <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => setCompetitionIds((ids) => (on ? ids.filter((id) => id !== c.id) : [...ids, c.id]))}
+                      className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-start text-sm ${on ? "bg-primary/10 font-semibold text-primary" : "hover:bg-accent"}`}>
+                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md ${on ? "bg-primary text-primary-foreground" : "border border-border"}`}>{on && <Check className="h-3.5 w-3.5" />}</span>
+                      <span className="min-w-0 flex-1 truncate">{c.name}{c.country ? ` · ${c.country}` : ""}</span>
+                    </button>
+                  );
+                })}
+                {compList.length === 0 && <p className="p-3 text-xs text-muted-foreground">No matching competition.</p>}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {error && <p className="rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">{error}</p>}
+        <button className={`${actionPrimary} h-12 w-full text-sm`} disabled={!ready || busy} onClick={() => void submit()}>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />} {user ? "Save access" : "Add person"}
+        </button>
       </div>
     </Modal>
   );

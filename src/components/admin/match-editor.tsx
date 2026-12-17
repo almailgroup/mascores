@@ -12,7 +12,9 @@ import {
 } from "@/lib/db";
 import { Field, Modal, inputCls, btnPrimary, btnGhost, btnDanger } from "./ui";
 import { VenueSelect } from "./venue-select";
-import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv } from "lucide-react";
+import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv, Shield, CalendarClock, MapPin, Clapperboard, Loader2 } from "lucide-react";
+import { playSavedChime } from "@/lib/ui-chime";
+import { triggerSelectionHaptic } from "@/lib/haptics";
 import { TeamCrest } from "@/components/team-crest";
 import { MatchBroadcastModal } from "./match-broadcast-panel";
 import { EventIcon, hasEventArt } from "@/components/event-icon";
@@ -323,10 +325,13 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
   // Awarded matches either keep the current score (both boxes empty) or take a typed final result.
   const [awardHome, setAwardHome] = useState("");
   const [awardAway, setAwardAway] = useState("");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const save = async () => {
+    if (saveState === "saving") return;
+    setSaveState("saving");
     const awardedScore = form.status === "awarded" && awardHome.trim() !== "" && awardAway.trim() !== ""
       ? { home_score: Math.max(0, Math.round(Number(awardHome))), away_score: Math.max(0, Math.round(Number(awardAway))) } : {};
-    await supabase.from("matches").update({
+    const { error } = await supabase.from("matches").update({
       home_team_id: form.home_team_id ?? null,
       away_team_id: form.away_team_id ?? null,
       kickoff_at: form.kickoff_at ?? null,
@@ -345,62 +350,108 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
       timer_started_at: ["live", "ht"].includes(form.status ?? "") ? form.timer_started_at ?? null : null,
       ...awardedScore,
     }).eq("id", match.id);
+    if (error) { setSaveState("idle"); toast.error("Could not save the details. Try again."); return; }
     if (notifyHighlights && form.highlight_url) {
       await supabase.rpc("send_highlights_push", { _match_id: match.id });
       setNotifyHighlights(false);
     }
+    // Seen, heard and felt: the button turns into a tick, a pop-up confirms, and the phone taps.
+    setSaveState("saved");
+    toast.success("Match details saved");
+    playSavedChime();
+    void triggerSelectionHaptic();
+    window.setTimeout(() => setSaveState("idle"), 1800);
     onSaved();
   };
   const local = form.kickoff_at ? new Date(new Date(form.kickoff_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
 
+  const homeTeam = teams.find((t) => t.id === form.home_team_id);
+  const awayTeam = teams.find((t) => t.id === form.away_team_id);
+  const group = "rounded-2xl border border-border bg-card p-4";
+  const groupTitle = (Icon: typeof Info, title: string, hint?: string) => (
+    <div className="mb-3 flex items-center gap-2.5">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
+      <div className="min-w-0"><div className="text-sm font-bold leading-tight">{title}</div>{hint && <div className="text-xs text-muted-foreground">{hint}</div>}</div>
+    </div>
+  );
+
   return (
-    <div className="space-y-5">
-      <section className="rounded-lg border border-border bg-background/40 p-4">
-        <div className="mb-4"><h3 className="font-bold">Match information</h3><p className="text-xs text-muted-foreground">Schedule the fixture and set its basic presentation.</p></div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Home team">
-          <select className={inputCls} value={form.home_team_id ?? ""} onChange={(e) => setForm({ ...form, home_team_id: e.target.value || null })}>
-            <option value="">— select —</option>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Away team">
-          <select className={inputCls} value={form.away_team_id ?? ""} onChange={(e) => setForm({ ...form, away_team_id: e.target.value || null })}>
-            <option value="">— select —</option>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Date & time">
-          <input type="datetime-local" className={inputCls} value={local}
-            onChange={(e) => setForm({ ...form, kickoff_at: e.target.value ? new Date(e.target.value).toISOString() : null })} />
-        </Field>
-        {!form.kickoff_at && <Field label="Announced date (time TBD)"><input type="date" className={inputCls} value={form.kickoff_date ?? ""} onChange={(e) => setForm({ ...form, kickoff_date: e.target.value || null })} /></Field>}
-        <Field label="Stage">
-          <select className={inputCls} value={stage} onChange={(e) => setStage(e.target.value as typeof stage)}>
-            <option value="league">League / group round</option>
-            <option value="qualification">Qualification round</option>
-            <option value="knockout">Knockout</option>
-          </select>
-        </Field>
-        {stage === "knockout" && <Field label="Knockout round">
-          <select className={inputCls} value={knockout} onChange={(e) => setKnockout(e.target.value)}>
-            {KNOCKOUTS.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
-        </Field>}
-        {stage === "qualification" && <Field label="Qualification round number"><input type="number" min={1} inputMode="numeric" className={inputCls} placeholder="1" value={qualNo ?? ""} onChange={(e) => setQualNo(e.target.value ? Number(e.target.value) : null)} /></Field>}
-        {stage === "league" && <Field label="Round number"><input type="number" min={1} inputMode="numeric" className={inputCls} placeholder="1" value={form.round_number ?? ""} onChange={(e) => setForm({ ...form, round_number: e.target.value ? Number(e.target.value) : null })} /></Field>}
-        <div className="sm:col-span-2">
-          <Field label="Venue"><VenueSelect venue={form.venue} city={form.city} onChange={(v, c) => setForm({ ...form, venue: v, city: c })} /></Field>
+    <div className="space-y-3 pb-24">
+      <div className="px-1"><h3 className="text-base font-bold">Match information</h3><p className="text-xs text-muted-foreground">Change anything below, then tap Save details at the bottom.</p></div>
+
+      <section className={group}>
+        {groupTitle(Shield, "Teams")}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
+          <div className="min-w-0">
+            <div className="mb-2 flex justify-center"><TeamCrest name={homeTeam?.name ?? "Home"} logo={homeTeam?.logo_url ?? null} className="h-12 w-12" /></div>
+            <Field label="Home team">
+              <select className={inputCls} value={form.home_team_id ?? ""} onChange={(e) => setForm({ ...form, home_team_id: e.target.value || null })}>
+                <option value="">— select —</option>
+                {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </Field>
+          </div>
+          <span className="pb-3 text-xs font-black text-muted-foreground">VS</span>
+          <div className="min-w-0">
+            <div className="mb-2 flex justify-center"><TeamCrest name={awayTeam?.name ?? "Away"} logo={awayTeam?.logo_url ?? null} className="h-12 w-12" /></div>
+            <Field label="Away team">
+              <select className={inputCls} value={form.away_team_id ?? ""} onChange={(e) => setForm({ ...form, away_team_id: e.target.value || null })}>
+                <option value="">— select —</option>
+                {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </Field>
+          </div>
         </div>
-        <Field label="Referee"><input className={inputCls} value={form.referee ?? ""} onChange={(e) => setForm({ ...form, referee: e.target.value })} /></Field>
-        <Field label="Highlights link"><input className={inputCls} placeholder="YouTube link" value={form.highlight_url ?? ""} onChange={(e) => setForm({ ...form, highlight_url: e.target.value })} />
-          <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={notifyHighlights} onChange={(e) => setNotifyHighlights(e.target.checked)} /> Send "Highlights available" notification on save</label></Field>
-        <div className="sm:col-span-2"><Field label="Notes"><textarea rows={2} className={inputCls} value={form.notes ?? ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field></div>
-      </div>
-      <div className="mt-4 flex justify-end"><button className={btnPrimary} onClick={save}>Save details</button></div>
       </section>
-      <section className="rounded-lg border border-border bg-background/40 p-4">
-        <h3 className="font-bold">Match status</h3>
+
+      <section className={group}>
+        {groupTitle(CalendarClock, "Date and round", "Leave the time empty when only the date is announced.")}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Date & time">
+            <input type="datetime-local" className={inputCls} value={local}
+              onChange={(e) => setForm({ ...form, kickoff_at: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+          </Field>
+          {!form.kickoff_at && <Field label="Announced date (time TBD)"><input type="date" className={inputCls} value={form.kickoff_date ?? ""} onChange={(e) => setForm({ ...form, kickoff_date: e.target.value || null })} /></Field>}
+          <div className="sm:col-span-2">
+            <div className="mb-1 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground">Stage</div>
+            <div role="tablist" className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
+              {([["league", "League / group"], ["qualification", "Qualification"], ["knockout", "Knockout"]] as const).map(([key, text]) => (
+                <button key={key} type="button" role="tab" aria-selected={stage === key} onClick={() => setStage(key)} className={`h-10 truncate rounded-xl px-2 text-xs font-bold transition ${stage === key ? "bg-card shadow-sm" : "text-muted-foreground"}`}>{text}</button>
+              ))}
+            </div>
+          </div>
+          {stage === "knockout" && <Field label="Knockout round">
+            <select className={inputCls} value={knockout} onChange={(e) => setKnockout(e.target.value)}>
+              {KNOCKOUTS.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </Field>}
+          {stage === "qualification" && <Field label="Qualification round number"><input type="number" min={1} inputMode="numeric" className={inputCls} placeholder="1" value={qualNo ?? ""} onChange={(e) => setQualNo(e.target.value ? Number(e.target.value) : null)} /></Field>}
+          {stage === "league" && <Field label="Round number"><input type="number" min={1} inputMode="numeric" className={inputCls} placeholder="1" value={form.round_number ?? ""} onChange={(e) => setForm({ ...form, round_number: e.target.value ? Number(e.target.value) : null })} /></Field>}
+        </div>
+      </section>
+
+      <section className={group}>
+        {groupTitle(MapPin, "Stadium and referee")}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2"><Field label="Venue"><VenueSelect venue={form.venue} city={form.city} onChange={(v, c) => setForm({ ...form, venue: v, city: c })} /></Field></div>
+          <Field label="Referee"><input className={inputCls} value={form.referee ?? ""} onChange={(e) => setForm({ ...form, referee: e.target.value })} /></Field>
+        </div>
+      </section>
+
+      <section className={group}>
+        {groupTitle(Clapperboard, "Highlights and notes")}
+        <div className="grid gap-3">
+          <Field label="Highlights link"><input className={inputCls} placeholder="YouTube link" value={form.highlight_url ?? ""} onChange={(e) => setForm({ ...form, highlight_url: e.target.value })} /></Field>
+          <button type="button" role="switch" aria-checked={notifyHighlights} onClick={() => setNotifyHighlights(!notifyHighlights)} className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5 text-start">
+            <span className="min-w-0 flex-1 text-xs font-semibold">Send “Highlights available” notification when I save</span>
+            <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${notifyHighlights ? "bg-primary" : "bg-muted-foreground/30"}`}><span className={`absolute top-0.5 h-6 w-6 rounded-full bg-background shadow transition-all ${notifyHighlights ? "start-[1.375rem]" : "start-0.5"}`} /></span>
+          </button>
+          <Field label="Notes"><textarea rows={2} className={inputCls} value={form.notes ?? ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-4">
+        <h3 className="text-sm font-bold">Match status</h3>
         <p className="mt-1 text-xs text-muted-foreground">Use the Live tab to run the clock and add events. Choose a final or interrupted state there when play ends.</p>
         <div className="mt-3 flex flex-wrap gap-2">{["scheduled", "postponed", "cancelled", "interrupted", "awarded"].map((status) => <button key={status} type="button" onClick={() => setForm({ ...form, status, timer_running: false })} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${form.status === status ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>{STATUS_LABELS[status]}</button>)}</div>
         {form.status === "awarded" && (
@@ -415,6 +466,14 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
           </div>
         )}
       </section>
+
+      {/* Always in reach: the button shows the save happening and then a tick. */}
+      <div className="sticky bottom-0 z-10 -mx-1 px-1 pt-2" style={{ paddingBottom: "calc(0.5rem + var(--sa-bottom))" }}>
+        <button type="button" onClick={() => void save()} disabled={saveState === "saving"} aria-live="polite"
+          className={`flex h-13 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold shadow-lg transition-all duration-300 active:scale-[0.98] ${saveState === "saved" ? "save-pop bg-success text-success-foreground" : "bg-primary text-primary-foreground"}`}>
+          {saveState === "saving" ? <><Loader2 className="h-5 w-5 animate-spin" /> Saving…</> : saveState === "saved" ? <><Check className="h-5 w-5" /> Saved</> : "Save details"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -661,6 +720,13 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
     await supabase.from("matches").update({ lineup_mode: mode }).eq("id", match.id);
     onSaved();
   };
+  // A match with nobody picked yet opens on the pitch; list only is a choice the admin makes afterwards.
+  const openedOnPitch = useRef(false);
+  useEffect(() => {
+    if (openedOnPitch.current || !lineupsQ.isSuccess) return;
+    openedOnPitch.current = true;
+    if (lineupsQ.data.length === 0 && match.lineup_mode === "list") void setLineupMode("formation");
+  }, [lineupsQ.isSuccess]);
 
   // Each side starts with whoever currently manages that club; the admin can
   // still swap in a previous coach afterwards.

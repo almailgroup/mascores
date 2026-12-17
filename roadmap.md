@@ -79,30 +79,31 @@
 - [ ] Owner to confirm while signed in: Rabta Access tab, awarded and penalty prompts, note photos (owner-only screens could not be opened from the sandbox)
 
 ## Dec 18 admin list
-- [ ] A1 Verify + Voice user merged into one section with two tabs
-- [ ] A2 Teams + Countries merged with a tab bar
-- [ ] A3 Matches on top, full width
-- [ ] A4 Return button out of admin
-- [ ] A5 Players redesign (no scrolling to the bottom)
-- [ ] A6 News: reporter applications tab and article approval tab
-- [ ] A7 Remove Almail AI box (keep features)
-- [ ] A8 Venues and Channels: add from the top, modern
-- [ ] A9 Transfers section: hide transfers from public page
-- [ ] A10 Tickets admin redesign
-- [ ] A11 Reports redesign with actions
-- [ ] A12 Voice rooms redesign, inline playback
-- [ ] A13 Users redesign
-- [ ] A14 Approvals renamed and redesigned
-- [ ] A15 Appeals redesign + custom message / accepted / denied
-- [ ] A16 Feedback redesign; user sees requests and replies; settings box
-- [ ] A17 Notifications admin: page picker; recently sent only owner's
-- [ ] A18 Manage: remove sign out everyone; simpler access editor
-- [ ] A19 Admin password after granting admin — recheck
-- [ ] A20 Merge modern
-- [ ] A21 Recycle bin modern + permanent delete with typed confirmation
-- [ ] A22 Notes modern
-- [ ] A23 Test zone: no forced kickoff in 2 minutes, modern
-- [ ] A24 Owner control centre outside redesign
-- [ ] A25 Section sheet scroll pulls whole page; competitions list redesign
-- [ ] A26 Lineups default to pitch
-- [ ] A27 Save details feedback + match information redesign
+- [x] A1 Verify + Voice user merged into one section with two tabs
+- [x] A2 Teams + Countries merged with a tab bar
+- [x] A3 Matches on top, full width
+- [x] A4 Return button out of admin
+- [x] A5 Players redesign (no scrolling to the bottom)
+- [x] A6 News: reporter applications tab and article approval tab
+- [x] A7 Remove Almail AI box (keep features)
+- [x] A8 Venues and Channels: add from the top, modern
+- [x] A9 Transfers section: hide transfers from public page
+- [x] A10 Tickets admin redesign
+- [x] A11 Reports redesign with actions
+- [x] A12 Voice rooms redesign, inline playback
+- [x] A13 Users redesign
+- [x] A14 Approvals renamed and redesigned
+- [x] A15 Appeals redesign + custom message / accepted / denied
+- [x] A16 Feedback redesign; user sees requests and replies; settings box
+- [x] A17 Notifications admin: page picker; recently sent only owner's
+- [x] A18 Manage: remove sign out everyone; simpler access editor
+- [x] A19 Admin password after granting admin — recheck
+- [x] A20 Merge modern
+- [x] A21 Recycle bin modern + permanent delete with typed confirmation
+- [x] A22 Notes modern
+- [x] A23 Test zone: no forced kickoff in 2 minutes, modern
+- [x] A24 Owner control centre outside redesign
+- [x] A25 Section sheet scroll pulls whole page; competitions list redesign
+- [x] A26 Lineups default to pitch
+- [x] A27 Save details feedback + match information redesign
+- [ ] Owner to confirm while signed in: every redesigned admin section (owner-only screens could not be opened from the sandbox), adding a new helper and signing in with the shown password, reply pop-up on a second account

@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase, type Player, type Team, type Competition } from "@/lib/db";
-import { inputCls, btnPrimary, btnGhost, btnDanger } from "./ui";
+import { Modal } from "./ui";
+import { toast } from "sonner";
+import { Empty, PanelHead, SearchField, Segmented, Spinner, actionBtn, actionPrimary, card, useConfirm } from "./kit";
 import { PlayerEditor } from "./player-editor";
 import { releasePlayerToFreeAgent, deletePlayerForever } from "@/lib/player-moves";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -11,7 +13,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { PlayerBatchImport } from "./player-batch-import";
 import { useAdminAbility } from "@/lib/admin-ability";
 import { requestReview } from "@/lib/review";
-import { Plus, Sparkles, Pencil, Trash2, UserMinus, Users, ChevronRight, ChevronDown, X } from "lucide-react";
+import { Plus, Sparkles, Pencil, Shield, Trash2, UserMinus, Users, ChevronRight, X } from "lucide-react";
 
 type Row = Player & { team: Pick<Team, "id" | "name"> | null };
 
@@ -21,9 +23,11 @@ export function PlayersPanel() {
   const [term, setTerm] = useState("");
   const [scope, setScope] = useState<"all" | "free">("all");
   const [editing, setEditing] = useState<Partial<Player> | null>(null);
-  const [openCountry, setOpenCountry] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [pickView, setPickView] = useState<"club" | "competition" | "country">("club");
+  const [pickSearch, setPickSearch] = useState("");
+  const [ask, confirmDialog] = useConfirm();
   const [confirmPlayer, setConfirmPlayer] = useState<Row | null>(null);
-  const [openComp, setOpenComp] = useState<string | null>(null);
   const [teamFilter, setTeamFilter] = useState<{ id: string; name: string } | null>(null);
   const [compFilter, setCompFilter] = useState<{ id: string; name: string } | null>(null);
   const [countryFilter, setCountryFilter] = useState<string | null>(null);
@@ -81,106 +85,90 @@ export function PlayersPanel() {
   });
   const invalidate = () => qc.invalidateQueries({ queryKey: ["admin", "all-players"] });
   const clearFilters = () => { setTeamFilter(null); setCompFilter(null); setCountryFilter(null); };
+  const release = async (player: Row) => {
+    if (!(await ask({ title: `Release ${player.name}?`, body: `He leaves ${player.team?.name ?? "his club"} and becomes a free agent.`, action: "Release" }))) return;
+    await releasePlayerToFreeAgent(player, player.team?.name ?? null);
+    toast.success(`${player.name} is now a free agent`);
+    invalidate();
+  };
+
+  const filterLabel = teamFilter?.name ?? compFilter?.name ?? countryFilter;
+  const needle = pickSearch.trim().toLowerCase();
+  const pickRows: { key: string; label: string; sub?: string; logo?: string | null; flag?: string | null; onPick: () => void }[] =
+    pickView === "club"
+      ? (tree.data?.teams ?? []).filter((t) => !needle || t.name.toLowerCase().includes(needle)).slice(0, 80).map((t) => ({ key: t.id, label: t.name, sub: t.country ?? "", logo: t.logo_url, onPick: () => { setTeamFilter({ id: t.id, name: t.name }); setCompFilter(null); setCountryFilter(null); setScope("all"); } }))
+      : pickView === "competition"
+        ? (tree.data?.competitions ?? []).filter((c) => !needle || c.name.toLowerCase().includes(needle)).map((c) => ({ key: c.id, label: c.name, sub: c.country ?? "", onPick: () => { setCompFilter({ id: c.id, name: c.name }); setTeamFilter(null); setCountryFilter(null); setScope("all"); } }))
+        : countries.filter((c) => !needle || c.name.toLowerCase().includes(needle)).map((c) => ({ key: c.name, label: c.name, flag: c.code ?? c.name, onPick: () => { setCountryFilter(c.name); setTeamFilter(null); setCompFilter(null); setScope("all"); } }));
 
   return (
-    <div>
-      {reviewNote && <div className="mb-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-700 dark:text-amber-300">{reviewNote}</div>}
+    <div className="mx-auto max-w-3xl">
+      {reviewNote && <div className="mb-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm font-semibold text-warning">{reviewNote}</div>}
       <PlayerBatchImport open={batchOpen} onClose={() => setBatchOpen(false)} teamId={teamFilter?.id ?? null} onSaved={invalidate} />
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><Users className="h-5 w-5" /></div>
-        <div><h2 className="text-lg font-bold">Player library</h2><p className="text-xs text-muted-foreground">Edit anyone, release players to free agents or remove them from the database.</p></div>
+      <PanelHead icon={Users} title="Players" subtitle="Search anyone, then tap the player to edit."
+        action={<>
+          <button className={actionPrimary} onClick={() => setEditing(teamFilter ? { team_id: teamFilter.id } : {})}><Plus className="h-4 w-4" /> New player</button>
+          {isOwner && <button className={actionBtn} onClick={() => setBatchOpen(true)}><Sparkles className="h-4 w-4" /> From photos</button>}
+        </>} />
+
+      <SearchField value={term} onChange={setTerm} placeholder="Search a player's name" />
+      <Segmented className="!mb-3" value={scope} onChange={(value) => { setScope(value); if (value === "free") clearFilters(); }} options={[{ key: "all", label: "All players" }, { key: "free", label: "Free agents" }]} />
+      <div className="-mx-1 mb-3 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {scope === "all" && (
+          filterLabel ? (
+            <span className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-primary ps-3.5 pe-1 text-xs font-bold text-primary-foreground">
+              <button type="button" onClick={() => setPicking(true)} className="max-w-40 truncate">{filterLabel}</button>
+              <button type="button" aria-label="Clear club filter" onClick={clearFilters} className="grid h-7 w-7 place-items-center rounded-full hover:bg-primary-foreground/15"><X className="h-3.5 w-3.5" /></button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setPicking(true)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-bold"><Shield className="h-3.5 w-3.5 text-primary" /> Club or competition</button>
+          )
+        )}
+        {(["", "Goalkeeper", "Defender", "Midfielder", "Forward"] as const).map((p) => (
+          <button key={p || "any"} type="button" onClick={() => setPosition(p)} className={`h-9 shrink-0 rounded-full px-3.5 text-xs font-bold ${position === p ? "bg-foreground text-background" : "border border-border bg-card text-muted-foreground"}`}>{p ? `${p}s` : "Any position"}</button>
+        ))}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <input className={`${inputCls} max-w-xs`} placeholder="Search players…" value={term} onChange={(e) => setTerm(e.target.value)} />
-        <select className={`${inputCls} max-w-[10rem]`} value={position} onChange={(e) => setPosition(e.target.value)}>
-          <option value="">All positions</option>
-          {["Goalkeeper", "Defender", "Midfielder", "Forward"].map((p) => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <button className={scope === "all" ? btnPrimary : btnGhost} onClick={() => setScope("all")}>All players</button>
-        <button className={scope === "free" ? btnPrimary : btnGhost} onClick={() => setScope("free")}>Free agents</button>
-        <button className={btnPrimary} onClick={() => setEditing({})}><Plus className="h-3.5 w-3.5" /> New player</button>
-        {isOwner && <button className={btnGhost} onClick={() => setBatchOpen(true)}><Sparkles className="h-3.5 w-3.5" /> AI from photos</button>}
-      </div>
-
-      {(countryFilter || compFilter || teamFilter) && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-muted-foreground">Filtered by</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 font-semibold text-primary">
-            {[countryFilter, compFilter?.name, teamFilter?.name].filter(Boolean).join(" › ")}
-            <button onClick={clearFilters}><X className="h-3 w-3" /></button>
-          </span>
-        </div>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
-        <aside className="max-h-[32rem] overflow-y-auto rounded-xl border border-border bg-card p-2 text-sm">
-          <button onClick={clearFilters} className={`mb-1 w-full rounded-lg px-2 py-1.5 text-left font-semibold ${!countryFilter ? "bg-primary/10 text-primary" : "hover:bg-accent"}`}>All players</button>
-          {countries.map((c) => {
-            const comps = (tree.data?.competitions ?? []).filter((k) => k.country === c.name);
-            const open = openCountry === c.name;
-            return (
-              <div key={c.name}>
-                <button
-                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left ${countryFilter === c.name && !compFilter ? "bg-primary/10 font-semibold text-primary" : "hover:bg-accent"}`}
-                  onClick={() => { setOpenCountry(open ? null : c.name); setCountryFilter(c.name); setCompFilter(null); setTeamFilter(null); }}>
-                  {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
-                  <FlagIcon value={c.code ?? c.name} />
-                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                </button>
-                {open && (
-                  <div className="ml-4 border-l border-border pl-2">
-                    {comps.length === 0 && <div className="px-2 py-1 text-xs text-muted-foreground">No competitions</div>}
-                    {comps.map((k) => {
-                      const teams = (tree.data?.teams ?? []).filter((t) => t.competition_id === k.id);
-                      const cOpen = openComp === k.id;
-                      return (
-                        <div key={k.id}>
-                          <button
-                            className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${compFilter?.id === k.id && !teamFilter ? "bg-primary/10 font-semibold text-primary" : "hover:bg-accent"}`}
-                            onClick={() => { setOpenComp(cOpen ? null : k.id); setCompFilter({ id: k.id, name: k.name }); setCountryFilter(c.name); setTeamFilter(null); }}>
-                            {cOpen ? <ChevronDown className="h-3 w-3 shrink-0" /> : <ChevronRight className="h-3 w-3 shrink-0" />}
-                            <span className="min-w-0 flex-1 truncate">{k.name}</span>
-                          </button>
-                          {cOpen && (
-                            <div className="ml-4 border-l border-border pl-2">
-                              {teams.length === 0 && <div className="px-2 py-1 text-xs text-muted-foreground">No teams</div>}
-                              {teams.map((t) => (
-                                <button key={t.id}
-                                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${teamFilter?.id === t.id ? "bg-primary/10 font-semibold text-primary" : "hover:bg-accent"}`}
-                                  onClick={() => { setTeamFilter({ id: t.id, name: t.name }); setCompFilter({ id: k.id, name: k.name }); setCountryFilter(c.name); setScope("all"); }}>
-                                  <TeamCrest name={t.name} logo={t.logo_url} className="h-4 w-4 shrink-0" />
-                                  <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </aside>
-
-        <div className="grid gap-2">
+      {q.isLoading && <Spinner />}
+      <div className="grid gap-2">
         {(q.data ?? []).map((p) => (
-          <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
-            <PlayerAvatar src={p.photo_url} name={p.name} />
-            <div className="min-w-0 flex-1 basis-40">
-              <div className="truncate text-sm font-semibold">{p.name}</div>
-              <div className="truncate text-xs text-muted-foreground">{[p.team?.name ?? "Free agent", p.position, p.shirt_number ? `#${p.shirt_number}` : null].filter(Boolean).join(" · ")}</div>
-            </div>
-            <button className={btnGhost} onClick={() => setEditing(p)}><Pencil className="h-3.5 w-3.5" /> Edit</button>
-            {p.team_id && <button className={btnGhost} onClick={async () => { await releasePlayerToFreeAgent(p, p.team?.name ?? null); invalidate(); }}><UserMinus className="h-3.5 w-3.5" /> Release</button>}
-            <button className={btnDanger} onClick={() => setConfirmPlayer(p)}><Trash2 className="h-3.5 w-3.5" /></button>
+          <div key={p.id} className={`${card} flex items-center gap-2 !p-2.5`}>
+            <button type="button" onClick={() => setEditing(p)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
+              <PlayerAvatar src={p.photo_url} name={p.name} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold">{p.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{[p.team?.name ?? "Free agent", p.position, p.shirt_number ? `#${p.shirt_number}` : null].filter(Boolean).join(" · ")}</span>
+              </span>
+              <Pencil className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </button>
+            {p.team_id && <button type="button" aria-label={`Release ${p.name} to free agents`} title="Release to free agents" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-accent" onClick={() => void release(p)}><UserMinus className="h-4 w-4" /></button>}
+            <button type="button" aria-label={`Delete ${p.name}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-destructive hover:bg-destructive/10" onClick={() => setConfirmPlayer(p)}><Trash2 className="h-4 w-4" /></button>
           </div>
         ))}
-        {q.data && q.data.length === 0 && <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No players found.</div>}
-        </div>
       </div>
+      {q.data && q.data.length === 0 && <Empty icon={Users} title="No players found" hint="Try another name or clear the filters." />}
+      {q.data && q.data.length >= 300 && <p className="mt-3 text-center text-xs text-muted-foreground">Showing the first 300 — search or pick a club to narrow the list.</p>}
+
+      {picking && (
+        <Modal open fullPage title="Show players from" onClose={() => setPicking(false)}>
+          <div className="mx-auto max-w-2xl">
+            <Segmented value={pickView} onChange={(value) => { setPickView(value); setPickSearch(""); }} options={[{ key: "club", label: "Club" }, { key: "competition", label: "Competition" }, { key: "country", label: "Country" }]} />
+            <SearchField value={pickSearch} onChange={setPickSearch} placeholder={`Search a ${pickView}`} />
+            <div className="space-y-1.5">
+              {pickRows.map((row) => (
+                <button key={row.key} type="button" onClick={() => { row.onPick(); setPicking(false); setPickSearch(""); }} className={`${card} flex w-full items-center gap-3 !p-2.5 text-start`}>
+                  {pickView === "club" && <TeamCrest name={row.label} logo={row.logo ?? null} className="h-8 w-8 shrink-0" />}
+                  {pickView === "country" && <FlagIcon value={row.flag ?? row.label} />}
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{row.label}</span>{row.sub && <span className="block truncate text-xs text-muted-foreground">{row.sub}</span>}</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+                </button>
+              ))}
+            </div>
+            {pickRows.length === 0 && <Empty icon={Shield} title="Nothing found" />}
+          </div>
+        </Modal>
+      )}
+      {confirmDialog}
 
       {editing && <PlayerEditor player={editing} teamId={editing.team_id ?? null} onClose={() => { setEditing(null); invalidate(); }} />}
       <ConfirmDelete

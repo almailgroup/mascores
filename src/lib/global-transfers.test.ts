@@ -5,6 +5,7 @@ import type { Transfer } from "./db";
 function makeTransfer(over: Partial<Transfer>): Transfer {
   return {
     id: over.id ?? "t1",
+    hidden: over.hidden ?? false,
     person_id: over.person_id ?? "p1",
     person_type: over.person_type ?? "player",
     from_club: over.from_club ?? null,

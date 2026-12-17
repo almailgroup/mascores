@@ -21,3 +21,4 @@
 - Confirmation pop-ups are styled only by `.mas-toast` rules prefixed with sonner's toaster selector; a weaker selector silently loses to sonner's injected CSS.
 - Rabta posts go through RabtaPostEditor; a database trigger, not the client, decides whether a post waits for approval, so the desk and admin cannot disagree.
 - Club transfers shade arrivals and departures from the club's sampled colour via `--club`, never fixed brand or danger colours.
+- Admin sections share `admin/kit` (PanelHead, Segmented, card, Pill, `useConfirm`); full-page `Modal` keeps a fixed bar and scrolls only its body, so sheets never drag the page behind them.

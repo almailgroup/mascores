@@ -5,3 +5,4 @@
 - Possible-lineup status travels with share data into the canvas export so projected lineups are never labelled as confirmed.
 - Possible lineups always draw the pitch: fillPossibleSlots gives starters copied from list-only matches a slot on their position's line.
 - Rabta posting access is `rabta` grants, one row per club (no club = every club); the Manage panel's single-club save would collapse them, so edit them from the Rabta Access tab.
+- Granting or removing Manage access calls `syncAdminEntry`, so helpers enter /admin with their own account password; Manage never edits `rabta` grants.

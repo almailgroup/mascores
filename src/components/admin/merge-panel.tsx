@@ -4,13 +4,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { mergeRecords } from "@/lib/owner-records.functions";
-import { inputCls, btnPrimary, btnGhost } from "./ui";
+import { Empty, PanelHead, Pill, Segmented, Spinner, actionBtn as btnGhost, actionPrimary as btnPrimary, card, useConfirm } from "./kit";
+import { toast } from "sonner";
 import { GitMerge, Sparkles, ArrowRight, X } from "lucide-react";
 
 type Kind = "player" | "team";
 type Pick = { id: string; name: string; sub?: string | null };
 
-function RecordSearch({ kind, value, onPick, label }: { kind: Kind; value: Pick | null; onPick: (p: Pick | null) => void; label: string }) {
+function RecordSearch({ kind, value, onPick, label, danger = false }: { kind: Kind; value: Pick | null; onPick: (p: Pick | null) => void; label: string; danger?: boolean }) {
   const [term, setTerm] = useState("");
   const q = useQuery({
     queryKey: ["merge-search", kind, term], enabled: term.trim().length > 1,
@@ -25,8 +26,8 @@ function RecordSearch({ kind, value, onPick, label }: { kind: Kind; value: Pick 
     },
   });
   return (
-    <div className="flex-1 rounded-xl border border-border bg-card p-3">
-      <div className="mb-2 text-xs font-semibold text-muted-foreground">{label}</div>
+    <div className={`${card} flex-1 ${danger ? "border-destructive/30" : "border-primary/30"}`}>
+      <div className={`mb-2 text-[0.6rem] font-black uppercase tracking-widest ${danger ? "text-destructive" : "text-primary"}`}>{label}</div>
       {value ? (
         <div className="flex items-center gap-2 text-sm font-semibold">
           <span className="min-w-0 flex-1 break-words">{value.name}{value.sub ? <span className="font-normal text-muted-foreground"> · {value.sub}</span> : null}</span>
@@ -34,7 +35,7 @@ function RecordSearch({ kind, value, onPick, label }: { kind: Kind; value: Pick 
         </div>
       ) : (
         <>
-          <input className={inputCls} placeholder="Search…" value={term} onChange={(e) => setTerm(e.target.value)} />
+          <input className="h-11 w-full rounded-xl border border-border bg-muted/50 px-3 text-base outline-hidden focus:border-primary sm:text-sm" placeholder={kind === "player" ? "Search a player…" : "Search a team…"} value={term} onChange={(e) => setTerm(e.target.value)} />
           <div className="mt-1 max-h-48 overflow-y-auto">
             {(q.data ?? []).map((r) => (
               <button key={r.id} className="block w-full break-words rounded-lg px-2 py-1.5 text-start text-sm hover:bg-accent" onClick={() => { onPick(r); setTerm(""); }}>
@@ -57,6 +58,7 @@ export function MergePanel() {
   const [drop, setDrop] = useState<Pick | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [ask, confirmDialog] = useConfirm();
   const suggestions = useQuery({
     queryKey: ["merge-suggestions", kind],
     queryFn: async () => {
@@ -73,11 +75,11 @@ export function MergePanel() {
   const switchKind = (k: Kind) => { setKind(k); setKeep(null); setDrop(null); setMsg(null); };
   const merge = async () => {
     if (!keep || !drop) return;
-    if (!window.confirm(`Merge "${drop.name}" into "${keep.name}"? Everything linked to "${drop.name}" moves to "${keep.name}". It can be restored from the Recycle bin.`)) return;
+    if (!(await ask({ title: `Merge “${drop.name}” into “${keep.name}”?`, body: `Everything linked to “${drop.name}” moves to “${keep.name}”. It can be restored from the Recycle bin.`, action: "Merge" }))) return;
     setBusy(true); setMsg(null);
     try {
       await runMerge({ data: { kind, keepId: keep.id, dropId: drop.id } });
-      setMsg(`Merged "${drop.name}" into "${keep.name}".`);
+      toast.success(`Merged into ${keep.name}`);
       setKeep(null); setDrop(null);
       void qc.invalidateQueries();
     } catch (error) {
@@ -87,36 +89,27 @@ export function MergePanel() {
     }
   };
   return (
-    <div>
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><GitMerge className="h-5 w-5" /></div>
-        <div><h2 className="text-lg font-bold">Merge duplicates</h2><p className="text-xs text-muted-foreground">Combine two players or teams into one. Matches, squads, stats and followers move to the one you keep.</p></div>
-      </div>
-      <div className="mb-4 flex gap-2">
-        <button className={kind === "player" ? btnPrimary : btnGhost} onClick={() => switchKind("player")}>Players</button>
-        <button className={kind === "team" ? btnPrimary : btnGhost} onClick={() => switchKind("team")}>Teams</button>
-      </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <RecordSearch kind={kind} value={drop} onPick={setDrop} label="Duplicate (will be removed)" />
-        <ArrowRight className="mx-auto h-5 w-5 shrink-0 text-muted-foreground max-sm:rotate-90" />
+    <div className="mx-auto max-w-3xl">
+      <PanelHead icon={GitMerge} title="Merge duplicates" subtitle="Combine two players or teams into one. Matches, squads, stats and followers move to the one you keep." />
+      <Segmented value={kind} onChange={switchKind} options={[{ key: "player", label: "Players" }, { key: "team", label: "Teams" }]} />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+        <RecordSearch kind={kind} value={drop} onPick={setDrop} label="Remove this duplicate" danger />
+        <ArrowRight className="mx-auto h-5 w-5 shrink-0 self-center text-muted-foreground max-sm:rotate-90" />
         <RecordSearch kind={kind} value={keep} onPick={setKeep} label="Keep this one" />
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button className={btnPrimary} disabled={!keep || !drop || busy} onClick={merge}><GitMerge className="h-3.5 w-3.5" /> {busy ? "Merging…" : "Merge"}</button>
-        {msg && <span className="text-sm text-muted-foreground">{msg}</span>}
-      </div>
+      <button className={`${btnPrimary} mt-3 h-12 w-full text-sm`} disabled={!keep || !drop || busy} onClick={merge}><GitMerge className="h-4 w-4" /> {busy ? "Merging…" : "Merge these two"}</button>
+      {msg && <p className="mt-2 text-sm text-destructive">{msg}</p>}
 
-      <div className="mt-6 rounded-2xl border border-primary/30 bg-primary/5 p-4">
-        <div className="mb-3 flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-primary" /> Suggested merges</div>
-        {suggestions.isLoading && <p className="text-xs text-muted-foreground">Looking for similar names…</p>}
-        {suggestions.error && <p className="text-xs text-destructive">{(suggestions.error as Error).message}</p>}
-        {suggestions.data?.length === 0 && <p className="text-xs text-muted-foreground">No likely duplicates found.</p>}
-        <div className="grid gap-2">
-          {(suggestions.data ?? []).map((s) => (
-            <SuggestionCard key={`${s.a_id}-${s.b_id}`} kind={kind} s={s} onApprove={(keepId, keepName, dropId, dropName) => { setKeep({ id: keepId, name: keepName }); setDrop({ id: dropId, name: dropName }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
-          ))}
-        </div>
+      <h3 className="mb-2 mt-7 flex items-center gap-1.5 px-1 text-[0.7rem] font-black uppercase tracking-widest text-muted-foreground"><Sparkles className="h-3.5 w-3.5 text-primary" /> Possible duplicates found for you</h3>
+      {suggestions.isLoading && <Spinner />}
+      {suggestions.error && <p className="text-xs text-destructive">{(suggestions.error as Error).message}</p>}
+      {suggestions.data?.length === 0 && <Empty icon={Sparkles} title="No likely duplicates" hint="Names that look alike will be suggested here." />}
+      <div className="grid gap-2.5">
+        {(suggestions.data ?? []).map((s) => (
+          <SuggestionCard key={`${s.a_id}-${s.b_id}`} kind={kind} s={s} />
+        ))}
       </div>
+      {confirmDialog}
     </div>
   );
 }
@@ -141,7 +134,7 @@ function Profile({ kind, id, name }: { kind: Kind; id: string; name: string }) {
   const href = kind === "player" ? `/players/${id}` : `/teams/${id}`;
   const [open, setOpen] = useState(false);
   return (
-    <div className="min-w-0 rounded-lg border border-border bg-background p-2">
+    <div className="min-w-0 rounded-xl border border-border bg-background p-2.5">
       <div className="mb-1 flex items-center gap-2">
         {q.data?.img ? <img src={q.data.img} alt="" className="h-9 w-9 shrink-0 rounded-full bg-muted object-cover" /> : <div className="h-9 w-9 shrink-0 rounded-full bg-muted" />}
         <b className="min-w-0 break-words text-sm leading-tight">{name}</b>
@@ -163,17 +156,18 @@ function Profile({ kind, id, name }: { kind: Kind; id: string; name: string }) {
     </div>
   );
 }
-function SuggestionCard({ kind, s, onApprove }: { kind: Kind; s: Sug; onApprove: (keepId: string, keepName: string, dropId: string, dropName: string) => void }) {
+function SuggestionCard({ kind, s }: { kind: Kind; s: Sug }) {
   const qc = useQueryClient();
   const runMerge = useServerFn(mergeRecords);
   const [hidden, setHidden] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [ask, confirmDialog] = useConfirm();
   if (hidden) return null;
   const label = kind === "player" ? "Merge players" : "Merge teams";
   const doMerge = async (keepId: string, keepName: string, dropId: string, dropName: string) => {
-    if (!window.confirm(`Merge "${dropName}" into "${keepName}"? It can be restored from the Recycle bin.`)) return;
+    if (!(await ask({ title: `Merge “${dropName}” into “${keepName}”?`, body: "It can be restored from the Recycle bin.", action: "Merge" }))) return;
     setBusy(true); setErr(null);
     try {
       await runMerge({ data: { kind, keepId, dropId } });
@@ -185,10 +179,9 @@ function SuggestionCard({ kind, s, onApprove }: { kind: Kind; s: Sug; onApprove:
       setBusy(false);
     }
   };
-  void onApprove;
   return (
-    <div className="rounded-xl border border-border bg-card p-2.5 text-sm">
-      <div className="mb-2 text-xs text-muted-foreground">{Math.round(s.score * 100)}% similar</div>
+    <div className={`${card} text-sm`}>
+      <div className="mb-2"><Pill tone={s.score > 0.8 ? "danger" : "warning"}>{Math.round(s.score * 100)}% similar</Pill></div>
       <div className="grid grid-cols-2 gap-2">
         <Profile kind={kind} id={s.a_id} name={s.a_name} />
         <Profile kind={kind} id={s.b_id} name={s.b_name} />
@@ -204,7 +197,7 @@ function SuggestionCard({ kind, s, onApprove }: { kind: Kind; s: Sug; onApprove:
           {busy && <p className="mt-1 text-xs text-muted-foreground">Merging…</p>}
         </div>
       ) : (
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <button className={btnPrimary} onClick={() => setChoosing(true)}><GitMerge className="h-3.5 w-3.5" /> {label}</button>
           <button className={btnGhost} disabled={busy} onClick={async () => {
             setHidden(true);
@@ -212,10 +205,11 @@ function SuggestionCard({ kind, s, onApprove }: { kind: Kind; s: Sug; onApprove:
             const { error } = await supabase.from("merge_dismissals").upsert({ kind, a_id, b_id }, { onConflict: "kind,a_id,b_id", ignoreDuplicates: true });
             if (error) { setHidden(false); setErr("Could not save. Try again."); return; }
             void qc.invalidateQueries({ queryKey: ["merge-suggestions", kind] });
-          }}>Not the same</button>
+          }}><X className="h-4 w-4" /> Not the same</button>
         </div>
       )}
       {err && <p className="mt-1 text-xs text-destructive">{err}</p>}
+      {confirmDialog}
     </div>
   );
 }

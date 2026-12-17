@@ -9,6 +9,7 @@ import { CountrySelect } from "@/components/country-select";
 import { useAdminAbility } from "@/lib/admin-ability";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { TitleHistoryEditor } from "./title-history-editor";
+import { Empty, PanelHead, SearchField, Spinner, actionPrimary } from "./kit";
 
 type Form = Partial<Competition>;
 const empty: Form = { name: "", slug: "", sport: "football", format: "league", featured: false, sort_order: 0 };
@@ -355,44 +356,45 @@ export function CompetitionsPanel({ onOpen }: { onOpen: (c: Competition) => void
   );
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-bold">Competitions</h2>
-        {!limited && (
-          <button className={btnPrimary} onClick={() => { setForm(empty); setPage("root"); setOpen(true); }}>
-            <Plus className="h-3.5 w-3.5" /> New competition
-          </button>
-        )}
-      </div>
-      {limited && <p className="mb-3 rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">You can manage only the competitions the site owner chose for you.</p>}
+    <div className="mx-auto max-w-3xl">
+      <PanelHead icon={Trophy} title="Competitions" subtitle="Tap a competition to manage its teams, matches and standings."
+        action={!limited ? <button className={actionPrimary} onClick={() => { setForm(empty); setPage("root"); setOpen(true); }}><Plus className="h-4 w-4" /> New competition</button> : undefined} />
+      {limited && <p className="mb-3 rounded-2xl border border-border bg-card p-3 text-xs text-muted-foreground">You can manage only the competitions the site owner chose for you.</p>}
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <input className={`${inputCls} max-w-56`} placeholder="Search competitions" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <div className="flex gap-1 overflow-x-auto rounded-full border border-border bg-card p-1 text-[0.7rem]">
-          {(["all", "national", "continental", "regional", "international"] as const).map((k) => (
-            <button key={k} type="button" onClick={() => setScope(k)}
-              className={`shrink-0 rounded-full px-3 py-1 font-semibold capitalize ${scope === k ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{k}</button>
-          ))}
-        </div>
+      <SearchField value={search} onChange={setSearch} placeholder="Search competitions" />
+      <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {(["all", "national", "continental", "regional", "international"] as const).map((k) => (
+          <button key={k} type="button" onClick={() => setScope(k)}
+            className={`h-9 shrink-0 rounded-full px-3.5 text-xs font-bold capitalize ${scope === k ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}>{k}</button>
+        ))}
       </div>
 
-      <div className="grid gap-2">
+      {q.isLoading && <Spinner />}
+      <div className="grid gap-2.5 sm:grid-cols-2">
         {visible.map((c) => (
-          <div key={c.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3 sm:gap-3">
-            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-primary/10">
-              {c.logo_url ? <img src={c.logo_url} className="h-full w-full object-contain" alt="" /> : <span className="text-xs">🏆</span>}
-            </div>
-            <button type="button" onClick={() => { setForm(c); setPage("root"); setOpen(true); }} className="min-w-0 flex-1 basis-[60%] text-start">
-              <div className="truncate font-semibold">{c.name}</div>
-              <div className="truncate text-xs text-muted-foreground">{[c.scope && c.scope !== "national" ? c.region ?? c.scope : c.country, c.season, c.format].filter(Boolean).join(" · ")}</div>
+          <div key={c.id} className="group flex min-w-0 items-stretch overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition hover:border-primary/40 hover:shadow-md">
+            <button type="button" onClick={() => onOpen(c)} className="flex min-w-0 flex-1 items-center gap-3 p-3 text-start active:bg-accent">
+              <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-muted p-1.5">
+                {c.logo_url ? <img src={c.logo_url} className="h-full w-full object-contain" alt="" loading="lazy" /> : <Trophy className="h-6 w-6 text-muted-foreground" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold">{c.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{c.scope && c.scope !== "national" ? c.region ?? c.scope : c.country}</span>
+                <span className="mt-1.5 flex flex-wrap gap-1">
+                  {c.season && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-bold text-primary">{c.season}</span>}
+                  {c.format && <span className="rounded-full bg-muted px-2 py-0.5 text-[0.65rem] font-bold text-muted-foreground">{FORMAT_LABEL[c.format] ?? c.format}</span>}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
             </button>
-            <button className={btnGhost} onClick={() => onOpen(c)}>Manage <ChevronRight className="h-3.5 w-3.5" /></button>
-            <button className={btnGhost} onClick={() => { setForm(c); setPage("root"); setOpen(true); }} aria-label="Edit"><Pencil className="h-3.5 w-3.5" /></button>
-            {isOwner && <button className={btnDanger} onClick={() => setDeleteComp(c)} aria-label="Delete"><Trash2 className="h-3.5 w-3.5" /></button>}
+            <div className="flex shrink-0 flex-col justify-center gap-1 border-s border-border p-1.5">
+              <button type="button" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground" onClick={() => { setForm(c); setPage("root"); setOpen(true); }} aria-label={`Edit ${c.name}`}><Pencil className="h-4 w-4" /></button>
+              {isOwner && <button type="button" className="grid h-10 w-10 place-items-center rounded-xl text-destructive hover:bg-destructive/10" onClick={() => setDeleteComp(c)} aria-label={`Delete ${c.name}`}><Trash2 className="h-4 w-4" /></button>}
+            </div>
           </div>
         ))}
-        {q.data && q.data.length === 0 && <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No competitions yet. Create one to get started.</div>}
       </div>
+      {q.data && visible.length === 0 && <Empty icon={Trophy} title={q.data.length === 0 ? "No competitions yet" : "No competition matches"} hint={q.data.length === 0 ? "Tap New competition to get started." : "Try another search or filter."} />}
 
       {editor}
 

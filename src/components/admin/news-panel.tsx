@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { SearchBar, filterByText } from "./content-panels";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -15,7 +14,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { isOwnerEmail } from "@/lib/owner.functions";
 import { sendPush, newsPush } from "@/lib/push-send";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, Sparkles, ImagePlus, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Sparkles, ImagePlus, Loader2, Newspaper, FileCheck, UserCheck } from "lucide-react";
+import { PanelHead, Pill, Segmented, actionBtn, actionPrimary, card, useConfirm } from "./kit";
 
 type Form = Partial<NewsPost>;
 
@@ -27,6 +27,7 @@ export function NewsPanel() {
   const { user } = useAuth();
   const isOwner = isOwnerEmail(user?.email);
   const [notify, setNotify] = useState(false);
+  const [ask, confirmDialog] = useConfirm();
   const [notifyClub, setNotifyClub] = useState(false);
   const pushNews = async (post: Parameters<typeof newsPush>[0], clubOnly: boolean) => {
     try { await sendPush(newsPush(post, clubOnly)); toast.success("Notification sent"); }
@@ -46,6 +47,29 @@ export function NewsPanel() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const createAiDraft = useServerFn(createArticleDraftWithAlmail);
+
+  const [section, setSection] = useState<"posts" | "articles" | "reporters">("posts");
+  const waiting = useQuery({
+    enabled: isOwner,
+    queryKey: ["admin", "news-waiting"],
+    queryFn: async () => {
+      const head = { count: "exact" as const, head: true };
+      const [articles, applicants] = await Promise.all([
+        supabase.from("news_submissions").select("id", head).eq("status", "pending"),
+        supabase.from("news_reporters").select("id", head).eq("status", "pending"),
+      ]);
+      return { articles: articles.count ?? 0, reporters: applicants.count ?? 0 };
+    },
+  });
+  const sectionTabs = (
+    <div className="mx-auto max-w-3xl">
+      <Segmented value={section} onChange={setSection} options={[
+        { key: "posts", label: "Posts", icon: Newspaper },
+        { key: "articles", label: "Articles", icon: FileCheck, count: waiting.data?.articles },
+        { key: "reporters", label: "Reporters", icon: UserCheck, count: waiting.data?.reporters },
+      ]} />
+    </div>
+  );
 
   const q = useQuery({
     queryKey: ["admin", "news"],
@@ -76,7 +100,7 @@ export function NewsPanel() {
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Delete this post?")) return;
+    if (!(await ask({ title: "Delete this post?", body: "It moves to the Recycle bin.", action: "Delete", danger: true }))) return;
     await supabase.from("news_posts").delete().eq("id", id);
     qc.invalidateQueries({ queryKey: ["admin", "news"] });
   };
@@ -84,8 +108,8 @@ export function NewsPanel() {
   const togglePublish = async (p: NewsPost) => {
     const publishing = !p.published_at;
     await supabase.from("news_posts").update({ published_at: p.published_at ? null : new Date().toISOString() }).eq("id", p.id);
-    if (publishing && isOwner && confirm("Also send this news as a phone notification?")) {
-      const clubOnly = !!p.team_id && confirm("Send only to followers of the linked club? (Cancel = everyone)");
+    if (publishing && isOwner && (await ask({ title: "Send a phone notification too?", body: "The post is published either way.", action: "Send" }))) {
+      const clubOnly = !!p.team_id && (await ask({ title: "Only to the club's followers?", body: "Cancel sends it to everyone.", action: "Club only" }));
       void pushNews(p, clubOnly);
     }
     qc.invalidateQueries({ queryKey: ["admin", "news"] });
@@ -107,15 +131,23 @@ export function NewsPanel() {
     }
   };
 
-  return (
-    <div>
-      <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:justify-between">
-        <h2 className="text-lg font-bold">News</h2>
-        <div className="flex flex-wrap justify-end gap-2">
-          {isOwner && <button className={btnGhost} onClick={() => { setAiError(null); setAiOpen(true); }}><Sparkles className="h-3.5 w-3.5" /> Write with Almail AI</button>}
-          <button className={btnPrimary} onClick={() => { setForm({}); setNotify(false); setNotifyClub(false); setOpen(true); }}><Plus className="h-3.5 w-3.5" /> New post</button>
-        </div>
+  if (isOwner && section !== "posts") {
+    return (
+      <div>
+        {sectionTabs}
+        <NewsSubmissionsPanel view={section} />
       </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      {isOwner && sectionTabs}
+      <PanelHead icon={Newspaper} title="News posts" subtitle="Everything published in the app, and your drafts."
+        action={<>
+          <button className={actionPrimary} onClick={() => { setForm({}); setNotify(false); setNotifyClub(false); setOpen(true); }}><Plus className="h-4 w-4" /> New post</button>
+          {isOwner && <button className={actionBtn} onClick={() => { setAiError(null); setAiOpen(true); }}><Sparkles className="h-4 w-4" /> Write with AI</button>}
+        </>} />
 
       <Modal open={isOwner && aiOpen} onClose={() => setAiOpen(false)} title="Almail AI news writer" wide>
         <p className="mb-3 text-sm text-muted-foreground">Attach a photo, paste your reporting notes, or use both. The result opens as an editable draft and is never published automatically.</p>
@@ -138,18 +170,21 @@ export function NewsPanel() {
       <div className="grid gap-2">
         <SearchBar value={search} onChange={setSearch} placeholder="Search posts" />
         {filterByText(q.data, search, (n) => [n.title, n.title_ar, n.author_display, n.slug]).map((n) => (
-          <div key={n.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-2xl border border-border bg-card p-3 sm:flex sm:items-center">
-            <div className="col-span-2 flex min-w-0 items-center gap-3 sm:flex-1">
-            {n.cover_url && <img src={n.cover_url} alt="" loading="lazy" className="h-12 w-16 shrink-0 rounded object-cover" />}
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-semibold">{n.title}</div>
-              <div className="truncate text-xs text-muted-foreground">{n.published_at ? `Published · ${new Date(n.published_at).toLocaleString()}` : "Draft"}</div>
-            </div>
-            </div>
-            <div className="col-span-2 flex shrink-0 justify-end gap-2">
-            <Button variant="outline" onClick={() => togglePublish(n)}>{n.published_at ? "Unpublish" : "Publish"}</Button>
-            <Button variant="outline" size="icon" aria-label={`Edit ${n.title}`} title="Edit" onClick={() => { setForm(n); setOpen(true); }}><Pencil /></Button>
-            <Button variant="destructive" size="icon" aria-label={`Delete ${n.title}`} title="Delete" onClick={() => remove(n.id)}><Trash2 /></Button>
+          <div key={n.id} className={`${card} !p-2.5`}>
+            <button type="button" onClick={() => { setForm(n); setOpen(true); }} className="flex w-full min-w-0 items-center gap-3 text-start">
+              {n.cover_url ? <img src={n.cover_url} alt="" loading="lazy" className="h-14 w-20 shrink-0 rounded-xl object-cover" /> : <span className="grid h-14 w-20 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><Newspaper className="h-5 w-5" /></span>}
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 text-sm font-bold">{n.title}</span>
+                <span className="mt-1 flex items-center gap-1.5 text-[0.68rem] text-muted-foreground">
+                  <Pill tone={n.published_at ? "success" : "warning"}>{n.published_at ? "Published" : "Draft"}</Pill>
+                  {n.published_at && <span className="truncate">{new Date(n.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>}
+                </span>
+              </span>
+            </button>
+            <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
+              <button className={n.published_at ? actionBtn : actionPrimary} onClick={() => togglePublish(n)}>{n.published_at ? "Unpublish" : "Publish now"}</button>
+              <button className={actionBtn} aria-label={`Edit ${n.title}`} onClick={() => { setForm(n); setOpen(true); }}><Pencil className="h-4 w-4" /></button>
+              <button className="grid h-10 w-10 place-items-center rounded-xl text-destructive hover:bg-destructive/10" aria-label={`Delete ${n.title}`} onClick={() => remove(n.id)}><Trash2 className="h-4 w-4" /></button>
             </div>
           </div>
         ))}
@@ -193,9 +228,7 @@ export function NewsPanel() {
         </div>
       </Modal>
 
-      <div className="mt-10">
-        <NewsSubmissionsPanel />
-      </div>
+      {confirmDialog}
     </div>
   );
 }

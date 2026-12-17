@@ -14,6 +14,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { isOwnerEmail } from '@/lib/owner.functions';
 import { sendPush, newsPush } from '@/lib/push-send';
 import { toast } from 'sonner';
+import { Empty, Face, Pill, Segmented, Spinner, actionBtn, actionDanger, actionPrimary, card, useConfirm, when } from './kit';
 
 type Submission = {
   id: string;
@@ -33,7 +34,7 @@ type Submission = {
 };
 
 /** Main-admin review queue for articles submitted by subscribed reporters. */
-export function NewsSubmissionsPanel() {
+export function NewsSubmissionsPanel({ view }: { view: "articles" | "reporters" }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState<Submission | null>(null);
   const [note, setNote] = useState("");
@@ -45,10 +46,12 @@ export function NewsSubmissionsPanel() {
   const [banTarget, setBanTarget] = useState<{ userId: string; permanent: boolean } | null>(null);
   const [banReason, setBanReason] = useState('');
   const [banning, setBanning] = useState(false);
+  const [ask, confirmDialog] = useConfirm();
+  const [articleView, setArticleView] = useState<"pending" | "done">("pending");
   const banReporter = async (userId: string, permanent: boolean) => {
     const reason = banReason.trim();
     if (!reason) return;
-    if (!confirm(permanent ? 'Permanently ban this account? This restriction does not expire.' : 'Apply the next ban strike to this account? Repeated strikes can result in a permanent ban.')) return;
+    if (!(await ask(permanent ? { title: 'Ban this account for good?', body: 'This restriction does not expire.', action: 'Ban', danger: true } : { title: 'Give the next ban strike?', body: 'Repeated strikes can end in a permanent ban.', action: 'Ban', danger: true }))) return;
     setBanning(true);
     setReporterError(null);
     try { const result = await suspend({ data: { userId, banned: permanent, days: 1, reason } }); setReporterError(result.banned ? "Permanently banned." : `Banned until ${new Date(result.suspendedUntil!).toLocaleString()}.`); qc.invalidateQueries({ queryKey: ['ban-history', userId] }); qc.invalidateQueries({ queryKey: ['admin-users'] }); setBanTarget(null); }
@@ -78,7 +81,7 @@ export function NewsSubmissionsPanel() {
   const [notifyClub, setNotifyClub] = useState(false);
 
   const approve = async (s: Submission) => {
-    if (!confirm(`Approve and publish “${s.title}”${notify ? ' and send its notification' : ''}?`)) return;
+    if (!(await ask({ title: `Publish “${s.title}”?`, body: notify ? 'It goes live now and its notification is sent.' : 'It goes live now.', action: 'Approve & publish' }))) return;
     const author = (reporters.data ?? []).find((r) => r.user_id === s.author_id);
     const slug = slugify(s.title);
     const { error: insertError } = await supabase.from("news_posts").insert({
@@ -105,21 +108,23 @@ export function NewsSubmissionsPanel() {
   };
 
   const reject = async (s: Submission) => {
-    if (!confirm(`Reject “${s.title}”?`)) return;
+    if (!(await ask({ title: `Reject “${s.title}”?`, body: 'The reporter sees your note.', action: 'Reject', danger: true }))) return;
     await supabase.from("news_submissions").update({ status: "rejected", review_note: note || null }).eq("id", s.id);
     setOpen(null); setNote("");
     qc.invalidateQueries({ queryKey: ["admin", "news-submissions"] });
   };
 
   const setReporter = async (id: string, status: string) => {
-    if (!confirm('Activate this reporter and allow them to submit news?')) return;
+    if (!(await ask({ title: 'Accept this reporter?', body: 'They can start sending you news articles.', action: 'Accept' }))) return;
     await supabase.from("news_reporters").update({ status }).eq("id", id);
+    toast.success("Reporter accepted");
     qc.invalidateQueries({ queryKey: ["admin", "news-reporters"] });
+    qc.invalidateQueries({ queryKey: ["admin", "pending-counts"] });
   };
 
   /** Turning a reporter down removes the account entirely. */
   const rejectReporter = async (id: string) => {
-    if (!confirm('Reject and delete this reporter application? Their reporter access will be removed.')) return;
+    if (!(await ask({ title: 'Reject and delete this application?', body: 'Their reporter access is removed.', action: 'Reject & delete', danger: true }))) return;
     setReporterError(null);
     try {
       await removeReporter({ data: { id } });
@@ -132,55 +137,100 @@ export function NewsSubmissionsPanel() {
 
   /** Generate an access code to send the reporter manually — they redeem it themselves. */
   const generateCode = async (id: string) => {
-    if (!confirm('Generate a new access code? This replaces the current code.')) return;
+    if (!(await ask({ title: 'Make a new access code?', body: 'It replaces the current code.', action: 'New code' }))) return;
     const code = `MAS-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
     await supabase.from("news_reporters").update({ access_code: code }).eq("id", id);
     qc.invalidateQueries({ queryKey: ["admin", "news-reporters"] });
   };
 
-  return (
-    <div>
-      <h2 className="mb-3 text-lg font-bold">Reporter submissions</h2>
-      <div className="grid gap-2">
-        {(q.data ?? []).map((s) => (
-          <button key={s.id} onClick={() => { setOpen(s); setNote(s.review_note ?? ""); }} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left hover:border-primary/50">
-            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-semibold">{s.title}</div>
-              <div className="text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString()}</div>
-            </div>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase ${s.status === "approved" ? "bg-emerald-500/15 text-emerald-500" : s.status === "rejected" ? "bg-destructive/15 text-destructive" : "bg-amber-500/15 text-amber-500"}`}>{s.status}</span>
-          </button>
-        ))}
-        {q.data && q.data.length === 0 && <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No submissions yet.</div>}
-      </div>
+  const pendingArticles = (q.data ?? []).filter((s) => s.status === "pending");
+  const articles = articleView === "pending" ? pendingArticles : (q.data ?? []).filter((s) => s.status !== "pending");
+  const reporterOf = (userId: string) => (reporters.data ?? []).find((r) => r.user_id === userId);
+  const openIdentity = async (id: string, kind?: "selfie") => {
+    setReporterError(null);
+    try { const result = await viewIdentity({ data: kind ? { id, kind } : { id } }); setIdentityUrl(result.url); }
+    catch (error) { setReporterError(error instanceof Error ? error.message : "Could not open photo."); }
+  };
 
-      <h3 className="mb-3 mt-8 text-base font-bold">News requests</h3>
-      {reporterError && <p className="mb-2 text-xs font-semibold text-destructive">{reporterError}</p>}
-      <div className="grid gap-2">
-        {(reporters.data ?? []).map((r) => (
-          <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3 text-sm">
-            <div className="w-full min-w-0 break-words">
-              <div className="truncate font-semibold">{r.full_name ? `${r.full_name} · ` : ""}@{r.handle} <span className="text-xs font-normal text-muted-foreground">· {r.platform}</span></div>
-              <div className="text-xs text-muted-foreground">{[r.phone, r.email].filter(Boolean).join(" · ") || "No contact supplied"}</div>
-              {(() => { const x = r as typeof r & { national_id?: string | null; entity_type?: string | null; company_name?: string | null; social_links?: Record<string, string> | null };
-                const socials = Object.entries(x.social_links ?? {}).map(([k, v]) => `${k}: @${v}`).join(" · ");
-                return (<div className="text-xs text-muted-foreground">{x.entity_type === "company" ? `Company${x.company_name ? ` · ${x.company_name}` : ""}` : "Individual"}{x.national_id ? ` · ID ${x.national_id}` : ""}{socials ? ` · ${socials}` : ""}</div>); })()}
-              <div className="text-xs text-muted-foreground">Code: <span className="font-mono">{r.access_code ?? "—"}</span>{r.code_redeemed_at ? " · redeemed" : ""}</div>
-              <BanHistory userId={r.user_id} />
-            </div>
-            {r.civil_id_photo_path && <Button variant="outline" size="sm" onClick={async () => { setReporterError(null); try { const result = await viewIdentity({ data: { id: r.id } }); setIdentityUrl(result.url); } catch (error) { setReporterError(error instanceof Error ? error.message : 'Could not open photo.'); } }}>Civil ID photo</Button>}
-            {r.selfie_photo_path && <Button variant="outline" size="sm" onClick={async () => { setReporterError(null); try { const result = await viewIdentity({ data: { id: r.id, kind: 'selfie' } }); setIdentityUrl(result.url); } catch (error) { setReporterError(error instanceof Error ? error.message : 'Could not open photo.'); } }}>Selfie</Button>}
-            <span className="shrink-0 text-xs font-semibold uppercase text-muted-foreground">{r.status}</span>
-            <button className={btnGhost} onClick={() => generateCode(r.id)}><KeyRound className="h-3.5 w-3.5" /> Generate code</button>
-            <button className={btnGhost} onClick={() => setReporter(r.id, "active")}><Check className="h-3.5 w-3.5" /> Activate</button>
-            <button className={btnGhost} onClick={() => { setBanReason(''); setBanTarget({ userId: r.user_id, permanent: false }); }}><Ban className="h-3.5 w-3.5" /> Ban / next strike</button>
-            <button className={btnDanger} onClick={() => { setBanReason(''); setBanTarget({ userId: r.user_id, permanent: true }); }}><Ban className="h-3.5 w-3.5" /> Ban forever</button>
-            <button className={btnDanger} onClick={() => rejectReporter(r.id)}><Trash2 className="h-3.5 w-3.5" /> Reject &amp; delete</button>
+  return (
+    <div className="mx-auto max-w-2xl">
+      {view === "articles" && (
+        <div>
+          <p className="mb-3 text-xs text-muted-foreground">Articles your reporters wrote. Open one to read it, then approve and publish or reject it.</p>
+          <Segmented value={articleView} onChange={setArticleView} options={[{ key: "pending", label: "Waiting for you", count: pendingArticles.length }, { key: "done", label: "Already decided" }]} />
+          {q.isLoading && <Spinner />}
+          <div className="space-y-2.5">
+            {articles.map((s) => {
+              const author = reporterOf(s.author_id);
+              return (
+                <button key={s.id} onClick={() => { setOpen(s); setNote(s.review_note ?? ""); }} className={`${card} flex w-full items-center gap-3 text-start transition hover:border-primary/50`}>
+                  {s.cover_url ? <img src={s.cover_url} alt="" loading="lazy" className="h-14 w-20 shrink-0 rounded-xl object-cover" /> : <span className="grid h-14 w-20 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><FileText className="h-5 w-5" /></span>}
+                  <div className="min-w-0 flex-1">
+                    <div className="line-clamp-2 text-sm font-bold">{s.title}</div>
+                    <div className="mt-0.5 truncate text-xs text-muted-foreground">{author ? `By ${author.full_name ?? `@${author.handle}`} · ` : ""}{when(s.created_at)}</div>
+                  </div>
+                  <Pill tone={s.status === "approved" ? "success" : s.status === "rejected" ? "danger" : "warning"}>{s.status === "pending" ? "Review" : s.status}</Pill>
+                </button>
+              );
+            })}
           </div>
-        ))}
-        {reporters.data && reporters.data.length === 0 && <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No reporter applications yet.</div>}
-      </div>
+          {!q.isLoading && articles.length === 0 && <Empty icon={FileText} title={articleView === "pending" ? "No articles waiting" : "Nothing decided yet"} />}
+        </div>
+      )}
+
+      {view === "reporters" && (
+        <div>
+          <p className="mb-3 text-xs text-muted-foreground">People who applied to write news. Check their ID, then accept or reject.</p>
+          {reporterError && <p className="mb-2 rounded-xl bg-muted p-3 text-xs font-semibold">{reporterError}</p>}
+          {reporters.isLoading && <Spinner />}
+          <div className="space-y-3">
+            {(reporters.data ?? []).map((r) => {
+              const x = r as typeof r & { national_id?: string | null; entity_type?: string | null; company_name?: string | null; social_links?: Record<string, string> | null };
+              const socials = Object.entries(x.social_links ?? {}).map(([k, v]) => `${k}: @${v}`);
+              const active = r.status === "active";
+              return (
+                <div key={r.id} className={card}>
+                  <div className="flex items-center gap-3">
+                    <Face name={r.full_name} className="h-11 w-11" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-bold">{r.full_name || `@${r.handle}`}</div>
+                      <div className="truncate text-xs text-muted-foreground">@{r.handle} · {r.platform} · applied {when(r.created_at)}</div>
+                    </div>
+                    <Pill tone={active ? "success" : "warning"}>{active ? "Accepted" : "Waiting"}</Pill>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-xl bg-muted/50 p-3 text-xs">
+                    <dt className="text-muted-foreground">Type</dt><dd className="font-semibold">{x.entity_type === "company" ? `Company${x.company_name ? ` · ${x.company_name}` : ""}` : "Individual"}</dd>
+                    <dt className="text-muted-foreground">Contact</dt><dd className="break-words font-semibold">{[r.phone, r.email].filter(Boolean).join(" · ") || "None given"}</dd>
+                    {x.national_id && <><dt className="text-muted-foreground">Civil ID</dt><dd className="font-semibold">{x.national_id}</dd></>}
+                    {socials.length > 0 && <><dt className="text-muted-foreground">Social</dt><dd className="break-words font-semibold">{socials.join(" · ")}</dd></>}
+                    <dt className="text-muted-foreground">Access code</dt><dd className="font-mono font-semibold">{r.access_code ?? "—"}{r.code_redeemed_at ? " · used" : ""}</dd>
+                  </dl>
+                  <BanHistory userId={r.user_id} />
+                  {(r.civil_id_photo_path || r.selfie_photo_path) && (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {r.civil_id_photo_path ? <button className={actionBtn} onClick={() => void openIdentity(r.id)}>View civil ID</button> : <span />}
+                      {r.selfie_photo_path ? <button className={actionBtn} onClick={() => void openIdentity(r.id, "selfie")}>View selfie</button> : <span />}
+                    </div>
+                  )}
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {!active && <button className={actionPrimary} onClick={() => void setReporter(r.id, "active")}><Check className="h-4 w-4" /> Accept</button>}
+                    <button className={`${actionDanger} ${active ? "col-span-2" : ""}`} onClick={() => void rejectReporter(r.id)}><Trash2 className="h-4 w-4" /> {active ? "Remove reporter" : "Reject & delete"}</button>
+                  </div>
+                  <details className="mt-2">
+                    <summary className="cursor-pointer px-1 py-1.5 text-xs font-bold text-muted-foreground">More actions</summary>
+                    <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <button className={actionBtn} onClick={() => void generateCode(r.id)}><KeyRound className="h-4 w-4" /> New access code</button>
+                      <button className={actionDanger} onClick={() => { setBanReason(""); setBanTarget({ userId: r.user_id, permanent: false }); }}><Ban className="h-4 w-4" /> Ban · next strike</button>
+                      <button className={actionDanger} onClick={() => { setBanReason(""); setBanTarget({ userId: r.user_id, permanent: true }); }}><Ban className="h-4 w-4" /> Ban forever</button>
+                    </div>
+                  </details>
+                </div>
+              );
+            })}
+          </div>
+          {reporters.data && reporters.data.length === 0 && <Empty icon={FileText} title="No reporter applications" hint="When someone applies to write news, they appear here." />}
+        </div>
+      )}
 
       <Modal open={!!open} onClose={() => setOpen(null)} title="Review submission" wide>
         {open && (
@@ -208,7 +258,7 @@ export function NewsSubmissionsPanel() {
           </div>
         )}
       </Modal>
-      <Modal open={!!identityUrl} onClose={() => setIdentityUrl(null)} title="Civil ID photo">
+      <Modal open={!!identityUrl} onClose={() => setIdentityUrl(null)} title="Identity photo">
         {identityUrl && <img src={identityUrl} alt="Applicant civil ID" className="max-h-[65vh] w-full object-contain" />}
       </Modal>
       <Modal open={!!banTarget} onClose={() => { if (!banning) setBanTarget(null); }} title={banTarget?.permanent ? 'Permanent ban' : 'Ban / next strike'}>
@@ -219,6 +269,7 @@ export function NewsSubmissionsPanel() {
           <Button variant="destructive" disabled={banning || !banReason.trim()} onClick={() => banReporter(banTarget.userId, banTarget.permanent)}>{banning ? 'Saving…' : 'Confirm ban'}</Button>
         </div>}
       </Modal>
+      {confirmDialog}
     </div>
   );
 }

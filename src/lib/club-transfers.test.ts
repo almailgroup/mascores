@@ -12,6 +12,7 @@ import {
 function makeTransfer(overrides: Partial<Transfer>): Transfer {
   return {
     id: "t-1",
+    hidden: false,
     person_type: "player",
     person_id: "p-1",
     from_club: null,

@@ -374,28 +374,25 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
         <div>
           {/* Back arrow and title keep their own row so the season button can
               never sit on top of them on narrow screens. */}
-          <div className="mb-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <button type="button" onClick={() => setOpenComp(null)} className="group inline-flex h-8 w-8 shrink-0 items-center justify-center bg-transparent outline-none" aria-label="All competitions">
-                <ArrowLeft className="h-4 w-4 transition-[transform,filter,opacity] duration-150 group-active:scale-90 group-active:brightness-50 group-active:opacity-55" />
-              </button>
-              {openComp.logo_url && <img src={openComp.logo_url} alt="" className="h-8 w-8 shrink-0 object-contain" />}
-              <span className="min-w-0 flex-1 truncate text-sm font-bold">{openComp.name}</span>
-            </div>
-            <div className="mt-2 flex justify-start ps-10">
-              <SeasonPicker competition={openComp} onChange={setOpenComp} season={adminSeason} onSeason={setAdminSeason} />
+          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-card p-1">
+              {openComp.logo_url ? <img src={openComp.logo_url} alt="" className="h-full w-full object-contain" /> : <Trophy className="h-5 w-5 text-muted-foreground" />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-bold">{openComp.name}</div>
+              <div className="mt-1"><SeasonPicker competition={openComp} onChange={setOpenComp} season={adminSeason} onSeason={setAdminSeason} /></div>
             </div>
           </div>
 
-          <div className="flex max-w-full gap-1 overflow-x-auto border-b border-border pb-2 text-xs">
+          <div className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1 pb-1 text-xs [scrollbar-width:none]">
             {(openComp.format === "friendly"
               ? (["overview", "teams", "matches", "media"] as const)
               : ([...(["overview", "teams", "matches", "standings"] as const), ...(openComp.has_knockout ? (["knockout"] as const) : []), ...(["awards", "media"] as const)] as const)
             ).map((k) => (
-              <button key={k} onClick={() => setCompTab(k)} className={`rounded-full px-4 py-1.5 font-semibold capitalize ${compTab === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>{k}</button>
+              <button key={k} onClick={() => setCompTab(k)} className={`h-9 shrink-0 rounded-full px-4 font-bold capitalize ${compTab === k ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}>{k}</button>
             ))}
           </div>
-          <div className="mt-6">
+          <div className="mt-5">
             {compTab === "overview" && <CompetitionOverview competition={openComp} />}
             {compTab === "teams" && <TeamsPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} competition={openComp} />}
             {compTab === "matches" && <MatchesPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} friendly={openComp.format === "friendly"} />}
