@@ -15,12 +15,15 @@ const Ctx = createContext<{
   /** Compact formatting: 999→999, 1200→1.2k, 10000→10k, 1200000→1.2M. */
   compact: (v: number | string | null | undefined) => string;
   reverse: (v: string) => string[];
+  /** Already-known translation only; never asks the translator. */
+  peek: (v: string) => string | undefined;
   ready: boolean;
 }>({
   tx: ((v: unknown) => v) as Tx,
   num: (v) => (v == null ? "" : String(v)),
   compact: (v) => (v == null ? "" : String(v)),
   reverse: () => [],
+  peek: () => undefined,
   ready: true,
 });
 
@@ -153,6 +156,8 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
     return value;
   }, [lang, map, request]) as Tx;
 
+  const peek = useCallback((value: string) => (lang === "ar" ? UI_AR[value] ?? map[value] : undefined), [lang, map]);
+
   const num = useCallback(
     (value: number | string | null | undefined) => {
       if (value == null) return "";
@@ -200,7 +205,7 @@ export function AutoTranslateProvider({ children }: { children: ReactNode }) {
   // Synchronously mark Arabic not-ready on the very render `lang` flips to "ar",
   // before the effect checks the cache, so the bottom bar never flashes before loading starts.
   const effectiveReady = lang !== "ar" ? ready : settledLang === "ar" && ready;
-  return <Ctx.Provider value={{ tx, num, compact, reverse, ready: effectiveReady }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ tx, num, compact, reverse, peek, ready: effectiveReady }}>{children}</Ctx.Provider>;
 }
 
 export function useTranslationReady() {
@@ -231,6 +236,11 @@ export function usePlayerName(): (player: NamedPerson) => string {
 /** Map an Arabic search term back to the English source terms stored in the database. */
 export function useReverseTranslate() {
   return useContext(Ctx).reverse;
+}
+
+/** Looks a phrase up in what is already translated, without requesting anything new. */
+export function useTxPeek() {
+  return useContext(Ctx).peek;
 }
 
 /** Translate any admin-authored string into the active language. */

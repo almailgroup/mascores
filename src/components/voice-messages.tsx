@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Check, ImagePlus, Loader2, MessageCircle, Mic, MoreHorizontal, NotebookPen, Pencil, Phone, Search, Send, Square, Trash2, Undo2, UserRound, X } from "lucide-react";
+import { ArrowLeft, Camera, Check, Image as ImageIcon, Loader2, MessageCircle, Mic, MoreHorizontal, NotebookPen, Pencil, Phone, Search, Send, SendHorizontal, Square, Trash2, Undo2, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -215,7 +215,7 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
   const avatar = (url: string | null | undefined, size = "h-12 w-12") => <span className={`relative grid ${size} shrink-0 place-items-center overflow-hidden rounded-full bg-muted`}><UserRound className="h-6 w-6 text-muted-foreground" />{url && <img src={url} alt="" onError={(event) => { event.currentTarget.hidden = true; }} className="absolute inset-0 h-full w-full object-cover" />}</span>;
 
   const sendMedia = async (file: File, kind: "image" | "audio", duration?: number) => {
-    if (!peer || blocked || sending) return;
+    if (!peer || blocked) return;
     if (file.size > 25 * 1024 * 1024) { toast.error(label("Files must be smaller than 25 MB", "يجب أن يكون الملف أصغر من ٢٥ ميغابايت")); return; }
     setSending(true);
     try {
@@ -228,6 +228,11 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
       await qc.invalidateQueries({ queryKey: ["voice-dm", user.id] });
     } catch { toast.error(label("Could not send the attachment", "تعذر إرسال المرفق")); }
     finally { setSending(false); }
+  };
+
+  /** Photos picked together go out one after another, in the order chosen. */
+  const sendPhotos = async (files: File[]) => {
+    for (const file of files) await sendMedia(file, "image");
   };
 
   const stopRecording = (discard = false) => {
@@ -440,12 +445,15 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
           finally { setSending(false); }
         }}>
           {!editing && <>
-            <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void sendMedia(file, "image"); event.currentTarget.value = ""; }} />
-            <Button type="button" size="icon" disabled={sending || blocked} onClick={() => fileInput.current?.click()} aria-label={label("Send a photo", "إرسال صورة")} className="h-9 w-9 shrink-0 rounded-full"><ImagePlus className="h-[1.15rem] w-[1.15rem]" /></Button>
+            <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={(event) => { const files = [...(event.target.files ?? [])].slice(0, 10); event.currentTarget.value = ""; void sendPhotos(files); }} />
+            <Button type="button" size="icon" onClick={() => toast(label("Camera is not available yet", "الكاميرا غير متاحة بعد"))} aria-label={label("Camera", "الكاميرا")} className="h-9 w-9 shrink-0 rounded-full"><Camera className="h-[1.15rem] w-[1.15rem]" /></Button>
           </>}
           <textarea ref={composerRef} aria-label={editing ? label("Edit message", "تعديل الرسالة") : label("Message", "رسالة")} placeholder={editing ? label("Edit message…", "عدّل الرسالة…") : label("Message…", "رسالة…")} disabled={blocked} maxLength={2000} rows={1} value={body} onChange={(event) => setBody(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} className="max-h-28 min-w-0 flex-1 resize-none self-center bg-transparent px-2 py-1.5 text-base leading-6 outline-hidden placeholder:text-muted-foreground" />
-          {!editing && !body.trim() && <Button type="button" variant="ghost" size="icon" disabled={sending || blocked} onClick={() => void beginRecording()} aria-label={label("Record a voice note", "تسجيل رسالة صوتية")} className="h-9 w-9 shrink-0 rounded-full text-foreground hover:bg-background/60"><Mic className="h-[1.35rem] w-[1.35rem]" /></Button>}
-          {(editing || body.trim()) && <Button type="submit" variant="ghost" disabled={sending || blocked || !body.trim()} aria-label={editing ? label("Save edit", "حفظ التعديل") : label("Send message", "إرسال الرسالة")} className="h-9 shrink-0 rounded-full px-3 text-[0.95rem] font-bold text-primary hover:bg-background/60 hover:text-primary">{sending ? <Loader2 className="h-5 w-5 animate-spin" /> : editing ? <Check className="h-5 w-5" /> : label("Send", "إرسال")}</Button>}
+          {!editing && !body.trim() && <>
+            <Button type="button" variant="ghost" size="icon" disabled={sending || blocked} onClick={() => void beginRecording()} aria-label={label("Record a voice note", "تسجيل رسالة صوتية")} className="h-9 w-9 shrink-0 rounded-full text-foreground hover:bg-background/60"><Mic className="h-[1.35rem] w-[1.35rem]" /></Button>
+            <Button type="button" variant="ghost" size="icon" disabled={sending || blocked} onClick={() => fileInput.current?.click()} aria-label={label("Send photos", "إرسال صور")} className="h-9 w-9 shrink-0 rounded-full text-foreground hover:bg-background/60">{sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImageIcon className="h-[1.35rem] w-[1.35rem]" />}</Button>
+          </>}
+          {(editing || body.trim()) && <button type="submit" disabled={sending || blocked || !body.trim()} aria-label={editing ? label("Save edit", "حفظ التعديل") : label("Send message", "إرسال الرسالة")} className="glass-send grid h-9 w-12 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-50">{sending ? <Loader2 className="h-5 w-5 animate-spin" /> : editing ? <Check className="h-5 w-5" /> : <SendHorizontal className="h-5 w-5 rtl:-scale-x-100" />}</button>}
         </form>}
           </div>
         </div>

@@ -1338,8 +1338,11 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
                   <EventIcon type={e.type} className="h-5 w-5 shrink-0" />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{playerName(e.player_id) || (EVENT_TYPES.find((t) => t.v === e.type)?.l ?? e.type)}</span>
+                    {/* With an assist, only the assister's name sits under the scorer. */}
                     <span className="block truncate text-[0.65rem] text-muted-foreground">
-                      {(EVENT_TYPES.find((t) => t.v === e.type)?.l ?? e.type)}{e.assist_player_id ? ` · assist ${playerName(e.assist_player_id)}` : ""}{teamName(e.team_id) ? ` · ${teamName(e.team_id)}` : ""}
+                      {e.assist_player_id && playerName(e.assist_player_id)
+                        ? playerName(e.assist_player_id)
+                        : `${EVENT_TYPES.find((t) => t.v === e.type)?.l ?? e.type}${teamName(e.team_id) ? ` · ${teamName(e.team_id)}` : ""}`}
                     </span>
                   </span>
                   <Pencil className="h-3.5 w-3.5 shrink-0 text-primary" />

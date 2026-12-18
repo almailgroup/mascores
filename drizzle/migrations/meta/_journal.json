@@ -687,6 +687,13 @@
       "when": 1797587515017,
       "tag": "0097_admin_messages_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797605859189,
+      "tag": "0098_message_and_admin_message_push",
+      "breakpoints": true
     }
   ]
 }

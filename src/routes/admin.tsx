@@ -49,6 +49,7 @@ import { TestZonePanel } from "@/components/admin/test-zone-panel";
 import { Modal } from "@/components/admin/ui";
 import { NotificationsPanel } from "@/components/admin/notifications-panel";
 import { VerifyPanel } from "@/components/admin/verify-panel";
+import { AdminArabic } from "@/components/admin/admin-arabic";
 
 const SECTION_KEYS = ["matches", "competitions", "teams", "players", "news", "venues", "channels", "transfers", "reports", "tickets", "users", "voice", "rabta", "approvals", "appeals", "feedback", "manage", "requests", "bin", "merge", "notifications", "verify", "notes", "test zone", "activity", "scanners", "admin messages"] as const;
 type SectionKey = (typeof SECTION_KEYS)[number];
@@ -256,6 +257,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
   return (
     <AdminAbilityProvider value={{ isOwner, needsApproval: ticketsNeedApproval, competitionIds: isOwner ? [] : (access.data?.competitionIds ?? []) }}>
     <AppShell>
+        <AdminArabic />
         <div className="min-w-0">
           <div className="admin-hero relative overflow-hidden rounded-3xl border border-primary/20 p-4 sm:p-6">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">

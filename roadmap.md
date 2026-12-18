@@ -162,3 +162,12 @@
 - [x] Manage match: media link no longer runs off the screen; Post-match and Live redesigned, nothing removed
 - [x] Manage match: long event text can no longer slide the page sideways
 - [ ] Owner to confirm on iPhone: no dark area by the keyboard in Messages (needs the real keyboard), tab size while switching
+
+## Dec 18 sixth list
+- [x] Phone alert for every new message in Messages (like WhatsApp)
+- [x] Phone alert for Admin messages, main admin only
+- [x] Arabic inside every admin section (matches and the rest)
+- [x] Chat bar like Instagram: camera (not available yet), mic, photos, glass send button
+- [x] Manage match events: scorer name with only the assist name below
+- [ ] Owner to confirm on iPhone: a message alert and an admin-message alert really arrive (cannot be received in the sandbox)
+- [ ] Own in-app photo grid (Recents/albums) and camera: needs gallery access in a new iPhone build; the phone's own photo sheet is used for now

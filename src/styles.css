@@ -978,3 +978,12 @@ input::-webkit-date-and-time-value { min-width: 0; text-align: start; }
 .scan-result { animation: scan-result .32s cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes scan-result { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .scan-sweep, .scan-ring, .scan-result { animation: none; } }
+
+/* Chat send button: a tinted liquid-glass pill in the brand blue. */
+.glass-send {
+  color: var(--primary-foreground);
+  background: linear-gradient(150deg, color-mix(in oklab, var(--primary) 70%, white), color-mix(in oklab, var(--primary) 88%, transparent) 55%, color-mix(in oklab, var(--primary) 92%, black));
+  border: 1px solid color-mix(in oklab, white 38%, transparent);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 60%), inset 0 -7px 10px -7px oklch(0 0 0 / 30%), 0 6px 16px -6px color-mix(in oklab, var(--primary) 75%, transparent);
+  backdrop-filter: blur(12px) saturate(1.7);
+}

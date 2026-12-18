@@ -24,3 +24,4 @@
 - Admin sections share `admin/kit` (PanelHead, Segmented, card, Pill, `useConfirm`); full-page `Modal` keeps a fixed bar and scrolls only its body, so sheets never drag the page behind them.
 - Tab panels moved out of the flow keep their in-flow box (inside the container's side padding) so content never changes size mid-switch; `swipeScope` lets a page start tab swipes from its header too.
 - Full-screen chats size themselves with `useKeyboardViewport` over a backdrop painted past the screen, so the header stays pinned and the app's dark shell never shows around the keyboard.
+- Admin screens are written in English only; `AdminArabic` swaps known phrases in the page from `lib/admin-phrases` (plus already-cached translations) and never calls the translator, so hand-typed names are not guessed. New admin wording needs a line there.
