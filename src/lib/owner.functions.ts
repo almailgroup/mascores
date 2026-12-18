@@ -11,7 +11,7 @@ export const isOwnerEmail = (email: string | null | undefined) => OWNER_EMAILS.i
 
 export const GRANT_SCOPES = [
   "all", "news", "club_news", "rabta", "tickets", "matches", "voice",
-  "teams", "players", "standings", "transfers", "venues", "competitions", "channels", "ai", "chat", "scanner",
+  "teams", "players", "standings", "transfers", "venues", "competitions", "channels", "ai", "chat", "scanner", "notes",
 ] as const;
 
 export type GrantScope = (typeof GRANT_SCOPES)[number];

@@ -15,7 +15,7 @@ const SCOPE_LABEL: Record<GrantScope, string> = {
   all: "Everything", news: "News", club_news: "News for one club", rabta: "Rabta posts", tickets: "Tickets",
   matches: "Matches & live", voice: "Voice rooms", teams: "Clubs & squads", players: "Players", standings: "Standings",
   transfers: "Transfers", venues: "Stadiums", competitions: "Competitions", channels: "TV channels", ai: "AI tools",
-  chat: "Reports & chat", scanner: "Ticket scanning",
+  chat: "Reports & chat", scanner: "Ticket scanning", notes: "Notes",
 };
 
 /** The sections a helper can be given, grouped the way the control centre groups them. */
@@ -39,6 +39,9 @@ const GROUPS: { title: string; scopes: { scope: GrantScope; hint: string }[] }[]
   { title: "Community", scopes: [
     { scope: "voice", hint: "Voice rooms and replays" },
     { scope: "chat", hint: "Reports and match chat" },
+  ] },
+  { title: "Tools", scopes: [
+    { scope: "notes", hint: "Their own private notes, which they can forward to you" },
   ] },
 ];
 

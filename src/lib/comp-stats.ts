@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/db";
+import { roundsPlayed } from "@/lib/stats-eligibility";
 
 /** One player's aggregated numbers inside a single competition and season. */
 export type PlayerStat = {
@@ -34,7 +35,7 @@ export type TeamStat = {
   clean_sheets: number;
 };
 
-export type CompetitionStats = { players: PlayerStat[]; teams: TeamStat[]; matches: number };
+export type CompetitionStats = { players: PlayerStat[]; teams: TeamStat[]; matches: number; rounds_played: number };
 
 const FINISHED = new Set(["ft", "aet", "pen", "awarded"]);
 const GOAL_TYPES = new Set(["goal", "penalty_goal", "penalty"]);
@@ -54,10 +55,10 @@ function mean(values: number[]): number | null {
 export async function fetchCompetitionStats(competitionId: string, season: string | null): Promise<CompetitionStats> {
   let matchQuery = supabase
     .from("matches")
-    .select("id,status,home_team_id,away_team_id,home_score,away_score")
+    .select("id,status,round,round_number,home_team_id,away_team_id,home_score,away_score")
     .eq("competition_id", competitionId);
   if (season) matchQuery = matchQuery.eq("season", season);
-  const rawMatches: { id: string; status: string; home_team_id: string | null; away_team_id: string | null; home_score: number | null; away_score: number | null }[] = [];
+  const rawMatches: { id: string; status: string; round: string | null; round_number: number | null; home_team_id: string | null; away_team_id: string | null; home_score: number | null; away_score: number | null }[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await matchQuery.order("id").range(from, from + 999);
     if (error) throw error;
@@ -66,7 +67,7 @@ export async function fetchCompetitionStats(competitionId: string, season: strin
   }
   const matches = rawMatches.filter((m) => FINISHED.has(m.status));
   const ids = matches.map((m) => m.id);
-  if (ids.length === 0) return { players: [], teams: [], matches: 0 };
+  if (ids.length === 0) return { players: [], teams: [], matches: 0, rounds_played: 0 };
 
   // The API caps each response at 1000 rows, so page through every table to avoid silently truncated totals.
   const all = async <T,>(table: string, cols: string): Promise<{ data: T[] }> => {
@@ -129,6 +130,9 @@ export async function fetchCompetitionStats(competitionId: string, season: strin
   };
   for (const row of lineups.data ?? []) if (row.is_starting) played(row.player_id, row.match_id);
   for (const e of events.data ?? []) if (/sub/.test(e.type)) { played(e.player_id, e.match_id); played(e.sub_out_player_id, e.match_id); }
+
+  // A rated player played that match, even when its lineup was never entered.
+  for (const r of ratings.data ?? []) played(r.player_id, r.match_id);
 
   const goals = new Map<string, number>();
   const assists = new Map<string, number>();
@@ -221,5 +225,5 @@ export async function fetchCompetitionStats(competitionId: string, season: strin
     };
   }).filter((t) => t.played > 0);
 
-  return { players, teams, matches: matches.length };
+  return { players, teams, matches: matches.length, rounds_played: roundsPlayed(matches) };
 }

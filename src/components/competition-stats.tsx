@@ -7,6 +7,7 @@ import { TeamCrest } from "@/components/team-crest";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { fetchCompetitionStats, type PlayerStat, type TeamStat } from "@/lib/comp-stats";
 import { ratingClass } from "@/lib/db";
+import { qualifiesForRatingList } from "@/lib/stats-eligibility";
 import { useNum, useTx } from "@/lib/auto-translate";
 import { ShareCardButton } from "@/components/share-image";
 import { drawLeaderboardCard } from "@/lib/share-cards";
@@ -36,7 +37,7 @@ export function CompetitionStats({ competitionId, season }: { competitionId: str
 
       {q.isLoading ? <LoadingSkeleton /> : !q.data || q.data.matches === 0 ? (
         <EmptyState title={tx("No statistics yet")} />
-      ) : mode === "players" ? <PlayerStats rows={q.data.players} /> : <TeamStats rows={q.data.teams} />}
+      ) : mode === "players" ? <PlayerStats rows={q.data.players} rounds={q.data.rounds_played} /> : <TeamStats rows={q.data.teams} />}
     </div>
   );
 }
@@ -85,10 +86,10 @@ function PlayerRow({ p, value, rank, onTemp }: { p: PlayerStat; value: React.Rea
   );
 }
 
-function PlayerStats({ rows }: { rows: PlayerStat[] }) {
+function PlayerStats({ rows, rounds }: { rows: PlayerStat[]; rounds: number }) {
   const num = useNum();
   const [tempPlayer, setTempPlayer] = useState<TemporaryPlayerInfo | null>(null);
-  const rated = rows.filter((p) => p.avg_rating != null).sort((a, b) => (b.avg_rating ?? 0) - (a.avg_rating ?? 0)).slice(0, 10);
+  const rated = rows.filter((p) => p.avg_rating != null && qualifiesForRatingList(p.appearances, rounds)).sort((a, b) => (b.avg_rating ?? 0) - (a.avg_rating ?? 0)).slice(0, 10);
   const scorers = rows.filter((p) => p.goals > 0).sort((a, b) => b.goals - a.goals).slice(0, 10);
   const assisters = rows.filter((p) => p.assists > 0).sort((a, b) => b.assists - a.assists).slice(0, 10);
   const booked = rows.filter((p) => p.yellow + p.red > 0).sort((a, b) => b.red - a.red || b.yellow - a.yellow).slice(0, 10);

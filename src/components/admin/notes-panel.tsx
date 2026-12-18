@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ImagePlus, Loader2, Plus, StickyNote, Trash2 } from "lucide-react";
+import { Check, ImagePlus, Loader2, Pencil, Plus, Send, StickyNote, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/db";
 import { PrivatePhotos, uploadPrivatePhotos } from "@/components/private-photos";
-import { Empty, PanelHead, Segmented, Spinner, actionPrimary, card, useConfirm, when } from "./kit";
+import { Empty, PanelHead, Pill, Segmented, Spinner, actionBtn, actionPrimary, card, useConfirm, when } from "./kit";
 
-type Note = { id: string; body: string; photo_paths: string[]; done: boolean; created_at: string };
+type Note = { id: string; body: string; photo_paths: string[]; done: boolean; created_at: string; forwarded_at: string | null };
 
 /** A text box that is always as tall as its text, so a long note is read in full without scrolling inside it. */
 function GrowingText(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -16,13 +16,13 @@ function GrowingText(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea ref={ref} rows={1} {...props} onInput={(e) => { fit(); props.onInput?.(e); }} style={{ overflow: "hidden" }} />;
 }
 
-/** The main admin's private to-do notes: text, attached photos and a done tick. */
-export function NotesPanel() {
+/** Each person's own private to-do notes: text, attached photos and a done tick. Helpers can forward a note to the main admin. */
+export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
   const qc = useQueryClient();
   const key = ["admin", "notes"];
   const notes = useQuery({
     queryKey: key,
-    queryFn: async () => ((await supabase.from("admin_notes").select("id,body,photo_paths,done,created_at").order("done").order("created_at", { ascending: false })).data ?? []) as Note[],
+    queryFn: async () => ((await supabase.from("admin_notes").select("id,body,photo_paths,done,created_at,forwarded_at").order("done").order("created_at", { ascending: false })).data ?? []) as Note[],
   });
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -63,12 +63,56 @@ export function NotesPanel() {
     await refresh();
   };
 
+  const [working, setWorking] = useState<string | null>(null);
+  /** Attach more photos to a note that is already saved. */
+  const addPhotos = async (note: Note, picked: File[]) => {
+    if (picked.length === 0) return;
+    setWorking(note.id);
+    try {
+      const { data: me } = await supabase.auth.getUser();
+      if (!me.user) throw new Error("Sign in again.");
+      const paths = await uploadPrivatePhotos("admin-notes", me.user.id, picked.slice(0, 8));
+      const { error } = await supabase.from("admin_notes").update({ photo_paths: [...note.photo_paths, ...paths] } as never).eq("id", note.id);
+      if (error) { await supabase.storage.from("admin-notes").remove(paths); throw new Error(error.message); }
+      toast.success("Photo added");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not add the photo"); }
+    finally { setWorking(null); await refresh(); }
+  };
+  /** Sends the note to the main admin as a private message in MaScores Voice. */
+  const forward = async (note: Note) => {
+    setWorking(note.id);
+    const copied: string[] = [];
+    try {
+      const { data: me } = await supabase.auth.getUser();
+      if (!me.user) throw new Error("Sign in again.");
+      for (const path of note.photo_paths.slice(0, 8)) {
+        const { data: blob, error: readError } = await supabase.storage.from("admin-notes").download(path);
+        if (readError || !blob) throw new Error("Could not read a photo");
+        const ext = (path.split(".").pop() ?? "jpg").toLowerCase();
+        const target = `${me.user.id}/${crypto.randomUUID()}.${ext}`;
+        const { error: writeError } = await supabase.storage.from("voice-message-media").upload(target, blob, { contentType: blob.type || "image/jpeg" });
+        if (writeError) throw new Error("Could not send a photo");
+        copied.push(target);
+      }
+      const { error } = await supabase.rpc("forward_admin_note" as never, { _note: note.id, _photo_paths: copied } as never);
+      if (error) throw new Error(error.message);
+      toast.success("Sent to the main admin");
+    } catch (e) {
+      if (copied.length) await supabase.storage.from("voice-message-media").remove(copied);
+      toast.error(e instanceof Error ? e.message : "Could not forward the note");
+    } finally { setWorking(null); await refresh(); }
+  };
+
   const open = (notes.data ?? []).filter((n) => !n.done);
   const done = (notes.data ?? []).filter((n) => n.done);
   const [ask, confirmDialog] = useConfirm();
   const askRemove = async (note: Note) => {
     if (!(await ask({ title: "Delete this note?", body: "Its photos are deleted too.", action: "Delete", danger: true }))) return;
     await remove(note);
+  };
+  const askForward = async (note: Note) => {
+    if (!(await ask({ title: note.forwarded_at ? "Send this note again?" : "Forward to the main admin?", body: "He gets it as a message in MaScores Voice. Your other notes stay private.", action: "Forward" }))) return;
+    await forward(note);
   };
   const row = (note: Note) => (
     <div key={note.id} className={`${card} ${note.done ? "opacity-70" : ""}`}>
@@ -77,12 +121,23 @@ export function NotesPanel() {
           className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 transition active:scale-90 ${note.done ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>
           {note.done && <Check className="h-4 w-4" />}
         </button>
-        <GrowingText defaultValue={note.body} onBlur={(e) => void saveText(note, e.target.value)}
+        <GrowingText key={note.body} id={`note-${note.id}`} defaultValue={note.body} placeholder="Write here…" onBlur={(e) => void saveText(note, e.target.value)}
           className={`min-w-0 flex-1 resize-none whitespace-pre-wrap break-words bg-transparent pt-1 text-base outline-hidden ${note.done ? "text-muted-foreground line-through" : ""}`} aria-label="Note text" />
         <button type="button" aria-label="Delete note" onClick={() => void askRemove(note)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
       </div>
       <PrivatePhotos bucket="admin-notes" paths={note.photo_paths} className="mt-2 ps-11" />
-      <div className="mt-1.5 ps-11 text-[0.65rem] text-muted-foreground">{when(note.created_at)}</div>
+      <div className="mt-2 flex flex-wrap items-center gap-2 ps-11">
+        <button type="button" className={actionBtn} onClick={() => document.getElementById(`note-${note.id}`)?.focus()}><Pencil className="h-3.5 w-3.5" /> Edit text</button>
+        <label className={`${actionBtn} cursor-pointer ${working === note.id ? "pointer-events-none opacity-50" : ""}`}>
+          {working === note.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5 text-primary" />} Add photo
+          <input type="file" accept="image/*" multiple className="hidden" disabled={working === note.id} onChange={(e) => { const picked = Array.from(e.target.files ?? []); e.currentTarget.value = ""; void addPhotos(note, picked); }} />
+        </label>
+        {canForward && <button type="button" className={actionBtn} disabled={working === note.id} onClick={() => void askForward(note)}><Send className="h-3.5 w-3.5 text-primary" /> Forward to main admin</button>}
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-2 ps-11 text-[0.65rem] text-muted-foreground">
+        <span>{when(note.created_at)}</span>
+        {note.forwarded_at && <Pill tone="primary">Forwarded · {when(note.forwarded_at)}</Pill>}
+      </div>
     </div>
   );
   const total = open.length + done.length;
@@ -90,7 +145,7 @@ export function NotesPanel() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PanelHead icon={StickyNote} title="Notes" subtitle="Private to you. Tick a note when it is done." />
+      <PanelHead icon={StickyNote} title="Notes" subtitle={canForward ? "Private to you. Forward a note to send it to the main admin." : "Private to you. Tick a note when it is done."} />
       <div className="mb-4 rounded-3xl border border-primary/25 bg-primary/5 p-3">
         <GrowingText className="min-h-20 w-full resize-none bg-transparent p-1.5 text-base outline-hidden placeholder:text-muted-foreground" placeholder="Write a note…" value={body} onChange={(e) => setBody(e.target.value)} />
         <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">

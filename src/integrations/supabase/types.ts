@@ -141,6 +141,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           done: boolean
+          forwarded_at: string | null
           id: string
           photo_paths: string[]
           updated_at: string
@@ -151,6 +152,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           done?: boolean
+          forwarded_at?: string | null
           id?: string
           photo_paths?: string[]
           updated_at?: string
@@ -160,6 +162,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           done?: boolean
+          forwarded_at?: string | null
           id?: string
           photo_paths?: string[]
           updated_at?: string
@@ -3905,6 +3908,10 @@ export type Database = {
           _te: string
           _team: string
         }
+        Returns: undefined
+      }
+      forward_admin_note: {
+        Args: { _note: string; _photo_paths?: string[] }
         Returns: undefined
       }
       fuzzy_search: {
