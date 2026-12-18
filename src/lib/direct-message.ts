@@ -16,7 +16,12 @@ export type DirectMessage = {
   attachment_path?: string | null;
   attachment_kind?: "image" | "audio" | null;
   attachment_duration_seconds?: number | null;
+  message_origin?: string | null;
 };
+
+export function isForwardedNote(message: DirectMessage): boolean {
+  return message.message_origin === "admin_note";
+}
 
 export function conversationPeer(message: DirectMessage, userId: string) {
   return message.sender_id === userId ? message.recipient_id : message.sender_id;

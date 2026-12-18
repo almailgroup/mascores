@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Check, ImagePlus, Loader2, MessageCircle, Mic, MoreHorizontal, Pencil, Phone, Search, Send, Square, Trash2, Undo2, UserRound, X } from "lucide-react";
+import { ArrowLeft, Check, ImagePlus, Loader2, MessageCircle, Mic, MoreHorizontal, NotebookPen, Pencil, Phone, Search, Send, Square, Trash2, Undo2, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -17,6 +17,7 @@ import {
   directMessageSchema,
   editDirectMessageSchema,
   latestConversations,
+  isForwardedNote,
   visibleDirectMessages,
   type DirectMessage,
 } from "@/lib/direct-message";
@@ -93,7 +94,7 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
   } });
   const messages = useQuery({ queryKey: ["voice-dm", user?.id, peer], enabled: !!user, queryFn: async () => {
     if (!user) return [] as DirectMessage[];
-    let query = supabase.from("voice_direct_messages").select("id,sender_id,recipient_id,body,created_at,read_at,edited_at,attachment_path,attachment_kind,attachment_duration_seconds").order("created_at", { ascending: false }).limit(200);
+    let query = supabase.from("voice_direct_messages").select("id,sender_id,recipient_id,body,created_at,read_at,edited_at,attachment_path,attachment_kind,attachment_duration_seconds,message_origin").order("created_at", { ascending: false }).limit(200);
     if (peer) query = query.or(`and(sender_id.eq.${user.id},recipient_id.eq.${peer}),and(sender_id.eq.${peer},recipient_id.eq.${user.id})`);
     const { data, error } = await query;
     if (error) throw error;
@@ -348,6 +349,7 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
         {messages.isLoading && <Loader2 className="mx-auto animate-spin" />}
         {!blocked && [...visibleMessages].reverse().map((row) => {
           const mine = row.sender_id === user.id;
+          const fromNotes = isForwardedNote(row);
           return <div key={row.id} className={`group flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"}`}>
             {mine && (
               <button
@@ -361,8 +363,9 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
             )}
             <div
               onClick={mine ? () => setActionTarget(row) : undefined}
-              className={`max-w-[82%] break-words rounded-3xl px-3.5 py-2.5 shadow-xs ${mine ? "cursor-pointer rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border border-border/70 bg-card text-foreground"} ${editing?.id === row.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
+              className={`max-w-[82%] min-w-0 break-words px-3.5 py-2.5 shadow-xs ${fromNotes ? `rounded-2xl border border-primary/25 border-s-4 border-s-primary bg-primary/5 text-foreground ${mine ? "cursor-pointer" : ""}` : `rounded-3xl ${mine ? "cursor-pointer rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border border-border/70 bg-card text-foreground"}`} ${editing?.id === row.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
             >
+              {fromNotes && <div className="mb-3 flex items-center gap-2 border-b border-primary/15 pb-2.5 text-xs font-semibold text-primary"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary/10"><NotebookPen className="h-4 w-4" /></span>{label("From notes", "من الملاحظات")}</div>}
               <PrivateMedia message={row} mine={mine} />
               {row.body && <p className={`whitespace-pre-wrap px-1 text-sm ${row.attachment_path ? "mt-2" : ""}`}>{row.body}</p>}
               <p className="mt-1 px-1 text-end text-[10px] opacity-75">
@@ -435,7 +438,8 @@ export function VoiceMessages({ initialPeer, onConversationChange }: { initialPe
       {!term && <div className="overflow-hidden rounded-3xl border border-border/80 bg-card shadow-xs"><div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3"><span className="text-xs font-black uppercase tracking-widest text-muted-foreground">{label("Recent conversations", "المحادثات الأخيرة")}</span>{conversations.length > 0 && <span className="shrink-0 text-[10px] font-semibold text-muted-foreground/75">{label("Swipe to delete", "اسحب للحذف")}</span>}</div><div className="divide-y divide-border/70">{conversations.map((message) => {
         const id = conversationPeer(message, user.id); const who = identities.data?.find((p) => p.id === id);
         const displayName = who?.display_name ?? who?.username ?? label("Conversation", "محادثة");
-        const preview = message.body || (message.attachment_kind === "image" ? label("Photo", "صورة") : message.attachment_kind === "audio" ? label("Voice message", "رسالة صوتية") : "");
+        const contentPreview = message.body || (message.attachment_kind === "image" ? label("Photo", "صورة") : message.attachment_kind === "audio" ? label("Voice message", "رسالة صوتية") : "");
+        const preview = isForwardedNote(message) ? `${label("From notes", "من الملاحظات")} · ${contentPreview}` : contentPreview;
         return <SwipeDeleteRow key={id} rtl={lang === "ar"} open={swipedId === id} onOpenChange={(next) => setSwipedId(next ? id : null)} onDelete={() => { setSwipedId(null); setDeleteChatTarget({ id, name: displayName }); }} deleteLabel={label("Delete", "حذف")}>
           <button type="button" onClick={() => setPeer(id)} className="flex w-full min-w-0 items-center gap-3 px-4 py-4 text-start transition-colors duration-200 hover:bg-muted/40">
             {avatar(who?.avatar_url)}

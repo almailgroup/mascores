@@ -3449,6 +3449,7 @@ export type Database = {
           created_at: string
           edited_at: string | null
           id: string
+          message_origin: string | null
           read_at: string | null
           recipient_id: string
           sender_id: string
@@ -3462,6 +3463,7 @@ export type Database = {
           created_at?: string
           edited_at?: string | null
           id?: string
+          message_origin?: string | null
           read_at?: string | null
           recipient_id: string
           sender_id: string
@@ -3474,6 +3476,7 @@ export type Database = {
           created_at?: string
           edited_at?: string | null
           id?: string
+          message_origin?: string | null
           read_at?: string | null
           recipient_id?: string
           sender_id?: string
