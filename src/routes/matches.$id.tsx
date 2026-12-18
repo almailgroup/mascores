@@ -371,6 +371,7 @@ function MatchPage() {
       </div>
 
       <SwipeTabPanels
+        swipeScope="[data-browse-surface]"
         className="px-4 pb-6 sm:px-6"
         renderPanel={(panelTab) => {
           if (panelTab === "details") {

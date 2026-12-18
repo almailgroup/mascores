@@ -525,11 +525,14 @@ export function SwipeTabPanels<T extends string>({
   renderPanel,
   className = "",
   refreshBody = false,
+  swipeScope,
   ...rest
 }: {
   renderPanel: (tab: T, isActive: boolean) => ReactNode;
   className?: string;
   refreshBody?: boolean;
+  /** Selector of an ancestor whose whole area starts a tab swipe (e.g. the sticky header above the panels). */
+  swipeScope?: string;
 } & Omit<HTMLAttributes<HTMLDivElement>, "children">) {
   const controller = useContext(TabPagerControllerContext);
   const pagerState = useContext(TabPagerStateContext);
@@ -552,16 +555,28 @@ export function SwipeTabPanels<T extends string>({
     return () => cancelAnimationFrame(raf);
   }, [ensureBackgroundMounted]);
 
+  // A panel taken out of the flow must keep the exact box it has in the flow (inside the
+  // container's side padding); otherwise it is drawn wider while moving and snaps smaller on arrival.
+  const slotBox = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) return { left: "0px", width: "100%" };
+    const cs = getComputedStyle(container);
+    const padLeft = parseFloat(cs.paddingLeft) || 0;
+    const padRight = parseFloat(cs.paddingRight) || 0;
+    return { left: `${padLeft}px`, width: `${Math.max(0, container.clientWidth - padLeft - padRight)}px` };
+  }, []);
+
   const applyIdleStyles = useCallback((activeIdx: number) => {
     const container = containerRef.current;
     if (container) container.style.overflowX = "";
+    const box = slotBox();
     slotRefs.current.forEach((node, idx) => {
       if (!node) return;
       const isActive = idx === activeIdx;
       node.style.position = isActive ? "relative" : "absolute";
       node.style.top = isActive ? "" : "0px";
-      node.style.left = isActive ? "" : "0px";
-      node.style.width = "100%";
+      node.style.left = isActive ? "" : box.left;
+      node.style.width = isActive ? "100%" : box.width;
       node.style.height = isActive ? "" : "0px";
       node.style.overflow = isActive ? "" : "hidden";
       node.style.visibility = isActive ? "visible" : "hidden";
@@ -571,7 +586,7 @@ export function SwipeTabPanels<T extends string>({
       node.style.clipPath = "";
       (node as HTMLElement & { inert: boolean }).inert = !isActive;
     });
-  }, []);
+  }, [slotBox]);
 
   const focusOffsetsRef = useRef<number[]>([]);
   const tapFocusRef = useRef(0);
@@ -594,6 +609,7 @@ export function SwipeTabPanels<T extends string>({
       const container = containerRef.current;
       if (container) container.style.overflowX = "clip";
       const dirSign = state.rtl ? -1 : 1;
+      const box = slotBox();
 
       if (frame.mode === "drag") {
         const [lo, hi] = visiblePanelRange(frame.pos, state.tabs.length);
@@ -602,8 +618,8 @@ export function SwipeTabPanels<T extends string>({
           const isAnchor = idx === frame.anchorIndex;
           const isVisible = idx === lo || idx === hi;
           node.style.position = isAnchor ? "relative" : "absolute";
-          node.style.left = isAnchor ? "" : "0px";
-          node.style.width = "100%";
+          node.style.left = isAnchor ? "" : box.left;
+          node.style.width = isAnchor ? "100%" : box.width;
           if (isVisible) {
             const offsetPx = (idx - frame.pos) * dirSign * frame.width;
             const focusOffset = isAnchor ? 0 : (focusOffsetsRef.current[idx] ?? 0);
@@ -648,8 +664,8 @@ export function SwipeTabPanels<T extends string>({
         const isTo = idx === frame.toIndex;
         const isFrom = idx === frame.fromIndex;
         node.style.position = isTo ? "relative" : "absolute";
-        node.style.left = isTo ? "" : "0px";
-        node.style.width = "100%";
+        node.style.left = isTo ? "" : box.left;
+        node.style.width = isTo ? "100%" : box.width;
         if (isTo || isFrom) {
           const offsetPx = isTo
             ? sign * dirSign * frame.width * (1 - frame.t)
@@ -675,7 +691,7 @@ export function SwipeTabPanels<T extends string>({
         (node as HTMLElement & { inert: boolean }).inert = true;
       });
     },
-    [applyIdleStyles, controller],
+    [applyIdleStyles, controller, slotBox],
   );
 
   useEffect(() => {
@@ -716,6 +732,8 @@ export function SwipeTabPanels<T extends string>({
     if (!controller) return;
     const el = containerRef.current;
     if (!el) return;
+    // Touches may start anywhere in the scope (e.g. on the header above); the panels still do the moving.
+    const scope = (swipeScope ? el.closest<HTMLElement>(swipeScope) : null) ?? el;
 
     let start: {
       x: number;
@@ -733,7 +751,7 @@ export function SwipeTabPanels<T extends string>({
     let lastRevealed = -1;
 
     const hasHorizontalScroller = (target: Element | null) => {
-      for (let node = target; node && node !== el && node !== document.body; node = node.parentElement) {
+      for (let node = target; node && node !== scope && node !== document.body; node = node.parentElement) {
         if (node.scrollWidth > node.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(node).overflowX)) {
           return true;
         }
@@ -908,17 +926,17 @@ export function SwipeTabPanels<T extends string>({
 
     const onEnd = () => finish(false);
     const onCancel = () => finish(true);
-    el.addEventListener("touchstart", onStart, { passive: true });
-    el.addEventListener("touchmove", onMove, { passive: false });
-    el.addEventListener("touchend", onEnd);
-    el.addEventListener("touchcancel", onCancel);
+    scope.addEventListener("touchstart", onStart, { passive: true });
+    scope.addEventListener("touchmove", onMove, { passive: false });
+    scope.addEventListener("touchend", onEnd);
+    scope.addEventListener("touchcancel", onCancel);
     return () => {
-      el.removeEventListener("touchstart", onStart);
-      el.removeEventListener("touchmove", onMove);
-      el.removeEventListener("touchend", onEnd);
-      el.removeEventListener("touchcancel", onCancel);
+      scope.removeEventListener("touchstart", onStart);
+      scope.removeEventListener("touchmove", onMove);
+      scope.removeEventListener("touchend", onEnd);
+      scope.removeEventListener("touchcancel", onCancel);
     };
-  }, [controller, ensureBackgroundMounted]);
+  }, [controller, ensureBackgroundMounted, swipeScope]);
 
   if (!pagerState) return null;
 

@@ -155,3 +155,10 @@
 - [x] Redirect note forwarding away from Voice and show unread count in admin
 - [x] Verify helper exclusion, forwarding contracts and phone layout with sample messages
 - [ ] Owner to confirm real helper-to-main-admin delivery with photos (main-admin session unavailable)
+
+## Dec 18 fifth list
+- [x] Messages: Instagram-style list, search and typing bar; backdrop covers the area around the keyboard
+- [x] Match page: tab swipe from the whole page (header and prediction card included); panels keep one size
+- [x] Manage match: media link no longer runs off the screen; Post-match and Live redesigned, nothing removed
+- [x] Manage match: long event text can no longer slide the page sideways
+- [ ] Owner to confirm on iPhone: no dark area by the keyboard in Messages (needs the real keyboard), tab size while switching

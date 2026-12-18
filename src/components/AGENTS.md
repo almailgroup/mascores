@@ -22,3 +22,5 @@
 - Rabta posts go through RabtaPostEditor; a database trigger, not the client, decides whether a post waits for approval, so the desk and admin cannot disagree.
 - Club transfers shade arrivals and departures from the club's sampled colour via `--club`, never fixed brand or danger colours.
 - Admin sections share `admin/kit` (PanelHead, Segmented, card, Pill, `useConfirm`); full-page `Modal` keeps a fixed bar and scrolls only its body, so sheets never drag the page behind them.
+- Tab panels moved out of the flow keep their in-flow box (inside the container's side padding) so content never changes size mid-switch; `swipeScope` lets a page start tab swipes from its header too.
+- Full-screen chats size themselves with `useKeyboardViewport` over a backdrop painted past the screen, so the header stays pinned and the app's dark shell never shows around the keyboard.

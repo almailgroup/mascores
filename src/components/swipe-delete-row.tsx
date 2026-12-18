@@ -14,6 +14,8 @@ const AXIS_LOCK = 8;
 const EASE = "cubic-bezier(.22,.9,.3,1)";
 
 type SwipeDeleteRowProps = {
+  /** Background of the sliding row; match the surface the list sits on. */
+  surfaceClassName?: string;
   /** Arabic layouts mirror the gesture: swipe right reveals the action on the left. */
   rtl?: boolean;
   open: boolean;
@@ -28,7 +30,7 @@ type SwipeDeleteRowProps = {
  * Releasing past the threshold asks the caller for the confirmation straight away;
  * a shorter swipe just snaps back. Plain taps always reach the row content.
  */
-export function SwipeDeleteRow({ rtl = false, open, onOpenChange, onDelete, deleteLabel, children }: SwipeDeleteRowProps) {
+export function SwipeDeleteRow({ rtl = false, open, onOpenChange, onDelete, deleteLabel, children, surfaceClassName = "bg-card" }: SwipeDeleteRowProps) {
   const [dragged, setDragged] = useState(0);
   const [dragging, setDragging] = useState(false);
   const actionRef = useRef<HTMLButtonElement>(null);
@@ -178,7 +180,7 @@ export function SwipeDeleteRow({ rtl = false, open, onOpenChange, onDelete, dele
         {deleteLabel}
       </button>
       <div
-        className="relative bg-card"
+        className={`relative ${surfaceClassName}`}
         style={{
           transform: `translate3d(${-shift * sign}px,0,0)`,
           transition: dragging ? "none" : `transform 320ms ${EASE}`,

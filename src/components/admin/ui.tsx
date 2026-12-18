@@ -58,7 +58,7 @@ export function Modal({ open, onClose, title, children, wide, fullPage, onSave }
           {onSave ? <button type="button" onClick={onSave} className={`${btnPrimary} me-1`}>Save</button> : <span className="w-11 shrink-0" />}
         </div>
         <div ref={scroller} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:p-6" style={{ paddingBottom: "calc(1.5rem + var(--sa-bottom))", WebkitOverflowScrolling: "touch" }}>
-          <div className="mx-auto min-w-0 max-w-5xl [&>*]:min-w-0 [&_*]:max-w-full">{children}</div>
+          <div className="mx-auto min-w-0 max-w-5xl overflow-x-clip [&>*]:min-w-0 [&_*]:max-w-full">{children}</div>
         </div>
       </div>,
       document.body,

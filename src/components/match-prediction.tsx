@@ -88,7 +88,7 @@ export function MatchPrediction({ matchId, homeLogo, awayLogo, fallback, locked 
   ];
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4" data-no-gesture>
+    <div className="rounded-2xl border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="text-sm font-bold">{tx(locked ? "Fan predictions" : "Who will win?")}</div>
         <div className="rounded-full bg-muted px-2.5 py-0.5 text-[0.68rem] font-semibold tabular-nums text-muted-foreground">{num(total)} {tx("votes")}</div>

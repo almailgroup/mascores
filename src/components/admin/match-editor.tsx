@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useServerFn } from "@tanstack/react-start";
 import { readStatsPhoto } from "@/lib/stats-photo.functions";
 import { isPossessionStat, possessionPair, possessionValue, stepStat } from "@/lib/stat-stepper";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   supabase, STATUS_LABELS, matchClockSeconds, formatClock, formatLiveClock, livePeriod, periodBounds,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/db";
 import { Field, Modal, inputCls, btnPrimary, btnGhost, btnDanger } from "./ui";
 import { VenueSelect } from "./venue-select";
-import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv, Shield, CalendarClock, MapPin, Clapperboard, Loader2, Lock, LockOpen } from "lucide-react";
+import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv, Shield, CalendarClock, MapPin, Clapperboard, Loader2, Lock, LockOpen, SlidersHorizontal, Camera, Zap, Flag, Settings2, type LucideIcon } from "lucide-react";
 import { playSavedChime } from "@/lib/ui-chime";
 import { triggerSelectionHaptic } from "@/lib/haptics";
 import { TeamCrest } from "@/components/team-crest";
@@ -20,6 +20,7 @@ import { MatchBroadcastModal } from "./match-broadcast-panel";
 import { EventIcon, hasEventArt } from "@/components/event-icon";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { MediaManager } from "./media-manager";
+import { Pill } from "./kit";
 import { fetchCallUps, applyCallUp } from "@/lib/national";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { toast } from "sonner";
@@ -60,6 +61,33 @@ const GOAL_KINDS = [
   { v: "own_goal", l: "Own goal" },
 ];
 
+/** One look for every block inside Manage match. */
+const sectionCard = "rounded-2xl border border-border bg-card p-3.5 shadow-xs";
+const eyebrow = "text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground";
+const numberBox = "h-11 w-full min-w-0 rounded-xl border border-border bg-background px-1 text-center text-base font-bold tabular-nums outline-hidden focus:border-primary";
+const scoreBox = "h-12 w-full min-w-0 rounded-xl border border-border bg-background px-1 text-center text-xl font-black tabular-nums outline-hidden focus:border-primary";
+const tileBtn = "inline-flex h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-bold transition hover:bg-accent disabled:opacity-50";
+const tilePrimary = "inline-flex h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground shadow-sm transition disabled:opacity-50";
+
+function SectionTitle({ icon: Icon, title, hint, action }: { icon: LucideIcon; title: string; hint?: string; action?: ReactNode }) {
+  return (
+    <div className="mb-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
+      <div className="min-w-0"><h4 className="text-sm font-bold leading-tight">{title}</h4>{hint && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{hint}</p>}</div>
+      {action ?? <span />}
+    </div>
+  );
+}
+
+function SwitchButton({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-primary" : "bg-muted-foreground/30"}`}>
+      <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-background shadow transition-all ${on ? "start-[1.375rem]" : "start-0.5"}`} />
+    </button>
+  );
+}
+
 function useLiveClock(match: Match) {
   const [, tick] = useState(0);
   useEffect(() => {
@@ -95,20 +123,20 @@ export function MatchEditor({ match: initial, teams, onClose }: { match: Match; 
 
   return (
     <Modal open onClose={onClose} title="Manage match" wide fullPage>
-      <div className="mb-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-lg border border-border bg-background p-4">
+      <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-border bg-background px-3.5 py-3 shadow-xs">
         <TeamSummary team={teams.find((team) => team.id === match.home_team_id)} />
-        <div className="text-center"><div className="text-xl font-black tabular-nums">{match.home_score ?? 0} – {match.away_score ?? 0}</div><div className="mt-1 text-[0.65rem] font-semibold uppercase text-muted-foreground">{STATUS_LABELS[match.status] ?? match.status}</div></div>
+        <div className="text-center"><div className="text-2xl font-black leading-none tabular-nums">{match.home_score ?? 0} – {match.away_score ?? 0}</div><div className="mt-1.5 flex justify-center"><Pill tone={["live", "ht"].includes(match.status) ? "danger" : "muted"}>{STATUS_LABELS[match.status] ?? match.status}</Pill></div></div>
         <TeamSummary team={teams.find((team) => team.id === match.away_team_id)} away />
       </div>
-      <div className="mb-6 grid grid-cols-4 gap-1 rounded-lg border border-border bg-background p-1 text-[0.65rem] sm:text-xs">
+      <div role="tablist" aria-label="Match sections" className="mb-3 grid grid-cols-4 gap-1 rounded-2xl bg-muted p-1">
         {([["main", "Info", Info], ["lineups", "Lineups", ListChecks], ["live", "Live", Radio], ["extras", "Post-match", BarChart3]] as const).map(([k, l, Icon]) => (
-          <button key={k} onClick={() => setTab(k)}
-            className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-md px-2 font-semibold ${tab === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}><Icon className="h-4 w-4" />{l}</button>
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={`flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[0.68rem] font-bold transition sm:h-11 sm:flex-row sm:gap-1.5 sm:text-xs ${tab === k ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}><Icon className="h-4 w-4 shrink-0" /><span className="max-w-full truncate">{l}</span></button>
         ))}
       </div>
-      <div className="mb-5 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => setAdvanced(true)} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-border bg-background text-sm font-semibold hover:bg-accent">Advanced</button>
-        <button type="button" onClick={() => setBroadcast(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-semibold text-primary hover:bg-primary/15"><Tv className="h-4 w-4" /> Broadcast overlay</button>
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setAdvanced(true)} className={tileBtn}><SlidersHorizontal className="h-4 w-4 shrink-0" /> Advanced</button>
+        <button type="button" onClick={() => setBroadcast(true)} className="inline-flex h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 text-xs font-bold text-primary transition hover:bg-primary/15"><Tv className="h-4 w-4 shrink-0" /> <span className="truncate">Broadcast overlay</span></button>
       </div>
       {advanced && <AdvancedSettings match={match} onClose={() => setAdvanced(false)} onSaved={refresh} />}
       {broadcast && <MatchBroadcastModal match={match} teams={teams} onClose={() => setBroadcast(false)} />}
@@ -152,7 +180,7 @@ function AdvancedSettings({ match, onClose, onSaved }: { match: Match; onClose: 
 }
 
 function TeamSummary({ team, away = false }: { team: Team | undefined; away?: boolean }) {
-  return <div className={`flex min-w-0 items-center gap-2 ${away ? "flex-row-reverse text-end" : ""}`}><TeamCrest name={team?.name} logo={team?.logo_url} className="h-10 w-10" /><span className="truncate text-xs font-bold sm:text-sm">{team?.name ?? "TBD"}</span></div>;
+  return <div className={`flex min-w-0 items-center gap-2 ${away ? "flex-row-reverse text-end" : ""}`}><TeamCrest name={team?.name} logo={team?.logo_url} className="h-9 w-9 shrink-0" /><span className="line-clamp-2 min-w-0 break-words text-xs font-bold leading-tight sm:text-sm">{team?.name ?? "TBD"}</span></div>;
 }
 
 function ExtrasTab({ match, teams }: { match: Match; teams: Team[] }) {
@@ -161,9 +189,16 @@ function ExtrasTab({ match, teams }: { match: Match; teams: Team[] }) {
   const selectedQ = useQuery({ queryKey: ["admin", "match-channels", match.id], queryFn: async () => (await supabase.from("match_broadcasts").select("channel_id").eq("match_id", match.id)).data ?? [] });
   const selected = new Set((selectedQ.data ?? []).map((item) => item.channel_id));
   void teams;
-  return <div className="space-y-8">
-    <section><h4 className="mb-3 font-bold">Where to watch</h4><div className="flex flex-wrap gap-2">{channelsQ.data?.map((channel) => <button key={channel.id} onClick={async () => { if (selected.has(channel.id)) await supabase.from("match_broadcasts").delete().eq("match_id", match.id).eq("channel_id", channel.id); else await supabase.from("match_broadcasts").insert({ match_id: match.id, channel_id: channel.id } as never); qc.invalidateQueries({ queryKey: ["admin", "match-channels", match.id] }); }} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${selected.has(channel.id) ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>{channel.logo_url && <img src={channel.logo_url} alt="" className="h-5 w-5 object-contain" />}{channel.name}</button>)}</div>{channelsQ.data?.length === 0 && <p className="text-xs text-muted-foreground">Create channels from the main Admin → Channels section first.</p>}</section>
-    <section><h4 className="mb-3 font-bold">Videos and media</h4><MediaManager ownerType="match" ownerId={match.id} /></section>
+  return <div className="space-y-3">
+    <section className={sectionCard}>
+      <SectionTitle icon={Tv} title="Where to watch" hint="Tap the channels showing this match." />
+      <div className="flex flex-wrap gap-2">{channelsQ.data?.map((channel) => <button key={channel.id} type="button" aria-pressed={selected.has(channel.id)} onClick={async () => { if (selected.has(channel.id)) await supabase.from("match_broadcasts").delete().eq("match_id", match.id).eq("channel_id", channel.id); else await supabase.from("match_broadcasts").insert({ match_id: match.id, channel_id: channel.id } as never); qc.invalidateQueries({ queryKey: ["admin", "match-channels", match.id] }); }} className={`inline-flex h-10 min-w-0 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition ${selected.has(channel.id) ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:bg-accent"}`}>{channel.logo_url && <img src={channel.logo_url} alt="" className="h-5 w-5 shrink-0 object-contain" />}<span className="truncate">{channel.name}</span>{selected.has(channel.id) && <Check className="h-3.5 w-3.5 shrink-0" />}</button>)}</div>
+      {channelsQ.data?.length === 0 && <p className="text-xs text-muted-foreground">Create channels from the main Admin → Channels section first.</p>}
+    </section>
+    <section className={sectionCard}>
+      <SectionTitle icon={Clapperboard} title="Videos and media" hint="Highlights, full match and live stream links." />
+      <MediaManager ownerType="match" ownerId={match.id} />
+    </section>
   </div>;
 }
 
@@ -234,34 +269,32 @@ function MatchStatsEditor({ match, teams }: { match: Match; teams: Team[] }) {
     } catch (e) { toast.error((e as Error).message); } finally { setReading(false); }
   };
   return (
-    <section className="mt-5 rounded-lg border border-border bg-background/40 p-3">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-bold">Match statistics</h4>
-        <label className={`${btnGhost} cursor-pointer`}>
+    <section className={sectionCard}>
+      <SectionTitle icon={BarChart3} title="Match statistics" action={
+        <label className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-3 text-xs font-semibold hover:bg-accent">
           <input type="file" accept="image/*" className="hidden" disabled={reading} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void fromPhoto(f); }} />
-          {reading ? "Reading photo…" : "Read from photo"}
-        </label>
-      </div>
-      <div className="grid gap-2">
+          <Camera className="h-3.5 w-3.5" /> {reading ? "Reading photo…" : "Read from photo"}
+        </label>} />
+      <div className="space-y-2">
         {statsQ.data?.map((item) => {
           const itemPreset = STAT_PRESETS.find((p) => p.label.toLowerCase() === item.label.toLowerCase());
-          const remove = <button aria-label={`Remove ${item.label}`} className="text-destructive" onClick={async () => { await supabase.from("match_stats").delete().eq("id", item.id); qc.invalidateQueries({ queryKey: ["admin", "match-stats", match.id] }); }}><Trash2 className="h-4 w-4" /></button>;
+          const remove = <button type="button" aria-label={`Remove ${item.label}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10" onClick={async () => { await supabase.from("match_stats").delete().eq("id", item.id); qc.invalidateQueries({ queryKey: ["admin", "match-stats", match.id] }); }}><Trash2 className="h-4 w-4" /></button>;
+          const heading = <div className="mb-2 grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center"><span /><span className="truncate text-center text-xs font-bold">{item.label}</span>{remove}</div>;
           if (isPossessionStat(item.label)) {
             const shown = dragging?.id === item.id ? dragging.value : possessionValue(item.home_value);
             const commit = () => { if (dragging?.id === item.id) { void saveStat(item.id, possessionPair(dragging.value).home, possessionPair(dragging.value).away); setDragging(null); } };
             return (
-              <div key={item.id} className="rounded-lg border border-border p-3 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="w-14 text-start text-lg font-black tabular-nums">{shown}%</span>
-                  <span className="min-w-0 flex-1 truncate text-center text-muted-foreground">{item.label}</span>
-                  <span className="w-14 text-end text-lg font-black tabular-nums">{100 - shown}%</span>
-                  {remove}
+              <div key={item.id} className="rounded-xl border border-border bg-background p-2.5">
+                {heading}
+                <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] items-center gap-2">
+                  <span className="text-start text-lg font-black tabular-nums">{shown}%</span>
+                  <input type="range" min={0} max={100} step={1} value={shown} aria-label={`${item.label} ${homeName}`} dir="ltr"
+                    className="h-8 w-full min-w-0 accent-primary"
+                    onChange={(e) => setDragging({ id: item.id, value: Number(e.target.value) })}
+                    onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+                  <span className="text-end text-lg font-black tabular-nums">{100 - shown}%</span>
                 </div>
-                <input type="range" min={0} max={100} step={1} value={shown} aria-label={`${item.label} ${homeName}`} dir="ltr"
-                  className="mt-2 h-8 w-full accent-primary"
-                  onChange={(e) => setDragging({ id: item.id, value: Number(e.target.value) })}
-                  onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
-                <div className="flex justify-between text-[0.7rem] text-muted-foreground"><span className="truncate">{homeName}</span><span className="truncate">{awayName}</span></div>
+                <div className="mt-1 grid grid-cols-2 gap-2 text-[0.7rem] text-muted-foreground"><span className="truncate">{homeName}</span><span className="truncate text-end">{awayName}</span></div>
               </div>
             );
           }
@@ -274,34 +307,32 @@ function MatchStatsEditor({ match, teams }: { match: Match; teams: Team[] }) {
             };
             // Free text (not a number) keeps its typing field so nothing already saved is lost.
             if (stepStat(value, 1) == null) {
-              return <input key={`${side}-${value}`} defaultValue={value ?? ""} aria-label={`${item.label} ${side}`} className="w-full rounded-md border border-border bg-background px-1 py-1 text-center text-base font-bold"
+              return <input key={`${side}-${value}`} defaultValue={value ?? ""} aria-label={`${item.label} ${side}`} className="h-9 w-full min-w-0 rounded-xl border border-border bg-background px-1 text-center text-base font-bold"
                 onBlur={(e) => { if (e.target.value !== (value ?? "")) void saveStat(item.id, side === "home" ? e.target.value : (item.home_value ?? ""), side === "away" ? e.target.value : (item.away_value ?? "")); }} />;
             }
             return (
-              <div className="flex items-center justify-center gap-1">
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 rounded-full bg-muted/60 p-1">
                 <button type="button" aria-label={`${item.label} ${side} minus`} onClick={() => move(-1)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-background active:bg-muted"><Minus className="h-4 w-4" /></button>
-                <span className="min-w-9 text-center text-base font-black tabular-nums">{value || "0"}</span>
+                <span className="text-center text-base font-black tabular-nums">{value || "0"}</span>
                 <button type="button" aria-label={`${item.label} ${side} plus`} onClick={() => move(1)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground active:opacity-80"><Plus className="h-4 w-4" /></button>
               </div>
             );
           };
           return (
-            <div key={item.id} className="rounded-lg border border-border p-2 text-sm">
-              <div className="mb-1.5 flex items-center justify-between gap-2"><span className="min-w-0 flex-1 truncate text-center font-semibold text-muted-foreground">{item.label}</span>{remove}</div>
+            <div key={item.id} className="rounded-xl border border-border bg-background p-2.5">
+              {heading}
               <div className="grid grid-cols-2 gap-2">{stepper("home")}{stepper("away")}</div>
             </div>
           );
         })}
       </div>
-      <div className="mt-2 flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <Field label="Add a statistic">
-            <select className={inputCls} value={label} onChange={(e) => setLabel(e.target.value)}>
-              {STAT_PRESETS.map((p) => <option key={p.label} value={p.label}>{p.label}</option>)}
-            </select>
-          </Field>
-        </div>
-        <button className={btnPrimary} onClick={add} disabled={Boolean(statsQ.data?.some((s) => s.label === label))}><Plus className="h-4 w-4" /> Add</button>
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 rounded-xl bg-muted/50 p-2.5">
+        <Field label="Add a statistic">
+          <select className={inputCls} value={label} onChange={(e) => setLabel(e.target.value)}>
+            {STAT_PRESETS.map((p) => <option key={p.label} value={p.label}>{p.label}</option>)}
+          </select>
+        </Field>
+        <button type="button" className={`${btnPrimary} h-11`} onClick={add} disabled={Boolean(statsQ.data?.some((s) => s.label === label))}><Plus className="h-4 w-4" /> Add</button>
       </div>
     </section>
   );
@@ -449,7 +480,7 @@ function MainTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
 
       <section className={group}>
         {groupTitle(Clapperboard, "Highlights and notes")}
-        <div className="grid gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <Field label="Highlights link"><input className={inputCls} placeholder="YouTube link" value={form.highlight_url ?? ""} onChange={(e) => setForm({ ...form, highlight_url: e.target.value })} /></Field>
           <button type="button" role="switch" aria-checked={notifyHighlights} onClick={() => setNotifyHighlights(!notifyHighlights)} className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5 text-start">
             <span className="min-w-0 flex-1 text-xs font-semibold">Send “Highlights available” notification when I save</span>
@@ -505,24 +536,26 @@ function ResultOnly({ match }: { match: Match }) {
     qc.invalidateQueries({ queryKey: ["admin", "matches", match.competition_id] });
   };
   return (
-    <section className="rounded-lg border border-primary/40 bg-primary/5 p-4">
-      <h3 className="font-bold">Match result only</h3>
-      <p className="mt-1 text-xs text-muted-foreground">Use this for awarded or archived matches — just type the score, no minutes or events needed.</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <input type="number" inputMode="numeric" className="h-11 w-20 rounded-lg border border-border bg-background text-center text-lg font-black" value={home} onChange={(e) => setHome(e.target.value)} />
+    <section className="rounded-2xl border border-primary/30 bg-primary/5 p-3.5">
+      <h3 className="text-sm font-bold">Match result only</h3>
+      <p className="mt-0.5 text-xs leading-snug text-muted-foreground">Use this for awarded or archived matches — just type the score, no minutes or events needed.</p>
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+        <input type="number" inputMode="numeric" aria-label="Home score" className={scoreBox} value={home} onChange={(e) => setHome(e.target.value)} />
         <span className="text-lg font-black">–</span>
-        <input type="number" inputMode="numeric" className="h-11 w-20 rounded-lg border border-border bg-background text-center text-lg font-black" value={away} onChange={(e) => setAway(e.target.value)} />
-        <select className={`${inputCls} w-auto`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <input type="number" inputMode="numeric" aria-label="Away score" className={scoreBox} value={away} onChange={(e) => setAway(e.target.value)} />
+      </div>
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <select aria-label="Result type" className={inputCls} value={status} onChange={(e) => setStatus(e.target.value)}>
           {["ft", "aet", "pen", "awarded"].map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
         </select>
-        <button className={btnPrimary} onClick={save}>Save result</button>
+        <button type="button" className={btnPrimary} onClick={save}>Save result</button>
       </div>
       {status === "pen" && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_4rem_auto_4rem] items-center gap-2 text-xs font-semibold">
           <span>Penalties</span>
-          <input type="number" inputMode="numeric" min={0} aria-label="Home penalties" className="h-10 w-16 rounded-lg border border-border bg-background text-center text-base font-black" value={homePen} onChange={(e) => setHomePen(e.target.value)} />
+          <input type="number" inputMode="numeric" min={0} aria-label="Home penalties" className={numberBox} value={homePen} onChange={(e) => setHomePen(e.target.value)} />
           <span>–</span>
-          <input type="number" inputMode="numeric" min={0} aria-label="Away penalties" className="h-10 w-16 rounded-lg border border-border bg-background text-center text-base font-black" value={awayPen} onChange={(e) => setAwayPen(e.target.value)} />
+          <input type="number" inputMode="numeric" min={0} aria-label="Away penalties" className={numberBox} value={awayPen} onChange={(e) => setAwayPen(e.target.value)} />
         </div>
       )}
     </section>
@@ -953,7 +986,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
       </div>
 
       <Modal open={!!editingLineup} onClose={()=>setEditingLineup(null)} title={players.find(p=>p.id===editingLineup?.player_id)?.name ?? "Edit player"}>
-        <div className="grid gap-3"><Field label="Kit number"><input aria-label="Kit number" type="number" min={0} max={999} className={inputCls} value={editNumber} onChange={e=>setEditNumber(e.target.value)} /></Field><Field label="Match rating"><input aria-label="Match rating" type="number" min={0} max={10} step="0.1" className={inputCls} value={editRating} onChange={e=>setEditRating(e.target.value)} /></Field><Button disabled={playerSaving || (editRating!=="" && (Number(editRating)<0 || Number(editRating)>10))} onClick={async()=>{if(!editingLineup)return;setPlayerSaving(true);try{await setMatchNumber(editingLineup.id,editNumber);await saveRating(editingLineup.player_id,editRating);setEditingLineup(null);}catch(e){toast.error(e instanceof Error?e.message:"Save failed");}finally{setPlayerSaving(false);}}}>Save changes</Button>{editingLineup?.is_starting && <Button variant="outline" onClick={()=>{if(!editingLineup?.position_code)return;setPicker({teamId:editingLineup.team_id,slot:editingLineup.position_code});setEditingLineup(null);}}>Replace player</Button>}</div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3"><Field label="Kit number"><input aria-label="Kit number" type="number" min={0} max={999} className={inputCls} value={editNumber} onChange={e=>setEditNumber(e.target.value)} /></Field><Field label="Match rating"><input aria-label="Match rating" type="number" min={0} max={10} step="0.1" className={inputCls} value={editRating} onChange={e=>setEditRating(e.target.value)} /></Field><Button disabled={playerSaving || (editRating!=="" && (Number(editRating)<0 || Number(editRating)>10))} onClick={async()=>{if(!editingLineup)return;setPlayerSaving(true);try{await setMatchNumber(editingLineup.id,editNumber);await saveRating(editingLineup.player_id,editRating);setEditingLineup(null);}catch(e){toast.error(e instanceof Error?e.message:"Save failed");}finally{setPlayerSaving(false);}}}>Save changes</Button>{editingLineup?.is_starting && <Button variant="outline" onClick={()=>{if(!editingLineup?.position_code)return;setPicker({teamId:editingLineup.team_id,slot:editingLineup.position_code});setEditingLineup(null);}}>Replace player</Button>}</div>
       </Modal>
 
       <Modal open={!!benchPicker} onClose={() => setBenchPicker(null)} title="Pick bench players">
@@ -972,7 +1005,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
             return (
               <section key={position}>
                 <h4 className="mb-2 text-xs font-bold uppercase text-muted-foreground">{position}</h4>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
                   {pool.map((player) => {
                     const benched = lineups.some((l) => l.player_id === player.id && !l.is_starting);
                     return (
@@ -1046,7 +1079,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
             const q = anySearch.trim().toLowerCase();
             const pool = players.filter((player) => !player.is_temporary && allowed.has(player.team_id ?? "") && (player.position ?? "Unknown") === position && (!q || player.name.toLowerCase().includes(q) || String(player.shirt_number ?? "") === q)).sort((a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999) || a.name.localeCompare(b.name));
             if (pool.length === 0) return null;
-            return <section key={position}><h4 className="mb-2 text-xs font-bold uppercase text-muted-foreground">{position}</h4><div className="grid gap-2">{pool.map((player) => { const other = player.team_id !== picker.teamId; return <button key={player.id} type="button" onClick={async () => { await assignSlot(picker.teamId, picker.slot, player.id); setPicker(null); }} className="flex items-center gap-3 rounded-lg border border-border bg-background p-2 text-left hover:border-primary"><PlayerAvatar src={player.photo_url} name={player.name} size="sm" className={other ? "ring-2 ring-primary" : ""} /><span className="w-8 text-center text-sm font-bold">{player.shirt_number ?? "—"}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{player.name}</span><span className="block text-xs text-muted-foreground">{player.position ?? "Unknown"}{other ? ` · ${teams.find((t) => t.id === player.team_id)?.age_group ?? teamName(player.team_id ?? "")}` : ""}</span></span></button>; })}</div></section>;
+            return <section key={position}><h4 className="mb-2 text-xs font-bold uppercase text-muted-foreground">{position}</h4><div className="grid grid-cols-[minmax(0,1fr)] gap-2">{pool.map((player) => { const other = player.team_id !== picker.teamId; return <button key={player.id} type="button" onClick={async () => { await assignSlot(picker.teamId, picker.slot, player.id); setPicker(null); }} className="flex items-center gap-3 rounded-lg border border-border bg-background p-2 text-left hover:border-primary"><PlayerAvatar src={player.photo_url} name={player.name} size="sm" className={other ? "ring-2 ring-primary" : ""} /><span className="w-8 text-center text-sm font-bold">{player.shirt_number ?? "—"}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{player.name}</span><span className="block text-xs text-muted-foreground">{player.position ?? "Unknown"}{other ? ` · ${teams.find((t) => t.id === player.team_id)?.age_group ?? teamName(player.team_id ?? "")}` : ""}</span></span></button>; })}</div></section>;
           })}
         </div>
       </Modal>
@@ -1175,19 +1208,16 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
   }, [scores.h, scores.a, eventsQ.isLoading, match.id, match.home_score, match.away_score, match.result_only, notStarted]);
 
   const resultOnlyToggle = (
-    <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background/40 p-3">
-      <div>
+    <section className={`${sectionCard} mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3`}>
+      <div className="min-w-0">
         <h3 className="text-sm font-bold">Result only mode</h3>
-        <p className="text-[0.7rem] text-muted-foreground">
+        <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
           {match.result_only
             ? "On — only the final score is recorded, and visitors see no timeline."
             : "Off — full live controls: clock, goals, cards and timeline."}
         </p>
       </div>
-      <button type="button" onClick={() => patchMatch({ result_only: !match.result_only })}
-        className={`inline-flex h-9 items-center rounded-full px-4 text-xs font-bold ${match.result_only ? "bg-primary text-primary-foreground" : "border border-border"}`}>
-        {match.result_only ? "Turn off" : "Turn on"}
-      </button>
+      <SwitchButton on={!!match.result_only} label="Result only mode" onClick={() => void patchMatch({ result_only: !match.result_only })} />
     </section>
   );
 
@@ -1203,28 +1233,36 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
   return (
     <>
     {resultOnlyToggle}
-    <div className="grid gap-5 lg:grid-cols-2">
-      <div>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2 lg:gap-5">
+      <div className="min-w-0 space-y-3">
         {/* Clock */}
-        <div className="rounded-lg border border-border bg-background/50 p-4 text-center">
-          <div className="text-4xl font-black tabular-nums">{match.status === "live" ? formatLiveClock(match, seconds) : formatClock(seconds)}</div>
-          <div className="mt-1 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{minute}′ · {STATUS_LABELS[match.status] ?? match.status}</div>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            {match.timer_running
-              ? <button className={btnGhost} onClick={pause}><Pause className="h-3.5 w-3.5" /> Stop clock</button>
-              : <button className={btnPrimary} onClick={start}><Play className="h-3.5 w-3.5" /> {seconds > 0 ? "Resume" : "Start match"}</button>}
-            <button className={btnGhost} onClick={() => patchMatch({ timer_running: false, timer_elapsed_seconds: 0, timer_started_at: null })}><RotateCcw className="h-3.5 w-3.5" /> Reset</button>
-            <input aria-label="Minutes" type="number" min="0" placeholder="Minutes" value={clockMinute} onChange={e => setClockMinute(e.target.value)} className="h-10 w-24 rounded-md border border-border bg-background px-3 text-base" />
-            <input aria-label="Seconds" type="number" min="0" max="59" value={clockSecond} onChange={e => setClockSecond(e.target.value)} className="h-10 w-20 rounded-md border border-border bg-background px-3 text-base" />
-            <Button variant="outline" onClick={() => void setTime()}>Set time</Button>
+        <section className={sectionCard}>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className={eyebrow}>Match clock</div>
+            <Pill tone={match.status === "live" ? "danger" : "muted"}>{minute}′ · {STATUS_LABELS[match.status] ?? match.status}</Pill>
           </div>
-          <PeriodBoxes match={match} seconds={seconds} patchMatch={patchMatch} />
-        </div>
+          <div className="py-3.5 text-center text-5xl font-black leading-none tracking-tight tabular-nums">{match.status === "live" ? formatLiveClock(match, seconds) : formatClock(seconds)}</div>
+          <div className="grid grid-cols-2 gap-2">
+            {match.timer_running
+              ? <button type="button" className={tileBtn} onClick={pause}><Pause className="h-4 w-4" /> Stop clock</button>
+              : <button type="button" className={tilePrimary} onClick={start}><Play className="h-4 w-4" /> {seconds > 0 ? "Resume" : "Start match"}</button>}
+            <button type="button" className={tileBtn} onClick={() => patchMatch({ timer_running: false, timer_elapsed_seconds: 0, timer_started_at: null })}><RotateCcw className="h-4 w-4" /> Reset</button>
+          </div>
+          <div className="mt-3 rounded-xl bg-muted/50 p-2.5">
+            <div className={`${eyebrow} mb-1.5`}>Set the clock</div>
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
+              <input aria-label="Minutes" type="number" min="0" placeholder="Minutes" value={clockMinute} onChange={e => setClockMinute(e.target.value)} className={`${numberBox} placeholder:text-xs placeholder:font-medium`} />
+              <input aria-label="Seconds" type="number" min="0" max="59" placeholder="Seconds" value={clockSecond} onChange={e => setClockSecond(e.target.value)} className={`${numberBox} placeholder:text-xs placeholder:font-medium`} />
+              <button type="button" className={`${tileBtn} px-4`} onClick={() => void setTime()}>Set time</button>
+            </div>
+          </div>
+        </section>
+        <PeriodBoxes match={match} seconds={seconds} patchMatch={patchMatch} />
 
         {/* Goals logged without the clock running: offer to close the match as full-time. */}
         {match.status === "scheduled" && (eventsQ.data ?? []).length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/10 p-3">
-            <div className="text-xs font-semibold">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-3">
+            <div className="text-xs font-semibold leading-snug">
               This match is still scheduled but has events logged ({scores.h} – {scores.a}).
             </div>
             <button type="button" className={btnPrimary}
@@ -1236,28 +1274,33 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
 
 
         {/* Quick goal: + beside each team opens a goal already set to that team. */}
-        <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-border bg-background/60 p-3">
-          {[match.home_team_id, match.away_team_id].map((tid, i) => {
-            const t = teams.find((x) => x.id === tid);
-            const plus = <button key="p" type="button" disabled={!tid} aria-label={`Goal for ${t?.name ?? "team"}`} onClick={() => setComposer({ type: "goal", teamId: tid ?? undefined })} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-muted text-2xl font-light hover:bg-accent">+</button>;
-            const crest = <TeamCrest key="c" name={t?.name} logo={t?.logo_url} className="h-9 w-9 shrink-0" />;
-            const cell = (
-              <div key={i} className={`flex min-w-0 flex-col gap-1.5 ${i ? "items-end text-end" : "items-start"}`}>
-                <span className="w-full break-words text-[0.7rem] font-semibold leading-tight">{t?.name ?? "TBD"}</span>
-                <div className="flex items-center gap-2">{i ? [plus, crest] : [crest, plus]}</div>
-              </div>
-            );
-            return i === 0 ? [cell, <div key="s" className="px-1 text-2xl font-black tabular-nums">{match.home_score ?? 0} - {match.away_score ?? 0}</div>] : cell;
-          })}
-        </div>
+        <section className={sectionCard}>
+          <div className="mb-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><div className={eyebrow}>Score</div><span className="text-[0.7rem] text-muted-foreground">Tap + to add a goal</span></div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+            {[match.home_team_id, match.away_team_id].map((tid, i) => {
+              const t = teams.find((x) => x.id === tid);
+              const plus = <button key="p" type="button" disabled={!tid} aria-label={`Goal for ${t?.name ?? "team"}`} onClick={() => setComposer({ type: "goal", teamId: tid ?? undefined })} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm disabled:opacity-40"><Plus className="h-5 w-5" /></button>;
+              const crest = <TeamCrest key="c" name={t?.name} logo={t?.logo_url} className="h-9 w-9 shrink-0" />;
+              const cell = (
+                <div key={i} className={`flex min-w-0 flex-col gap-1.5 ${i ? "items-end text-end" : "items-start"}`}>
+                  <div className="flex items-center gap-2">{i ? [plus, crest] : [crest, plus]}</div>
+                  <span className="line-clamp-2 w-full break-words text-[0.7rem] font-semibold leading-tight">{t?.name ?? "TBD"}</span>
+                </div>
+              );
+              return i === 0 ? [cell, <div key="s" className="px-1 text-3xl font-black leading-none tabular-nums">{match.home_score ?? 0} - {match.away_score ?? 0}</div>] : cell;
+            })}
+          </div>
+        </section>
 
         {/* Quick event buttons */}
-        <h3 className="mb-2 mt-5 text-sm font-bold">Add match event</h3>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {EVENT_TYPES.filter((t) => t.v !== "penalty_goal" && t.v !== "own_goal" && !t.v.startsWith("shootout_")).map((t) => (
-            <button key={t.v} className={btnGhost} onClick={() => setComposer({ type: t.v })}><EventIcon type={t.v} className="h-5 w-5" /> {t.l}</button>
-          ))}
-        </div>
+        <section className={sectionCard}>
+          <SectionTitle icon={Zap} title="Add match event" hint="Pick what happened, then the player." />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {EVENT_TYPES.filter((t) => t.v !== "penalty_goal" && t.v !== "own_goal" && !t.v.startsWith("shootout_")).map((t) => (
+              <button key={t.v} type="button" className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-background px-2.5 py-1.5 text-start text-xs font-semibold leading-tight transition hover:bg-accent" onClick={() => setComposer({ type: t.v })}><EventIcon type={t.v} className="h-5 w-5 shrink-0" /><span className="min-w-0 break-words">{t.l}</span></button>
+            ))}
+          </div>
+        </section>
 
         {composer && (
           <EventForm
@@ -1284,32 +1327,34 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
         )}
       </div>
 
-      <div>
-        <h4 className="mb-2 text-sm font-bold">Match events</h4>
-        <p className="mb-2 text-[0.65rem] text-muted-foreground">Tap any event to edit it.</p>
-        <div className="grid gap-1.5">
-          {(eventsQ.data ?? []).map((e) => (
-            <div key={e.id} className="flex items-center gap-2 rounded-xl border border-border bg-background/60 p-2 text-xs">
-              <button type="button" onClick={() => setEditing(e)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                <span className="w-9 shrink-0 font-mono text-muted-foreground">{e.minute ?? "?"}{e.extra ? `+${e.extra}` : ""}′</span>
-                <EventIcon type={e.type} className="h-5 w-5 shrink-0" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{playerName(e.player_id) || (EVENT_TYPES.find((t) => t.v === e.type)?.l ?? e.type)}</span>
-                  <span className="block truncate text-[0.6rem] text-muted-foreground">
-                    {(EVENT_TYPES.find((t) => t.v === e.type)?.l ?? e.type)}{e.assist_player_id ? ` · assist ${playerName(e.assist_player_id)}` : ""}{teamName(e.team_id) ? ` · ${teamName(e.team_id)}` : ""}
+      <div className="min-w-0 space-y-3">
+        <section className={sectionCard}>
+          <SectionTitle icon={ListChecks} title="Match events" hint="Tap any event to edit it." action={<Pill>{(eventsQ.data ?? []).length}</Pill>} />
+          <div className="space-y-1.5">
+            {(eventsQ.data ?? []).map((e) => (
+              <div key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 rounded-xl border border-border bg-background py-1 pe-1 ps-2.5 text-xs">
+                <button type="button" onClick={() => setEditing(e)} className="grid min-w-0 grid-cols-[2.25rem_auto_minmax(0,1fr)_auto] items-center gap-2 py-1 text-start">
+                  <span className="font-mono tabular-nums text-muted-foreground">{e.minute ?? "?"}{e.extra ? `+${e.extra}` : ""}′</span>
+                  <EventIcon type={e.type} className="h-5 w-5 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{playerName(e.player_id) || (EVENT_TYPES.find((t) => t.v === e.type)?.l ?? e.type)}</span>
+                    <span className="block truncate text-[0.65rem] text-muted-foreground">
+                      {(EVENT_TYPES.find((t) => t.v === e.type)?.l ?? e.type)}{e.assist_player_id ? ` · assist ${playerName(e.assist_player_id)}` : ""}{teamName(e.team_id) ? ` · ${teamName(e.team_id)}` : ""}
+                    </span>
                   </span>
-                </span>
-                <Pencil className="h-3.5 w-3.5 shrink-0 text-primary" />
-              </button>
-              <button
-                onClick={async () => { await supabase.from("match_events").delete().eq("id", e.id); qc.invalidateQueries({ queryKey: ["admin", "events", match.id] }); }}
-                aria-label="Delete event"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-destructive hover:bg-destructive/10"
-              ><Trash2 className="h-4 w-4" /></button>
-            </div>
-          ))}
-          {eventsQ.data && eventsQ.data.length === 0 && <div className="rounded border border-dashed border-border p-3 text-center text-[0.65rem] text-muted-foreground">No events yet.</div>}
-        </div>
+                  <Pencil className="h-3.5 w-3.5 shrink-0 text-primary" />
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => { await supabase.from("match_events").delete().eq("id", e.id); qc.invalidateQueries({ queryKey: ["admin", "events", match.id] }); }}
+                  aria-label="Delete event"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10"
+                ><Trash2 className="h-4 w-4" /></button>
+              </div>
+            ))}
+            {eventsQ.data && eventsQ.data.length === 0 && <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No events yet.</div>}
+          </div>
+        </section>
 
         <MatchStatsEditor match={match} teams={teams} />
 
@@ -1394,7 +1439,7 @@ function PlayerPickField({ label, players, value, onChange }: { label: string; p
           {external && search.trim().length > 1 && (
             <section>
               <h4 className="mb-2 text-xs font-bold uppercase text-muted-foreground">External players</h4>
-              <div className="grid gap-2">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
                 {searchQ.isLoading && <p className="text-xs text-muted-foreground">Searching…</p>}
                 {!searchQ.isLoading && results.length === 0 && <p className="text-xs text-muted-foreground">No other players match.</p>}
                 {results.map((player) => (
@@ -1416,7 +1461,7 @@ function PlayerPickField({ label, players, value, onChange }: { label: string; p
             return (
               <section key={position}>
                 <h4 className="mb-2 text-xs font-bold uppercase text-muted-foreground">{position}</h4>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
                   {pool.map((player) => (
                     <button key={player.id} type="button" onClick={() => { onChange(player.id); setOpen(false); setSearch(""); }}
                       className={`flex items-center gap-3 rounded-lg border p-2 text-left ${player.id === value ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary"}`}>
@@ -1458,7 +1503,7 @@ function EventForm({
 
   return (
     <Modal open onClose={onCancel} title={title}>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {isGoal && (
           <div>
             <div className="mb-1.5 text-xs font-semibold text-muted-foreground">Goal type</div>
@@ -1589,14 +1634,14 @@ function PeriodBoxes({ match, seconds, patchMatch }: { match: Match; seconds: nu
   };
   const extras = ["scheduled", "postponed", "cancelled", "awarded", "interrupted"];
   const ask = (b: { label: string; run: () => Promise<void> | void }) => setPending(b);
-  const box = (active: boolean) => `relative flex min-h-[4.5rem] flex-col items-center justify-center rounded-lg p-2 text-center text-xs ${active ? "border-2 border-foreground bg-background" : "bg-muted hover:bg-accent"}`;
+  const box = (active: boolean) => `relative flex min-h-14 min-w-0 flex-col items-center justify-center rounded-xl border px-1.5 py-2 text-center text-[0.7rem] leading-tight transition ${active ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-muted hover:bg-accent"}`;
   const row = (items: B[], cols: string) => (
     <div className={`grid ${cols} gap-2`}>
       {items.map((b) => (
         <button key={b.key} type="button" onClick={() => ask(b)} className={box(b.active)}>
-          {b.active && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />}
-          <span className="font-semibold leading-tight">{b.label}</span>
-          {b.sub !== undefined && <><span className="my-1 h-px w-6 bg-muted-foreground/50" /><span className="tabular-nums">{b.sub}</span></>}
+          {b.active && <span className="absolute end-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />}
+          <span className="break-words font-semibold">{b.label}</span>
+          {b.sub !== undefined && <span className="mt-1 text-[0.65rem] tabular-nums opacity-70">{b.sub}</span>}
         </button>
       ))}
     </div>
@@ -1650,56 +1695,67 @@ function PeriodBoxes({ match, seconds, patchMatch }: { match: Match; seconds: nu
     } finally { setKickBusy(false); }
   };
   const kickRow = (label: string, teamId: string | null, score: number | null) => (
-    <div className="flex items-center gap-2">
-      <span className="min-w-0 flex-1 truncate font-semibold">{label}</span>
-      <span className="w-6 text-center text-lg font-bold tabular-nums">{score ?? 0}</span>
-      <button type="button" disabled={kickBusy} className="h-10 rounded-md bg-success/15 px-3 text-xs font-bold text-success disabled:opacity-50" onClick={() => void kick(teamId, true)}>Scored</button>
-      <button type="button" disabled={kickBusy} className="h-10 rounded-md bg-destructive/10 px-3 text-xs font-bold text-destructive disabled:opacity-50" onClick={() => void kick(teamId, false)}>Missed</button>
+    <div className="grid grid-cols-[minmax(0,1fr)_1.5rem_auto_auto] items-center gap-2">
+      <span className="truncate font-semibold">{label}</span>
+      <span className="text-center text-lg font-bold tabular-nums">{score ?? 0}</span>
+      <button type="button" disabled={kickBusy} className="h-10 rounded-xl bg-success/15 px-3 text-xs font-bold text-success disabled:opacity-50" onClick={() => void kick(teamId, true)}>Scored</button>
+      <button type="button" disabled={kickBusy} className="h-10 rounded-xl bg-destructive/10 px-3 text-xs font-bold text-destructive disabled:opacity-50" onClick={() => void kick(teamId, false)}>Missed</button>
     </div>
   );
   return (
-    <div className="mt-4 text-left">
-      <label className="mb-3 flex items-center justify-center gap-2 text-xs"><input type="checkbox" checked={!!match.alerts_muted} onChange={(e) => patchMatch({ alerts_muted: e.target.checked })} /> Hide notifications for this match</label>
-      <label className="mb-3 flex items-center justify-center gap-2 text-xs">
-        Half length
-        <input type="number" min={1} max={60} defaultValue={match.half_minutes ?? 45} key={match.half_minutes}
-          className="h-9 w-16 rounded-md border border-border bg-background px-2 text-center text-base"
-          onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 60 && v !== (match.half_minutes ?? 45)) void patchMatch({ half_minutes: v } as Partial<Match>); }} />
-        minutes
-      </label>
-      <div className="mb-2 text-center text-sm font-bold">Edit period</div>
-      {row(main, "grid-cols-4")}
-      <div className="mb-1 mt-3 text-[0.7rem] font-semibold uppercase text-muted-foreground">Extra time</div>
-      {row(et, "grid-cols-4")}
-      <div className="mb-1 mt-3 text-[0.7rem] font-semibold uppercase text-muted-foreground">Penalty shootout</div>
-      {row(pens, "grid-cols-2")}
-      {(shootout || match.status === "pen") && (
-        <div className="mt-2 grid gap-2 rounded-lg bg-muted/60 p-2 text-xs">
-          {kickRow("Home", match.home_team_id, match.home_pen)}
-          {kickRow("Away", match.away_team_id, match.away_pen)}
-          <p className="text-[0.65rem] text-muted-foreground">Every kick sends a notification and is listed under Match events, where you can add the taker or delete it.</p>
+    <div className="space-y-3 text-start">
+      <section className={sectionCard}>
+        <SectionTitle icon={Flag} title="Edit period" hint="Each change asks you to confirm." />
+        {row(main, "grid-cols-4")}
+        <div className={`${eyebrow} mb-1.5 mt-3.5`}>Extra time</div>
+        {row(et, "grid-cols-3")}
+        <div className={`${eyebrow} mb-1.5 mt-3.5`}>Penalty shootout</div>
+        {row(pens, "grid-cols-2")}
+        {(shootout || match.status === "pen") && (
+          <div className="mt-2 space-y-2 rounded-xl bg-muted/60 p-2.5 text-xs">
+            {kickRow("Home", match.home_team_id, match.home_pen)}
+            {kickRow("Away", match.away_team_id, match.away_pen)}
+            <p className="text-[0.65rem] leading-snug text-muted-foreground">Every kick sends a notification and is listed under Match events, where you can add the taker or delete it.</p>
+          </div>
+        )}
+        <div className="mt-2 rounded-xl border border-border bg-background p-2.5 text-xs">
+          <div className="font-bold">Final penalty result</div>
+          <p className="mt-0.5 text-[0.65rem] leading-snug text-muted-foreground">Only the shootout score — no kicks or takers needed. Saving ends the match after penalties.</p>
+          <div className="mt-2 grid grid-cols-[3.75rem_auto_3.75rem_minmax(0,1fr)] items-center gap-2">
+            <input type="number" inputMode="numeric" min={0} aria-label="Home penalties" placeholder={String(match.home_pen ?? "Home")} value={penHome} onChange={(e) => setPenHome(e.target.value)} className={`${numberBox} placeholder:text-xs placeholder:font-medium`} />
+            <span className="font-bold">–</span>
+            <input type="number" inputMode="numeric" min={0} aria-label="Away penalties" placeholder={String(match.away_pen ?? "Away")} value={penAway} onChange={(e) => setPenAway(e.target.value)} className={`${numberBox} placeholder:text-xs placeholder:font-medium`} />
+            <Button size="sm" className="h-11 min-w-0 justify-self-end rounded-xl px-3" disabled={savingResult} onClick={() => void savePenalties()}><span className="truncate">Save penalty result</span></Button>
+          </div>
         </div>
-      )}
-      <div className="mt-2 rounded-lg border border-border p-2 text-xs">
-        <div className="font-semibold">Final penalty result</div>
-        <p className="mt-0.5 text-[0.65rem] text-muted-foreground">Only the shootout score — no kicks or takers needed. Saving ends the match after penalties.</p>
-        <div className="mt-2 flex items-center gap-2">
-          <input type="number" inputMode="numeric" min={0} aria-label="Home penalties" placeholder={String(match.home_pen ?? "Home")} value={penHome} onChange={(e) => setPenHome(e.target.value)} className="h-10 w-16 rounded-md border border-border bg-background text-center text-base font-bold" />
-          <span className="font-bold">–</span>
-          <input type="number" inputMode="numeric" min={0} aria-label="Away penalties" placeholder={String(match.away_pen ?? "Away")} value={penAway} onChange={(e) => setPenAway(e.target.value)} className="h-10 w-16 rounded-md border border-border bg-background text-center text-base font-bold" />
-          <Button size="sm" className="ms-auto h-10" disabled={savingResult} onClick={() => void savePenalties()}>Save penalty result</Button>
+        <div className={`${eyebrow} mb-1.5 mt-3.5`}>Other status</div>
+        <div className="flex flex-wrap gap-2">
+          {extras.map((k) => (
+            <button key={k} type="button"
+              onClick={() => k === "awarded" ? (setAwardHome(match.home_score == null ? "" : String(match.home_score)), setAwardAway(match.away_score == null ? "" : String(match.away_score)), setAwarding(true)) : ask({ label: k === "scheduled" ? "Scheduled (clears the score and goals)" : STATUS_LABELS[k], run: k === "scheduled" ? resetToScheduled : () => patchMatch({ status: k, ...stop }) })}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${match.status === k ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:bg-accent"}`}>
+              {match.status === k && <span className="h-1.5 w-1.5 rounded-full bg-destructive" />}
+              {STATUS_LABELS[k]}
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="mt-3 grid grid-cols-5 gap-2">
-        {extras.map((k) => (
-          <button key={k} type="button"
-            onClick={() => k === "awarded" ? (setAwardHome(match.home_score == null ? "" : String(match.home_score)), setAwardAway(match.away_score == null ? "" : String(match.away_score)), setAwarding(true)) : ask({ label: k === "scheduled" ? "Scheduled (clears the score and goals)" : STATUS_LABELS[k], run: k === "scheduled" ? resetToScheduled : () => patchMatch({ status: k, ...stop }) })}
-            className={`${box(match.status === k)} min-h-[3rem] text-[0.65rem]`}>
-            {match.status === k && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-destructive" />}
-            <span className="font-semibold leading-tight">{STATUS_LABELS[k]}</span>
-          </button>
-        ))}
-      </div>
+      </section>
+      <section className={sectionCard}>
+        <SectionTitle icon={Settings2} title="Match settings" />
+        <div className="divide-y divide-border">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pb-3">
+            <span className="text-sm font-semibold">Hide notifications for this match</span>
+            <SwitchButton on={!!match.alerts_muted} label="Hide notifications for this match" onClick={() => void patchMatch({ alerts_muted: !match.alerts_muted })} />
+          </div>
+          <label className="grid grid-cols-[minmax(0,1fr)_4rem_auto] items-center gap-2 pt-3 text-sm font-semibold">
+            Half length
+            <input type="number" min={1} max={60} defaultValue={match.half_minutes ?? 45} key={match.half_minutes}
+              className={numberBox}
+              onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 60 && v !== (match.half_minutes ?? 45)) void patchMatch({ half_minutes: v } as Partial<Match>); }} />
+            <span className="text-xs font-normal text-muted-foreground">minutes</span>
+          </label>
+        </div>
+      </section>
       <AlertDialog open={awarding} onOpenChange={open => { if (!open && !savingResult) setAwarding(false); }}>
         <AlertDialogContent overlayClassName="z-[169] bg-foreground/50 backdrop-blur-sm" className="z-[170] w-[calc(100%-2rem)] rounded-2xl">
           <AlertDialogHeader><AlertDialogTitle>Award this match?</AlertDialogTitle><AlertDialogDescription>Keep the score exactly as it is now, or type the final awarded result.</AlertDialogDescription></AlertDialogHeader>
@@ -1710,7 +1766,7 @@ function PeriodBoxes({ match, seconds, patchMatch }: { match: Match; seconds: nu
             <label className="grid gap-1 text-center text-[0.65rem] font-semibold uppercase text-muted-foreground">Away
               <input type="number" inputMode="numeric" min={0} value={awardAway} onChange={(e) => setAwardAway(e.target.value)} className="h-12 w-20 rounded-xl border border-border bg-background text-center text-xl font-black text-foreground" /></label>
           </div>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
             <Button disabled={savingResult} onClick={() => void saveAwarded(true)}>Save this awarded result</Button>
             <Button variant="outline" disabled={savingResult} onClick={() => void saveAwarded(false)}>Keep the score as it is</Button>
             <AlertDialogCancel disabled={savingResult} className="mt-0">Cancel</AlertDialogCancel>
