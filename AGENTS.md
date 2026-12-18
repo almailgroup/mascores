@@ -76,3 +76,5 @@
 - Test matches (`is_test`) are main-admin-only; clock phases use `periodBounds(half_minutes)`.
 - Child-row triggers return early when their match is gone, so cascade deletes are never blocked.
 
+
+- Admin note forwarding writes one private snapshot to admin_messages, not Voice; recipient-only RLS and linked private photos keep the admin inbox separate from social messages.

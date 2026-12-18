@@ -78,7 +78,7 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : "Could not add the photo"); }
     finally { setWorking(null); await refresh(); }
   };
-  /** Sends the note to the main admin as a private message in MaScores Voice. */
+  /** Sends a private snapshot to Admin messages, never to Voice. */
   const forward = async (note: Note) => {
     setWorking(note.id);
     const copied: string[] = [];
@@ -89,16 +89,16 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
         const { data: blob, error: readError } = await supabase.storage.from("admin-notes").download(path);
         if (readError || !blob) throw new Error("Could not read a photo");
         const ext = (path.split(".").pop() ?? "jpg").toLowerCase();
-        const target = `${me.user.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: writeError } = await supabase.storage.from("voice-message-media").upload(target, blob, { contentType: blob.type || "image/jpeg" });
+        const target = `${me.user.id}/forwarded/${crypto.randomUUID()}.${ext}`;
+        const { error: writeError } = await supabase.storage.from("admin-notes").upload(target, blob, { contentType: blob.type || "image/jpeg" });
         if (writeError) throw new Error("Could not send a photo");
         copied.push(target);
       }
       const { error } = await supabase.rpc("forward_admin_note" as never, { _note: note.id, _photo_paths: copied } as never);
       if (error) throw new Error(error.message);
-      toast.success("Sent to the main admin");
+      toast.success("Sent to Admin messages");
     } catch (e) {
-      if (copied.length) await supabase.storage.from("voice-message-media").remove(copied);
+      if (copied.length) await supabase.storage.from("admin-notes").remove(copied);
       toast.error(e instanceof Error ? e.message : "Could not forward the note");
     } finally { setWorking(null); await refresh(); }
   };
@@ -111,7 +111,7 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
     await remove(note);
   };
   const askForward = async (note: Note) => {
-    if (!(await ask({ title: note.forwarded_at ? "Send this note again?" : "Forward to the main admin?", body: "He gets it as a message in MaScores Voice. Your other notes stay private.", action: "Forward" }))) return;
+    if (!(await ask({ title: note.forwarded_at ? "Send this note again?" : "Forward to the main admin?", body: "He gets it in Admin messages in the admin portal, not Voice. Your other notes stay private.", action: "Forward" }))) return;
     await forward(note);
   };
   const row = (note: Note) => (

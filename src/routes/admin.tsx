@@ -44,12 +44,13 @@ import { MergePanel } from "@/components/admin/merge-panel";
 import { GitMerge, BellRing, BadgeCheck, Inbox, StickyNote, FlaskConical, Activity, type LucideIcon } from "lucide-react";
 import { LastActivePanel } from "@/components/admin/last-active-panel";
 import { NotesPanel } from "@/components/admin/notes-panel";
+import { AdminMessagesPanel } from "@/components/admin/admin-messages-panel";
 import { TestZonePanel } from "@/components/admin/test-zone-panel";
 import { Modal } from "@/components/admin/ui";
 import { NotificationsPanel } from "@/components/admin/notifications-panel";
 import { VerifyPanel } from "@/components/admin/verify-panel";
 
-const SECTION_KEYS = ["matches", "competitions", "teams", "players", "news", "venues", "channels", "transfers", "reports", "tickets", "users", "voice", "rabta", "approvals", "appeals", "feedback", "manage", "requests", "bin", "merge", "notifications", "verify", "notes", "test zone", "activity", "scanners"] as const;
+const SECTION_KEYS = ["matches", "competitions", "teams", "players", "news", "venues", "channels", "transfers", "reports", "tickets", "users", "voice", "rabta", "approvals", "appeals", "feedback", "manage", "requests", "bin", "merge", "notifications", "verify", "notes", "test zone", "activity", "scanners", "admin messages"] as const;
 type SectionKey = (typeof SECTION_KEYS)[number];
 const SECTIONS: Record<SectionKey, { label: string; hint: string; icon: LucideIcon }> = {
   matches: { label: "Matches", hint: "Every match, day by day — scores, lineups and events", icon: CalendarDays },
@@ -76,6 +77,7 @@ const SECTIONS: Record<SectionKey, { label: string; hint: string; icon: LucideIc
   notifications: { label: "Notifications", hint: "Send to phones", icon: BellRing },
   verify: { label: "Verify", hint: "Requests and badges", icon: BadgeCheck },
   notes: { label: "Notes", hint: "Your private to-dos", icon: StickyNote },
+  "admin messages": { label: "Admin messages", hint: "Notes sent to you by admins", icon: Inbox },
   "test zone": { label: "Test zone", hint: "Try a match safely", icon: FlaskConical },
   activity: { label: "Last active", hint: "Who was on, and when", icon: Activity },
 };
@@ -131,7 +133,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
     refetchInterval: 60_000,
     queryFn: async (): Promise<Partial<Record<SectionKey, number>>> => {
       const head = { count: "exact" as const, head: true };
-      const [verify, appeals, feedback, social, chat, articles, reporters, changes, offers, rabta] = await Promise.all([
+      const [verify, appeals, feedback, social, chat, articles, reporters, changes, offers, rabta, adminMessages] = await Promise.all([
         supabase.from("verification_requests").select("id", head).eq("status", "pending"),
         supabase.from("app_feedback").select("id", head).like("message", "APPEAL:%").is("replied_at", null),
         supabase.from("app_feedback").select("id", head).not("message", "like", "APPEAL:%").is("replied_at", null),
@@ -142,11 +144,13 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
         supabase.from("admin_change_requests").select("id", head).eq("status", "pending"),
         supabase.from("ticket_offers").select("id", head).eq("approval_status", "pending"),
         supabase.from("ultras_posts").select("id", head).eq("status", "pending"),
+        supabase.from("admin_messages").select("id", head).eq("recipient_id", user!.id).is("read_at", null),
       ]);
       return {
         verify: verify.count ?? 0, appeals: appeals.count ?? 0, feedback: feedback.count ?? 0,
         reports: (social.count ?? 0) + (chat.count ?? 0), news: (articles.count ?? 0) + (reporters.count ?? 0),
         approvals: (changes.count ?? 0) + (offers.count ?? 0), rabta: rabta.count ?? 0,
+        "admin messages": adminMessages.count ?? 0,
       };
     },
   });
@@ -164,6 +168,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
     // The owner keeps people, approvals, Manage and the reporter desk to himself,
     // even for someone given "everything".
     if (key === "requests") return !isOwner;
+    if (key === "admin messages") return isOwner;
     if (key === "bin" || key === "merge" || key === "notifications" || key === "verify" || key === "test zone" || key === "activity" || key === "scanners") return isOwner;
     if (key === "users" || key === "approvals" || key === "appeals" || key === "feedback" || key === "manage" || key === "rabta") return isOwner || (key === "rabta" && scopes.has("rabta"));
     if (key === "notes") return isOwner || everything || scopes.has("notes");
@@ -244,7 +249,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
     { title: "Football", items: ["matches", "competitions", "teams", "players", "venues", "channels", "transfers"] },
     { title: "Content", items: ["news", "rabta", "notifications", "tickets", "scanners"] },
     { title: "Community", items: ["activity", "users", "reports", "voice", "verify", "appeals", "feedback"] },
-    { title: "Tools", items: ["approvals", "requests", "manage", "merge", "bin", "notes", "test zone"] },
+    { title: "Tools", items: ["admin messages", "approvals", "requests", "manage", "merge", "bin", "notes", "test zone"] },
   ];
   const canBroadcast = isOwner || everything || scopes.has("channels") || scopes.has("matches");
 
@@ -378,6 +383,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             )}
             {isOwner && tab === "scanners" && <ScannersPanel />}
             {tab === "notes" && allowed("notes") && <NotesPanel canForward={!isOwner} />}
+            {isOwner && tab === "admin messages" && <AdminMessagesPanel />}
             {isOwner && tab === "test zone" && <TestZonePanel />}
             {isOwner && tab === "activity" && <LastActivePanel />}
           </Modal>

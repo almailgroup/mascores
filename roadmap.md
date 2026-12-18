@@ -149,3 +149,9 @@
 - [x] D3 Shortcuts where "Admin section" shows: owner gets Admin, Rabta, Scanner small in one line; others get a full line per access they have
 - [x] D4 Arabic actually shows on /scanner, /adminrabta and the admin home after switching
 - [x] D5 Last active counts simply opening the app, even with no action
+
+## Admin messages
+- [x] Private main-admin inbox for forwarded notes and photos
+- [x] Redirect note forwarding away from Voice and show unread count in admin
+- [x] Verify helper exclusion, forwarding contracts and phone layout with sample messages
+- [ ] Owner to confirm real helper-to-main-admin delivery with photos (main-admin session unavailable)

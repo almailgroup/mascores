@@ -3,6 +3,8 @@
  * Looked up before the AI translator so the interface never waits on a network call.
  */
 export const UI_AR: Record<string, string> = {
+  "Admin messages": "رسائل الإدارة",
+  "Notes sent to you by admins": "ملاحظات أرسلها إليك المشرفون",
   // navigation & tabs
   "Team of the Round": "فريق الجولة",
   "Share team of the round": "مشاركة فريق الجولة",

@@ -135,6 +135,49 @@ export type Database = {
           },
         ]
       }
+      admin_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          photo_paths: string[]
+          read_at: string | null
+          recipient_id: string
+          sender_avatar: string | null
+          sender_id: string
+          sender_name: string
+          sender_username: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          photo_paths?: string[]
+          read_at?: string | null
+          recipient_id: string
+          sender_avatar?: string | null
+          sender_id: string
+          sender_name: string
+          sender_username?: string | null
+          source?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          photo_paths?: string[]
+          read_at?: string | null
+          recipient_id?: string
+          sender_avatar?: string | null
+          sender_id?: string
+          sender_name?: string
+          sender_username?: string | null
+          source?: string
+        }
+        Relationships: []
+      }
       admin_notes: {
         Row: {
           body: string
