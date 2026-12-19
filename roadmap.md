@@ -171,3 +171,7 @@
 - [x] Manage match events: scorer name with only the assist name below
 - [ ] Owner to confirm on iPhone: a message alert and an admin-message alert really arrive (cannot be received in the sandbox)
 - [ ] Own in-app photo grid (Recents/albums) and camera: needs gallery access in a new iPhone build; the phone's own photo sheet is used for now
+
+## Saudi Super Cup squads
+- [x] Players, Arabic names, numbers and photos for Al Nassr, Al Hilal, Al Ahli, Al Ittihad, Al Qadsiah and Al Kholood (365Scores)
+- [ ] Owner to decide: add the six head coaches too; four existing players keep their own birth dates, which differ from 365Scores
