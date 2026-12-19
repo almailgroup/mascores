@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildConfirmedLineup,
+  eventFingerprint,
+  mapSourceEvents,
+  mapSourceMatchState,
+  parseSourceGame,
+  scoreThroughEvent,
+  shootoutScore,
+  type PlayerByMember,
+  type SourceGame,
+} from "./saudi-super-cup-sync";
+
+const HOME = "home-team";
+const AWAY = "away-team";
+
+function game(overrides: Record<string, unknown> = {}): SourceGame {
+  return parseSourceGame({
+    id: 4876356,
+    competitionId: 6164,
+    startTime: "2026-12-19T16:00:00+00:00",
+    statusText: "Scheduled",
+    gameTime: -1,
+    homeCompetitor: { id: 1, name: "Home", score: -1 },
+    awayCompetitor: { id: 2, name: "Away", score: -1 },
+    members: [],
+    events: [],
+    ...overrides,
+  });
+}
+
+function identities(entries: [number, string, string][]): PlayerByMember {
+  return new Map(entries.map(([memberId, playerId, teamId]) => [memberId, { playerId, teamId, name: `Player ${memberId}` }]));
+}
+
+describe("Saudi Super Cup source mapping", () => {
+  it("accepts an incomplete non-playing member without weakening player links", () => {
+    const source = game({ members: [{ athleteId: 38192, competitorId: 2, name: "Incomplete member" }] });
+    expect(source.members[0]?.id).toBeUndefined();
+    expect(mapSourceEvents(source, new Map([[1, HOME], [2, AWAY]]), identities([]))).toEqual([]);
+  });
+
+  it("keeps scheduled matches stopped and maps full time and penalties", () => {
+    expect(mapSourceMatchState(game())).toMatchObject({ status: "scheduled", timerRunning: false, liveMinute: null });
+    expect(mapSourceMatchState(game({ statusText: "Second Half", gameTime: 67 }))).toMatchObject({ status: "live", period: "2h", timerSeconds: 4020, timerRunning: true });
+    expect(mapSourceMatchState(game({ statusText: "Halftime", gameTime: 45 }))).toMatchObject({ status: "ht", period: "1h", timerSeconds: 2700, timerRunning: false });
+    expect(mapSourceMatchState(game({ statusText: "Ended", gameTime: 90 }))).toMatchObject({ status: "ft", finished: true, timerSeconds: 5400 });
+    expect(mapSourceMatchState(game({ statusText: "After Penalties", gameTime: 125 }))).toMatchObject({ status: "pen", period: "et2", finished: true, timerSeconds: 7200 });
+  });
+
+  it("links scorers and assists and puts substitutes in the correct direction", () => {
+    const source = game({
+      statusText: "Second Half",
+      gameTime: 70,
+      homeCompetitor: { id: 1, name: "Home", score: 2 },
+      awayCompetitor: { id: 2, name: "Away", score: 0 },
+      members: [
+        { id: 10, athleteId: 100, competitorId: 1, name: "Home striker" },
+        { id: 11, athleteId: 101, competitorId: 1, name: "Home midfielder" },
+        { id: 20, athleteId: 200, competitorId: 2, name: "Away defender" },
+      ],
+      events: [
+        { order: 1, competitorId: 1, gameTime: 10, addedTime: 0, playerId: 10, extraPlayers: [11], eventType: { id: 1, name: "Goal", subTypeName: "Field Goal" } },
+        { order: 2, competitorId: 1, gameTime: 60, addedTime: 0, playerId: 11, extraPlayers: [10], eventType: { id: 1000, name: "Substitution" } },
+        { order: 3, competitorId: 1, gameTime: 70, addedTime: 0, playerId: 20, extraPlayers: null, eventType: { id: 1, name: "Goal", subTypeName: "Own Goal" } },
+      ],
+    });
+    const players = identities([[10, "striker", HOME], [11, "midfielder", HOME], [20, "defender", AWAY]]);
+    const events = mapSourceEvents(source, new Map([[1, HOME], [2, AWAY]]), players);
+    expect(events[0]).toMatchObject({ type: "goal", player_id: "striker", assist_player_id: "midfielder" });
+    expect(events[1]).toMatchObject({ type: "substitution", player_id: "midfielder", sub_out_player_id: "striker", assist_player_id: null });
+    expect(events[2]).toMatchObject({ type: "own_goal", player_id: "defender", team_id: AWAY });
+    expect(scoreThroughEvent(events, 3, HOME, AWAY)).toEqual({ home: 2, away: 0 });
+  });
+
+  it("separates shootout kicks from regulation penalties and derives their score", () => {
+    const source = game({
+      statusText: "After Penalties",
+      gameTime: 124,
+      homeCompetitor: { id: 1, name: "Home", score: 1 },
+      awayCompetitor: { id: 2, name: "Away", score: 1 },
+      members: [{ id: 10, athleteId: 100, competitorId: 1, name: "Taker" }],
+      events: [
+        { order: 1, competitorId: 1, gameTime: 20, playerId: 10, eventType: { id: 1, name: "Goal", subTypeName: "Penalty" } },
+        { order: 2, competitorId: 1, gameTime: 121, playerId: 10, eventType: { id: 1, name: "Goal", subTypeName: "Penalty" } },
+        { order: 3, competitorId: 2, gameTime: 122, playerId: 20, eventType: { id: 6, name: "Penalty Miss" } },
+      ],
+    });
+    const events = mapSourceEvents(source, new Map([[1, HOME], [2, AWAY]]), identities([[10, "taker", HOME]]));
+    expect(events.map((event) => event.type)).toEqual(["penalty_goal", "shootout_goal", "shootout_miss"]);
+    expect(scoreThroughEvent(events, 3, HOME, AWAY)).toEqual({ home: 1, away: 0 });
+    expect(shootoutScore(source, events, HOME, AWAY)).toEqual({ home: 1, away: 0 });
+    expect(events[1]?.minute).toBeNull();
+  });
+
+  it("uses stable event fingerprints for retry deduplication", () => {
+    expect(eventFingerprint({ type: "goal", minute: 10, extra: null, team_id: HOME, player_id: "p" })).toBe(
+      eventFingerprint({ type: "goal", minute: 10, extra: 0, team_id: HOME, player_id: "p" }),
+    );
+  });
+});
+
+describe("confirmed lineup construction", () => {
+  it("builds every starter and bench player with valid formation slots", () => {
+    const members: { id: number; athleteId: number; competitorId: number; name: string; jerseyNumber: number }[] = [];
+    const lineupMembers: { id: number; status: number; yardFormation: { line: number; fieldPosition: number } }[] = [];
+    const identityEntries: [number, string, string][] = [];
+    for (const side of [1, 2]) {
+      const lines = [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 5];
+      for (let index = 0; index < 13; index += 1) {
+        const id = side * 100 + index;
+        members.push({ id, athleteId: id + 1000, competitorId: side, name: `Player ${id}`, jerseyNumber: index + 1 });
+        lineupMembers.push({ id, status: index < 11 ? 1 : 2, yardFormation: { line: index < 11 ? lines[index]! : 5, fieldPosition: index + 1 } });
+        identityEntries.push([id, `player-${id}`, side === 1 ? HOME : AWAY]);
+      }
+    }
+    const source = game({
+      homeCompetitor: { id: 1, name: "Home", score: -1, lineups: { status: "Confirmed", formation: "4-4-1-1", members: lineupMembers.filter((m) => m.id < 200) } },
+      awayCompetitor: { id: 2, name: "Away", score: -1, lineups: { status: "Confirmed", formation: "4-4-1-1", members: lineupMembers.filter((m) => m.id >= 200) } },
+      members,
+    });
+    const result = buildConfirmedLineup(source, HOME, AWAY, identities(identityEntries));
+    expect(result.confirmed).toBe(true);
+    expect(result.unmatched).toEqual([]);
+    expect(result.rows).toHaveLength(26);
+    expect(result.rows.filter((row) => row.team_id === HOME && row.is_starting).map((row) => row.position_code)).toEqual([
+      "GK", "L1-1", "L1-2", "L1-3", "L1-4", "L2-1", "L2-2", "L2-3", "L2-4", "L3-1", "L4-1",
+    ]);
+    expect(result.rows.filter((row) => !row.is_starting).every((row) => row.position_code === null)).toBe(true);
+  });
+
+  it("reports missing player identities instead of producing a complete lineup", () => {
+    const lines = [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 5];
+    const homeLineup = lines.map((line, index) => ({ id: index + 1, status: 1, yardFormation: { line, fieldPosition: index + 1 } }));
+    const awayLineup = lines.map((line, index) => ({ id: index + 101, status: 1, yardFormation: { line, fieldPosition: index + 1 } }));
+    const members = [
+      ...homeLineup.map((row) => ({ id: row.id, athleteId: row.id + 50, competitorId: 1, name: `Home ${row.id}` })),
+      ...awayLineup.map((row) => ({ id: row.id, athleteId: row.id + 50, competitorId: 2, name: `Away ${row.id}` })),
+    ];
+    const source = game({
+      homeCompetitor: { id: 1, name: "Home", score: -1, lineups: { status: "Confirmed", formation: "4-4-1-1", members: homeLineup } },
+      awayCompetitor: { id: 2, name: "Away", score: -1, lineups: { status: "Confirmed", formation: "4-4-1-1", members: awayLineup } },
+      members,
+    });
+    const known = homeLineup.slice(0, 10).map((row) => [row.id, `player-${row.id}`, HOME] as [number, string, string]);
+    const result = buildConfirmedLineup(source, HOME, AWAY, identities(known));
+    expect(result.confirmed).toBe(true);
+    expect(result.rows).toHaveLength(10);
+    expect(result.unmatched).toHaveLength(12);
+  });
+});

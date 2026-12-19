@@ -1419,6 +1419,70 @@ export type Database = {
           },
         ]
       }
+      match_sync_links: {
+        Row: {
+          away_external_id: string
+          competition_id: string
+          created_at: string
+          enabled: boolean
+          external_id: string
+          home_external_id: string
+          last_error: string | null
+          last_started_at: string | null
+          last_synced_at: string | null
+          match_id: string
+          provider: string
+          state: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          away_external_id: string
+          competition_id: string
+          created_at?: string
+          enabled?: boolean
+          external_id: string
+          home_external_id: string
+          last_error?: string | null
+          last_started_at?: string | null
+          last_synced_at?: string | null
+          match_id: string
+          provider: string
+          state?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          away_external_id?: string
+          competition_id?: string
+          created_at?: string
+          enabled?: boolean
+          external_id?: string
+          home_external_id?: string
+          last_error?: string | null
+          last_started_at?: string | null
+          last_synced_at?: string | null
+          match_id?: string
+          provider?: string
+          state?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_sync_links_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_sync_links_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matches: {
         Row: {
           alerts_muted: boolean
@@ -2037,6 +2101,46 @@ export type Database = {
             columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_sync_links: {
+        Row: {
+          created_at: string
+          external_id: string
+          player_id: string
+          provider: string
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          external_id: string
+          player_id: string
+          provider: string
+          team_id: string
+        }
+        Update: {
+          created_at?: string
+          external_id?: string
+          player_id?: string
+          provider?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_sync_links_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_sync_links_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
             referencedColumns: ["id"]
           },
         ]

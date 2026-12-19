@@ -58,6 +58,7 @@
 - Refresh connection timezone on focus, visibility return and reconnection; ignore stale responses and clear old overrides when location metadata is unavailable.
 - Social-link AI proposes only existing squad IDs and exact supplied URLs; merge without replacing other networks.
 - AFC Champions League Two syncs through an admin-triggered preview/confirm server function using the free API-Football plan's yesterday–tomorrow window; it links events only to existing squad players and never creates or edits player profiles.
+- Saudi Super Cup sync uses managed per-minute cron and private service-only fixture/player links; only verified squad identities are written, manual lineups win, and a first final-state import stays silent.
 - Youth historical imports use explicit senior-club identity maps plus age groups, audited source snapshots and idempotent season/round matching; unknown kickoff times stay date-only and updates mute then restore alerts.
 - Cup imports reuse existing clubs and retain the interrupted season; unresolved teams belong in knockout placeholders, never dummy club profiles, and stage-wide date windows stay in notes until individual fixture dates are confirmed.
 

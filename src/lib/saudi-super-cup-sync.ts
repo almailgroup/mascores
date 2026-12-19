@@ -1,0 +1,312 @@
+import { z } from "zod";
+import { formationSlots } from "./possible-lineup";
+
+const memberSchema = z.object({
+  competitorId: z.number(),
+  id: z.number().nullish(),
+  athleteId: z.number(),
+  name: z.string(),
+  shortName: z.string().nullish(),
+  jerseyNumber: z.number().nullish(),
+});
+const lineupMemberSchema = z.object({
+  id: z.number(),
+  status: z.number(),
+  statusText: z.string().optional(),
+  yardFormation: z.object({
+    line: z.number().nullish(),
+    fieldPosition: z.number().nullish(),
+  }).nullish(),
+});
+const lineupSchema = z.object({
+  status: z.string().nullish(),
+  formation: z.string().nullish(),
+  isProbable: z.boolean().nullish(),
+  members: z.array(lineupMemberSchema).default([]),
+});
+const competitorSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  score: z.number(),
+  penaltiesScore: z.number().nullish(),
+  lineups: lineupSchema.nullish(),
+});
+const eventSchema = z.object({
+  competitorId: z.number(),
+  order: z.number(),
+  num: z.number().nullish(),
+  gameTime: z.number(),
+  addedTime: z.number().nullish(),
+  playerId: z.number().nullish(),
+  extraPlayers: z.array(z.number()).nullish(),
+  eventType: z.object({
+    id: z.number(),
+    name: z.string(),
+    subTypeId: z.number().nullish(),
+    subTypeName: z.string().nullish(),
+  }),
+});
+export const sourceGameSchema = z.object({
+  id: z.number(),
+  competitionId: z.number(),
+  startTime: z.string(),
+  statusText: z.string(),
+  statusGroup: z.number().nullish(),
+  gameTime: z.number().nullish(),
+  homeCompetitor: competitorSchema,
+  awayCompetitor: competitorSchema,
+  members: z.array(memberSchema).default([]),
+  events: z.array(eventSchema).default([]),
+});
+
+export type SourceGame = z.infer<typeof sourceGameSchema>;
+export type SourceEvent = SourceGame["events"][number];
+export type PlayerIdentity = { playerId: string; teamId: string; name: string };
+export type PlayerByMember = Map<number, PlayerIdentity>;
+
+export type SourceMatchState = {
+  status: string;
+  period: string;
+  timerSeconds: number;
+  liveMinute: number | null;
+  timerRunning: boolean;
+  finished: boolean;
+  shootout: boolean;
+};
+
+export function parseSourceGame(value: unknown): SourceGame {
+  return sourceGameSchema.parse(value);
+}
+
+export function mapSourceMatchState(game: SourceGame): SourceMatchState {
+  const text = game.statusText.toLowerCase();
+  const rawSeconds = Math.max(0, Math.round((game.gameTime ?? 0) * 60));
+  const shootout = text.includes("shootout") || (text.includes("penalt") && !text.includes("after") && rawSeconds > 120 * 60);
+  const finished = text === "ended" || text.includes("after extra") || text.includes("after penalties");
+  let status = "live";
+  if (text.includes("postpon")) status = "postponed";
+  else if (text.includes("cancel")) status = "cancelled";
+  else if (text.includes("interrupt") || text.includes("suspend")) status = "interrupted";
+  else if (text.includes("schedul") || text.includes("not started")) status = "scheduled";
+  else if (text.includes("after penalties")) status = "pen";
+  else if (text.includes("after extra") || (text === "ended" && rawSeconds > 90 * 60)) status = "aet";
+  else if (text === "ended") status = "ft";
+  else if (text.includes("waiting") && text.includes("extra")) status = "etwait";
+  else if (text.includes("half") && (text.includes("time") || text === "ht")) status = "ht";
+
+  let period = "1h";
+  if (["pen", "aet"].includes(status) || rawSeconds > 105 * 60 || text.includes("extra time second")) period = "et2";
+  else if (rawSeconds > 90 * 60 || (text.includes("extra") && text.includes("first"))) period = "et1";
+  else if (rawSeconds > 45 * 60 || text.includes("second half") || text.includes("2nd half")) period = "2h";
+  if (status === "scheduled") period = "1h";
+  if (status === "ht" && rawSeconds <= 45 * 60) period = "1h";
+  if (status === "ht" && rawSeconds > 90 * 60) period = "et1";
+
+  const timerSeconds = status === "ft" ? 90 * 60 : ["aet", "pen"].includes(status) ? 120 * 60 : rawSeconds;
+  const timerRunning = status === "live" && !shootout;
+  return {
+    status,
+    period,
+    timerSeconds,
+    liveMinute: status === "scheduled" ? null : Math.floor(timerSeconds / 60),
+    timerRunning,
+    finished: ["ft", "aet", "pen"].includes(status),
+    shootout,
+  };
+}
+
+function sourceMember(game: SourceGame, id: number | null | undefined) {
+  return id == null ? undefined : game.members.find((member) => member.id === id);
+}
+
+function regularType(event: SourceEvent): string | null {
+  const name = event.eventType.name.toLowerCase();
+  const sub = event.eventType.subTypeName?.toLowerCase() ?? "";
+  const shootout = event.gameTime > 120;
+  if (name === "goal") {
+    if (shootout && sub.includes("penalty")) return "shootout_goal";
+    if (sub.includes("own")) return "own_goal";
+    if (sub.includes("penalty")) return "penalty_goal";
+    return "goal";
+  }
+  if (name === "penalty miss") return shootout ? "shootout_miss" : "penalty_miss";
+  if (name === "goal disallowed") return "goal_disallowed";
+  if (name === "yellow card") return sub.includes("second") ? "second_yellow" : "yellow";
+  if (name === "red card") return sub.includes("second") ? "second_yellow" : "red";
+  if (name === "substitution") return "substitution";
+  return null;
+}
+
+export type MappedEvent = {
+  key: string;
+  order: number;
+  team_id: string | null;
+  player_id: string | null;
+  assist_player_id: string | null;
+  sub_out_player_id: string | null;
+  type: string;
+  minute: number | null;
+  extra: number | null;
+  description: string | null;
+  unmatched: string[];
+};
+
+export function mapSourceEvents(
+  game: SourceGame,
+  teamByExternal: Map<number, string>,
+  players: PlayerByMember,
+): MappedEvent[] {
+  return game.events.flatMap((event): MappedEvent[] => {
+    const type = regularType(event);
+    if (!type) return [];
+    const primaryMember = sourceMember(game, event.playerId);
+    const secondaryMember = sourceMember(game, event.extraPlayers?.[0]);
+    const primary = event.playerId == null ? undefined : players.get(event.playerId);
+    const secondaryId = event.extraPlayers?.[0];
+    const secondary = secondaryId == null ? undefined : players.get(secondaryId);
+    let teamId = teamByExternal.get(event.competitorId) ?? null;
+    if (type === "own_goal" && primaryMember) {
+      teamId = teamByExternal.get(primaryMember.competitorId) ?? teamId;
+    }
+    const unmatched: string[] = [];
+    if (primaryMember && !primary) unmatched.push(primaryMember.name);
+    if (secondaryMember && !secondary) unmatched.push(secondaryMember.name);
+    const shootout = type === "shootout_goal" || type === "shootout_miss";
+    return [{
+      key: String(event.order),
+      order: event.order,
+      team_id: teamId,
+      player_id: primary?.playerId ?? null,
+      assist_player_id: type === "substitution" || shootout ? null : secondary?.playerId ?? null,
+      sub_out_player_id: type === "substitution" ? secondary?.playerId ?? null : null,
+      type,
+      minute: shootout ? null : Math.max(0, Math.floor(event.gameTime)),
+      extra: shootout ? null : Math.max(0, Math.floor(event.addedTime ?? 0)),
+      description: !primary && primaryMember ? primaryMember.name : null,
+      unmatched,
+    }];
+  }).sort((a, b) => a.order - b.order);
+}
+
+export function eventFingerprint(event: {
+  type: string;
+  minute: number | null;
+  extra: number | null;
+  team_id: string | null;
+  player_id: string | null;
+  sub_out_player_id?: string | null;
+}) {
+  return [event.type, event.minute ?? "", event.extra ?? 0, event.team_id ?? "", event.player_id ?? "", event.sub_out_player_id ?? ""].join("|");
+}
+
+export function scoreThroughEvent(
+  events: MappedEvent[],
+  throughOrder: number,
+  homeTeamId: string,
+  awayTeamId: string,
+) {
+  let home = 0;
+  let away = 0;
+  for (const event of events) {
+    if (event.order > throughOrder || !["goal", "penalty_goal", "own_goal"].includes(event.type)) continue;
+    let scoringTeam = event.team_id;
+    if (event.type === "own_goal") scoringTeam = event.team_id === homeTeamId ? awayTeamId : homeTeamId;
+    if (scoringTeam === homeTeamId) home += 1;
+    else if (scoringTeam === awayTeamId) away += 1;
+  }
+  return { home, away };
+}
+
+export function shootoutScore(game: SourceGame, events: MappedEvent[], homeTeamId: string, awayTeamId: string) {
+  let home = 0;
+  let away = 0;
+  for (const event of events) {
+    if (event.type !== "shootout_goal") continue;
+    if (event.team_id === homeTeamId) home += 1;
+    else if (event.team_id === awayTeamId) away += 1;
+  }
+  const sourceHome = game.homeCompetitor.penaltiesScore;
+  const sourceAway = game.awayCompetitor.penaltiesScore;
+  return {
+    home: sourceHome != null && sourceHome >= 0 ? Math.floor(sourceHome) : home,
+    away: sourceAway != null && sourceAway >= 0 ? Math.floor(sourceAway) : away,
+  };
+}
+
+export type ConfirmedLineup = {
+  confirmed: boolean;
+  rows: {
+    team_id: string;
+    player_id: string;
+    is_starting: boolean;
+    position_code: string | null;
+    shirt_number: number | null;
+  }[];
+  homeFormation: string | null;
+  awayFormation: string | null;
+  unmatched: string[];
+};
+
+export function buildConfirmedLineup(
+  game: SourceGame,
+  homeTeamId: string,
+  awayTeamId: string,
+  players: PlayerByMember,
+): ConfirmedLineup {
+  const sides = [
+    { competitor: game.homeCompetitor, teamId: homeTeamId },
+    { competitor: game.awayCompetitor, teamId: awayTeamId },
+  ];
+  const confirmed = sides.every((side) => side.competitor.lineups?.status?.toLowerCase() === "confirmed" && !side.competitor.lineups.isProbable);
+  const result: ConfirmedLineup = {
+    confirmed,
+    rows: [],
+    homeFormation: sides[0]?.competitor.lineups?.formation ?? null,
+    awayFormation: sides[1]?.competitor.lineups?.formation ?? null,
+    unmatched: [],
+  };
+  if (!confirmed) return result;
+
+  for (const side of sides) {
+    const lineup = side.competitor.lineups;
+    const formation = lineup?.formation ?? "";
+    const slots = formationSlots(formation);
+    const participants = (lineup?.members ?? []).filter((member) => member.status === 1 || member.status === 2);
+    const starters = participants.filter((member) => member.status === 1);
+    if (starters.length !== 11) result.unmatched.push(`${side.competitor.name}: starting eleven unavailable`);
+    const byLine = new Map<number, typeof starters>();
+    for (const member of starters) {
+      const line = Math.floor(member.yardFormation?.line ?? 0);
+      const group = byLine.get(line) ?? [];
+      group.push(member);
+      byLine.set(line, group);
+    }
+    const positionByMember = new Map<number, string>();
+    for (const [line, group] of byLine) {
+      group.sort((a, b) => (a.yardFormation?.fieldPosition ?? 0) - (b.yardFormation?.fieldPosition ?? 0));
+      const lineSlots = slots[line - 1] ?? [];
+      group.forEach((member, index) => {
+        const slot = lineSlots[index];
+        if (slot) positionByMember.set(member.id, slot);
+        else result.unmatched.push(`${side.competitor.name}: invalid formation slot`);
+      });
+    }
+    for (const participant of participants) {
+      const member = sourceMember(game, participant.id);
+      const identity = players.get(participant.id);
+      if (!member || !identity || identity.teamId !== side.teamId) {
+        result.unmatched.push(member?.name ?? `${side.competitor.name} player ${participant.id}`);
+        continue;
+      }
+      result.rows.push({
+        team_id: side.teamId,
+        player_id: identity.playerId,
+        is_starting: participant.status === 1,
+        position_code: participant.status === 1 ? positionByMember.get(participant.id) ?? null : null,
+        shirt_number: member.jerseyNumber == null ? null : Math.floor(member.jerseyNumber),
+      });
+    }
+  }
+  if (result.rows.some((row) => row.is_starting && !row.position_code)) result.unmatched.push("Incomplete formation positions");
+  return result;
+}
