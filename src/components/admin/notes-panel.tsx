@@ -8,12 +8,33 @@ import { Empty, PanelHead, Pill, Segmented, Spinner, actionBtn, actionPrimary, c
 
 type Note = { id: string; body: string; photo_paths: string[]; done: boolean; created_at: string; forwarded_at: string | null; request_status: string | null; request_answered_at: string | null };
 
-/** A text box that is always as tall as its text, so a long note is read in full without scrolling inside it. */
-function GrowingText(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+/** Saved notes preview six lines; expanding/editing always keeps the entire text. */
+function GrowingText({ collapsible = false, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { collapsible?: boolean }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
-  const fit = () => { const el = ref.current; if (!el) return; el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; };
+  const [expanded, setExpanded] = useState(false);
+  const [long, setLong] = useState(false);
+  const fit = () => {
+    const el = ref.current; if (!el) return;
+    el.style.height = "auto";
+    const height = el.scrollHeight;
+    setLong(height > 144);
+    el.style.height = `${collapsible && !expanded ? Math.min(height, 144) : height}px`;
+  };
   useLayoutEffect(fit);
-  return <textarea ref={ref} rows={1} {...props} onInput={(e) => { fit(); props.onInput?.(e); }} style={{ overflow: "hidden" }} />;
+  const textarea = <textarea ref={ref} rows={1} {...props}
+    className={collapsible ? "w-full resize-none whitespace-pre-wrap break-words bg-transparent pt-1 text-base outline-hidden" : props.className}
+    onInput={(e) => { fit(); props.onInput?.(e); }}
+    onFocus={(e) => { if (collapsible) setExpanded(true); props.onFocus?.(e); }}
+    style={{ overflow: "hidden" }} />;
+  if (!collapsible) return textarea;
+  return <div className={props.className}>
+    {textarea}
+    {long && <button type="button" aria-expanded={expanded} aria-controls={props.id}
+      className="mt-1 min-h-9 text-sm font-semibold text-primary"
+      onClick={() => { ref.current?.blur(); setExpanded((value) => !value); }}>
+      {expanded ? "Hide" : "See more"}
+    </button>}
+  </div>;
 }
 
 /** Each person's own private to-do notes: text, attached photos and a done tick. Helpers can forward a note to the main admin. */
@@ -121,7 +142,7 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
           className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 transition active:scale-90 ${note.done ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>
           {note.done && <Check className="h-4 w-4" />}
         </button>
-        <GrowingText key={note.body} id={`note-${note.id}`} defaultValue={note.body} placeholder="Write here…" onBlur={(e) => void saveText(note, e.target.value)}
+        <GrowingText collapsible key={note.body} id={`note-${note.id}`} defaultValue={note.body} placeholder="Write here…" onBlur={(e) => void saveText(note, e.target.value)}
           className={`min-w-0 flex-1 resize-none whitespace-pre-wrap break-words bg-transparent pt-1 text-base outline-hidden ${note.done ? "text-muted-foreground line-through" : ""}`} aria-label="Note text" />
         <button type="button" aria-label="Delete note" onClick={() => void askRemove(note)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
       </div>

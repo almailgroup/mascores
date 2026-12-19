@@ -878,6 +878,7 @@ export const ADMIN_AR: Record<string, string> = {
  "Note text": "نص الملاحظة",
  "Delete note": "حذف الملاحظة",
  "Edit text": "تعديل النص",
+ "See more": "عرض المزيد",
  "Add photo": "إضافة صورة",
  "Forward to main admin": "تحويل للمسؤول الرئيسي",
  "Forwarded ·": "تم التحويل ·",
