@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Saudi Super Cup: automatic scores, clocks, events, confirmed lineups and fan alerts; verify isolated sync and scheduled endpoint
+- [x] Saudi Super Cup: automatic scores, clocks, events, confirmed lineups and fan alerts; hidden shootout import verified, cleanup complete, scheduled endpoint returned 200
 - [x] Saudi Super Cup: sourced possible lineups for both upcoming semi-finals, separate from confirmed players (Al Nassr: one conflicting identity left empty)
 - [x] Saudi Super Cup: three sourced bilingual news summaries and three clearly dated competition videos
 - [x] Verify Saudi Super Cup lineups, News and Media in the app
