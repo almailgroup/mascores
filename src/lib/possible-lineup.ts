@@ -33,6 +33,16 @@ export function possibleLineupWindow(status: string, kickoff: string | null, dat
   const at = kickoff ? Date.parse(kickoff) : date ? Date.parse(`${date}T00:00:00Z`) : NaN;
   return Number.isFinite(at) && at > now && at - now <= 7 * 24 * 60 * 60 * 1000;
 }
+
+/** Public eligibility depends only on the fixture, never the viewer's account. */
+export function canShowPossibleLineup(match: {
+  status: string;
+  kickoff_at: string | null;
+  kickoff_date: string | null;
+  lineups_published: boolean;
+}, now = Date.now()) {
+  return !match.lineups_published && possibleLineupWindow(match.status, match.kickoff_at, match.kickoff_date, now);
+}
 type SlotRow = { is_starting: boolean; position_code: string | null; player?: { position?: string | null } | null };
 
 /** Formation slot keys the pitch draws: GK, then L<line>-<index> from defence forward. */

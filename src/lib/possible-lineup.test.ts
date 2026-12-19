@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { fillPossibleSlots, formationSlots, possibleLineupWindow, readPossibleSnapshot } from "./possible-lineup";
+import { canShowPossibleLineup, fillPossibleSlots, formationSlots, possibleLineupWindow, readPossibleSnapshot } from "./possible-lineup";
+it("allows possible lineups without a signed-in user or admin role", () => {
+  const match = { status: "scheduled", kickoff_at: "2026-12-19T16:00:00Z", kickoff_date: null, lineups_published: false };
+  const now = Date.parse("2026-12-19T14:08:00Z");
+  expect(canShowPossibleLineup(match, now)).toBe(true);
+  expect(canShowPossibleLineup({ ...match, lineups_published: true }, now)).toBe(false);
+});
 it("shows possible lineups exactly seven days before kickoff, not earlier", () => {
   const now = Date.parse("2026-10-24T12:00:00Z");
   expect(possibleLineupWindow("scheduled", "2026-10-31T12:00:00Z", null, now)).toBe(true);

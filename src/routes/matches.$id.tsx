@@ -1,7 +1,7 @@
 import { MediaCard } from "@/components/media-card";
 import { isVotingOpen } from "@/lib/prediction-vote";
 import { getSeoInfo, seoHead } from "@/lib/seo-head";
-import { fillPossibleSlots, possibleLineupWindow, readPossibleSnapshot } from "@/lib/possible-lineup";
+import { fillPossibleSlots, canShowPossibleLineup, readPossibleSnapshot } from "@/lib/possible-lineup";
 import { isListOnlyLineup } from "@/lib/lineup-mode";
 import { hasStandings, headToHeadSummary, matchWinner } from "@/lib/match-result";
 import { eventPlayers } from "@/lib/event-players";
@@ -168,16 +168,10 @@ function MatchPage() {
       });
     },
   });
-  // Possible lineups are an owner-only preview until the club confirms its eleven.
-  const mainAdmin = useQuery({ queryKey: ["main-admin"], queryFn: async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return false;
-    const { data, error } = await supabase.rpc("is_main_admin", { _uid: user.id });
-    return !error && data === true;
-  } });
+  // Predictions are public and remain distinct from confirmed lineups.
   const possible = useQuery({
     queryKey: ["possible-lineups", id, m.data?.competition_id, m.data?.kickoff_at, m.data?.kickoff_date, m.data?.possible_lineup_snapshot],
-    enabled: mainAdmin.data === true && !!m.data && !m.data.lineups_published && possibleLineupWindow(m.data.status, m.data.kickoff_at, m.data.kickoff_date),
+    enabled: !!m.data && canShowPossibleLineup(m.data),
     queryFn: async () => {
       const match = m.data; if (!match?.season) return { rows: [] as (Lineup & { player: Player | null })[], formations: {} as Record<string,string> };
       const season = match.season;
@@ -246,7 +240,7 @@ function MatchPage() {
   const estimatedDate = match.kickoff_at || match.kickoff_date ? null : estimatedFixtureDate(schedulePeers.data ?? [], match);
   const isLive = ["live", "ht"].includes(match.status);
   const hasStarted = !["scheduled", "postponed", "cancelled"].includes(match.status);
-  const isPossible = mainAdmin.data === true && !match.lineups_published && possibleLineupWindow(match.status,match.kickoff_at,match.kickoff_date) && (possible.data?.rows.length ?? 0) > 0;
+  const isPossible = canShowPossibleLineup(match) && (possible.data?.rows.length ?? 0) > 0;
   const displayLineups = isPossible ? possible.data?.rows ?? [] : lineups.data ?? [];
   // A possible lineup is always drawn in its formation, whatever the match's own lineup style.
   const listOnlyLineup = !isPossible && isListOnlyLineup(match.lineup_mode);
