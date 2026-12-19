@@ -145,29 +145,26 @@ export function mapSourceStats(source: SourceStats, homeExternalId: number, away
   return rows;
 }
 
-export function mapSourceMatchState(game: SourceGame): SourceMatchState {
+export function mapSourceMatchState(game: SourceGame, currentPeriod?: string | null): SourceMatchState {
   const text = game.statusText.toLowerCase();
   const rawSeconds = Math.max(0, Math.round((game.gameTime ?? 0) * 60));
   const shootout = text.includes("shootout") || (text.includes("penalt") && !text.includes("after") && rawSeconds > 120 * 60);
-  const finished = text === "ended" || text.includes("after extra") || text.includes("after penalties");
+  const extraTimeSelected = currentPeriod === "et1" || currentPeriod === "et2";
   let status = "live";
   if (text.includes("postpon")) status = "postponed";
   else if (text.includes("cancel")) status = "cancelled";
   else if (text.includes("interrupt") || text.includes("suspend")) status = "interrupted";
   else if (text.includes("schedul") || text.includes("not started")) status = "scheduled";
   else if (text.includes("after penalties")) status = "pen";
-  else if (text.includes("after extra") || (text === "ended" && rawSeconds > 90 * 60)) status = "aet";
-  else if (text === "ended") status = "ft";
-  else if (text.includes("waiting") && text.includes("extra")) status = "etwait";
+  else if ((text.includes("after extra") || text === "ended") && extraTimeSelected) status = "aet";
+  else if (text === "ended" || text.includes("after extra")) status = "ft";
+  else if (text.includes("waiting") && text.includes("extra") && extraTimeSelected) status = "etwait";
   else if (text.includes("half") && (text.includes("time") || text === "ht")) status = "ht";
 
-  let period = "1h";
-  if (["pen", "aet"].includes(status) || rawSeconds > 105 * 60 || text.includes("extra time second")) period = "et2";
-  else if (rawSeconds > 90 * 60 || (text.includes("extra") && text.includes("first"))) period = "et1";
-  else if (rawSeconds > 45 * 60 || text.includes("second half") || text.includes("2nd half")) period = "2h";
+  // Preserve manually selected extra-time periods; never derive them from minutes or feed text.
+  let period = currentPeriod && ["1h", "2h", "et1", "et2"].includes(currentPeriod) ? currentPeriod : "1h";
+  if (!extraTimeSelected && (text.includes("second half") || text.includes("2nd half") || status === "ft")) period = "2h";
   if (status === "scheduled") period = "1h";
-  if (status === "ht" && rawSeconds <= 45 * 60) period = "1h";
-  if (status === "ht" && rawSeconds > 90 * 60) period = "et1";
 
   const timerSeconds = status === "ft" ? 90 * 60 : ["aet", "pen"].includes(status) ? 120 * 60 : rawSeconds;
   const timerRunning = status === "live" && !shootout;

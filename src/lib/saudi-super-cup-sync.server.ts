@@ -152,7 +152,7 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
     }
   }
 
-  const mappedState = mapSourceMatchState(game);
+  const mappedState = mapSourceMatchState(game, match.period);
   const events = mapSourceEvents(game, teamByExternal, players);
   const penalties = shootoutScore(game, events, match.home_team_id, match.away_team_id);
   const confirmed = buildConfirmedLineup(game, match.home_team_id, match.away_team_id, players);

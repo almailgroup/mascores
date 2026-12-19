@@ -63,7 +63,29 @@ describe("Saudi Super Cup source mapping", () => {
     expect(mapSourceMatchState(game({ statusText: "Second Half", gameTime: 67 }))).toMatchObject({ status: "live", period: "2h", timerSeconds: 4020, timerRunning: true });
     expect(mapSourceMatchState(game({ statusText: "Halftime", gameTime: 45 }))).toMatchObject({ status: "ht", period: "1h", timerSeconds: 2700, timerRunning: false });
     expect(mapSourceMatchState(game({ statusText: "Ended", gameTime: 90 }))).toMatchObject({ status: "ft", finished: true, timerSeconds: 5400 });
-    expect(mapSourceMatchState(game({ statusText: "After Penalties", gameTime: 125 }))).toMatchObject({ status: "pen", period: "et2", finished: true, timerSeconds: 7200 });
+    expect(mapSourceMatchState(game({ statusText: "After Penalties", gameTime: 125 }), "2h")).toMatchObject({ status: "pen", period: "2h", finished: true, timerSeconds: 7200 });
+  });
+
+  it.each([90, 91, 105, 130, 180])("never promotes second-half stoppage time at minute %s", (minute) => {
+    expect(mapSourceMatchState(game({ statusText: "Second Half", gameTime: minute }), "2h"))
+      .toMatchObject({ status: "live", period: "2h", timerSeconds: minute * 60 });
+  });
+
+  it("keeps a late regular-time finish as full time", () => {
+    expect(mapSourceMatchState(game({ statusText: "Ended", gameTime: 130 }), "2h"))
+      .toMatchObject({ status: "ft", period: "2h", finished: true });
+  });
+
+  it("requires an administrator to select each extra-time period", () => {
+    expect(mapSourceMatchState(game({ statusText: "Extra Time First Half", gameTime: 100 }), "2h").period).toBe("2h");
+    expect(mapSourceMatchState(game({ statusText: "Extra Time Second Half", gameTime: 115 }), "et1").period).toBe("et1");
+    expect(mapSourceMatchState(game({ statusText: "Extra Time Second Half", gameTime: 115 }), "et2").period).toBe("et2");
+    expect(mapSourceMatchState(game({ statusText: "Ended", gameTime: 130 }), "et2").status).toBe("aet");
+  });
+
+  it("does not advance long first-half stoppage time or a short-half clock", () => {
+    expect(mapSourceMatchState(game({ statusText: "First Half", gameTime: 135 }), "1h").period).toBe("1h");
+    expect(mapSourceMatchState(game({ statusText: "Halftime", gameTime: 135 }), "1h").period).toBe("1h");
   });
 
   it("links scorers and assists and puts substitutes in the correct direction", () => {

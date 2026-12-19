@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Stoppage time: explicit periods in sync and both alert paths; 256 tests pass, actual phone trigger checks rolled back safely, visitor screen verified at 90+40
 - [x] Saudi Super Cup: automatic live team statistics through the existing sync; mapping tests pass
 - [x] Saudi Super Cup: automatic scores, clocks, events, confirmed lineups and fan alerts; hidden shootout import verified, cleanup complete, scheduled endpoint returned 200
 - [x] Saudi Super Cup: sourced possible lineups for both upcoming semi-finals, separate from confirmed players (Al Nassr: one conflicting identity left empty)
