@@ -156,7 +156,7 @@ export function MatchesPanel({ competitionId, season = null, friendly = false }:
       <SearchField value={search} onChange={setSearch} placeholder="Search by team…" />
       <div data-no-gesture className="mb-4 flex max-w-full gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
         {([["all", "All"], ["needs_result", "Needs result"], ["live", "Live"], ["scheduled", "Upcoming"], ["finished", "Finished"]] as const).map(([key, label]) => (
-          <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`h-9 shrink-0 rounded-full px-3.5 text-xs font-bold transition active:scale-95 ${filter === key ? "bg-primary text-primary-foreground shadow-sm" : "border border-border bg-card text-muted-foreground"}`}>{label}</button>
+          <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`h-7 shrink-0 rounded-full px-3 text-[0.7rem] font-bold transition active:scale-95 ${filter === key ? "bg-primary text-primary-foreground shadow-sm" : "border border-border bg-card text-muted-foreground"}`}>{label}</button>
         ))}
       </div>
       <AlmailFixtureImporter
@@ -169,33 +169,33 @@ export function MatchesPanel({ competitionId, season = null, friendly = false }:
         onImported={() => qc.invalidateQueries({ queryKey: ["admin", "matches", competitionId] })}
       />
 
-      <div className="grid min-w-0 gap-5">
+      <div className="grid min-w-0 gap-3">
         {grouped.map(([round, list]) => (
           <div key={round} className="min-w-0">
-            <div className="mb-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-              <span className="rounded-full bg-primary/10 px-3 py-1 text-[0.65rem] font-bold uppercase tracking-widest text-primary">{round}</span>
+            <div className="mb-1.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-primary">{round}</span>
               <span className="h-px bg-border" />
               <span className="text-[0.65rem] font-semibold text-muted-foreground">{list.length} match{list.length === 1 ? "" : "es"}</span>
             </div>
-            <div className="min-w-0 divide-y divide-border/60 overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border/60">
+            <div className="min-w-0 divide-y divide-border/60 overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-border/60">
               {list.map((m) => {
                 const needsResult = (isPast(m) && noResult(m)) || m.status === "awarded";
                 const day = m.status === "postponed" ? undefined : m.kickoff_at ? new Date(m.kickoff_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : m.kickoff_date ? new Date(`${m.kickoff_date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : undefined;
                 return (
-                  <div key={m.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-1 pe-1.5">
-                    <button type="button" onClick={() => setEditingMatch(m)} className="block min-w-0 py-2.5 ps-3 text-start transition-colors active:bg-accent">
+                  <div key={m.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-0.5 pe-1">
+                    <button type="button" onClick={() => setEditingMatch(m)} className="block min-w-0 py-1.5 ps-2.5 text-start transition-colors active:bg-accent">
                       <MatchFace match={m} home={team(m.home_team_id)} away={team(m.away_team_id)} missing={isPast(m) && noResult(m) && m.status !== "postponed"} day={day} />
                       {(m.venue || needsResult) && (
-                        <div className="mt-1 flex min-w-0 items-center gap-2 ps-[4.75rem]">
-                          {needsResult && <span className="shrink-0 rounded-full bg-destructive px-2 py-0.5 text-[0.6rem] font-bold text-destructive-foreground">{m.status === "awarded" ? "Set awarded score" : "End result"}</span>}
-                          {m.venue && <span className="truncate text-[0.65rem] text-muted-foreground">{m.venue}</span>}
+                        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 ps-[3.55rem]">
+                          {needsResult && <span className="shrink-0 rounded-full bg-destructive px-1.5 py-px text-[0.55rem] font-bold text-destructive-foreground">{m.status === "awarded" ? "Set awarded score" : "End result"}</span>}
+                          {m.venue && <span className="truncate text-[0.6rem] text-muted-foreground">{m.venue}</span>}
                         </div>
                       )}
                     </button>
                     <div className="flex shrink-0 items-center">
-                      {needsResult && <button type="button" aria-label={m.status === "awarded" ? "Set awarded score" : "End result"} className="grid h-10 w-9 place-items-center rounded-xl text-primary transition active:scale-90 hover:bg-primary/10" onClick={() => setResultOf(m)}><Flag className="h-4 w-4" /></button>}
-                      <button type="button" aria-label="Manage" className="grid h-10 w-9 place-items-center rounded-xl text-muted-foreground transition active:scale-90 hover:bg-accent" onClick={() => setEditingMatch(m)}><SlidersHorizontal className="h-4 w-4" /></button>
-                      <button type="button" aria-label="Delete match" className="grid h-10 w-9 place-items-center rounded-xl text-destructive transition active:scale-90 hover:bg-destructive/10" onClick={() => remove(m.id)}><Trash2 className="h-4 w-4" /></button>
+                      {needsResult && <button type="button" aria-label={m.status === "awarded" ? "Set awarded score" : "End result"} className="grid h-8 w-7 place-items-center rounded-lg text-primary transition active:scale-90 hover:bg-primary/10" onClick={() => setResultOf(m)}><Flag className="h-3.5 w-3.5" /></button>}
+                      <button type="button" aria-label="Manage" className="grid h-8 w-7 place-items-center rounded-lg text-muted-foreground transition active:scale-90 hover:bg-accent" onClick={() => setEditingMatch(m)}><SlidersHorizontal className="h-3.5 w-3.5" /></button>
+                      <button type="button" aria-label="Delete match" className="grid h-8 w-7 place-items-center rounded-lg text-destructive transition active:scale-90 hover:bg-destructive/10" onClick={() => remove(m.id)}><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                   </div>
                 );
