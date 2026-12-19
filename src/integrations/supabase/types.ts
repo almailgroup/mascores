@@ -1453,6 +1453,7 @@ export type Database = {
           momentum_minutes: number
           notes: string | null
           period: string | null
+          possible_lineup_snapshot: Json | null
           referee: string | null
           result_only: boolean
           round: string | null
@@ -1500,6 +1501,7 @@ export type Database = {
           momentum_minutes?: number
           notes?: string | null
           period?: string | null
+          possible_lineup_snapshot?: Json | null
           referee?: string | null
           result_only?: boolean
           round?: string | null
@@ -1546,6 +1548,7 @@ export type Database = {
           momentum_minutes?: number
           notes?: string | null
           period?: string | null
+          possible_lineup_snapshot?: Json | null
           referee?: string | null
           result_only?: boolean
           round?: string | null

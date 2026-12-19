@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Saudi Super Cup: sourced possible lineups for both upcoming semi-finals, separate from confirmed players (Al Nassr: one conflicting identity left empty)
+- [x] Saudi Super Cup: three sourced bilingual news summaries and three clearly dated competition videos
+- [x] Verify Saudi Super Cup lineups, News and Media in the app
 - [x] Refresh admin Knockout immediately after adding or editing a knockout match
 - [x] ZPL 2026/27 Rounds 9–10 full details; Round 11 dates
 - [x] Zain First Division & U17 2026/27 results and confirmed kickoff times (Sportscorner)

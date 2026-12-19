@@ -1,3 +1,33 @@
+import { z } from "zod";
+
+const snapshotSchema = z.object({
+  source: z.string(),
+  fetched_at: z.string(),
+  sides: z.array(z.object({
+    team_id: z.string().uuid(),
+    formation: z.string().regex(/^\d+(?:-\d+)+$/),
+    players: z.array(z.object({
+      player_id: z.string().uuid(),
+      position_code: z.string().regex(/^(GK|L\d+-\d+)$/),
+      shirt_number: z.number().int().positive().nullable(),
+    })).min(1).max(11),
+  })).length(2),
+});
+
+/** An imported prediction is separate from confirmed match_lineups. */
+export function readPossibleSnapshot(value: unknown) {
+  const result = snapshotSchema.safeParse(value);
+  if (!result.success) return null;
+  for (const side of result.data.sides) {
+    const slots = formationSlots(side.formation).flat();
+    if (slots.length !== 11 || new Set(side.players.map(p => p.player_id)).size !== side.players.length
+      || new Set(side.players.map(p => p.position_code)).size !== side.players.length
+      || side.players.some(p => !slots.includes(p.position_code))) return null;
+  }
+  if (result.data.sides[0]?.team_id === result.data.sides[1]?.team_id) return null;
+  return result.data;
+}
+
 export function possibleLineupWindow(status: string, kickoff: string | null, date: string | null, now = Date.now()) {
   if (status !== "scheduled") return false;
   const at = kickoff ? Date.parse(kickoff) : date ? Date.parse(`${date}T00:00:00Z`) : NaN;

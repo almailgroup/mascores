@@ -1,0 +1,289 @@
+{
+  "source": "365Scores /web/game",
+  "snapshots": [
+    {
+      "match_id": "43ca03a5-4c68-4010-a5b9-ab25b22d35f3",
+      "source_game_id": 4876356,
+      "held": [],
+      "snapshot": {
+        "source": "365Scores",
+        "fetched_at": "2026-12-19T11:48:00.278476+00:00",
+        "sides": [
+          {
+            "team_id": "c825a1d4-ad7b-47e3-874d-04ac00a5a874",
+            "formation": "3-5-2",
+            "players": [
+              {
+                "player_id": "2d9e3620-2cd8-503a-a6b4-1f7d4f57510a",
+                "position_code": "GK",
+                "shirt_number": 1
+              },
+              {
+                "player_id": "b3f2b9a9-6db3-5d03-a669-1ee43cdb2789",
+                "position_code": "L1-1",
+                "shirt_number": 17
+              },
+              {
+                "player_id": "bf05b13f-fd7c-5ea6-8c9a-8be2cec5d738",
+                "position_code": "L1-2",
+                "shirt_number": 6
+              },
+              {
+                "player_id": "ffc59ffc-e183-50b0-861f-e68e539875e5",
+                "position_code": "L1-3",
+                "shirt_number": 12
+              },
+              {
+                "player_id": "49bd72e9-a391-563d-b8c3-9c0ec5f3c897",
+                "position_code": "L2-1",
+                "shirt_number": 70
+              },
+              {
+                "player_id": "b8fb8796-7c02-573b-9796-64727ae887ef",
+                "position_code": "L2-2",
+                "shirt_number": 27
+              },
+              {
+                "player_id": "7142d45c-51be-52f2-afbb-fc001a7bf3e2",
+                "position_code": "L2-3",
+                "shirt_number": 5
+              },
+              {
+                "player_id": "2679a0e0-6553-420c-8078-57e7c3d005ea",
+                "position_code": "L2-4",
+                "shirt_number": 15
+              },
+              {
+                "player_id": "ff4dbe73-7398-427b-840b-34797f52b967",
+                "position_code": "L2-5",
+                "shirt_number": 2
+              },
+              {
+                "player_id": "9fc70ae4-0545-5db9-af30-7dbc4ea80e0f",
+                "position_code": "L3-1",
+                "shirt_number": 33
+              },
+              {
+                "player_id": "988803e4-f150-500d-a0e8-61723730b359",
+                "position_code": "L3-2",
+                "shirt_number": 32
+              }
+            ]
+          },
+          {
+            "team_id": "f3c90325-c089-43e6-974e-f87cebff982b",
+            "formation": "4-2-3-1",
+            "players": [
+              {
+                "player_id": "f7ea4e5b-f43f-50f8-87ca-fd5a29bf5fbe",
+                "position_code": "GK",
+                "shirt_number": 16
+              },
+              {
+                "player_id": "52ffbfd4-1918-4077-a224-d81a6e270b7a",
+                "position_code": "L1-1",
+                "shirt_number": 2
+              },
+              {
+                "player_id": "e2184eac-f498-5b51-b788-f63db4a91d4a",
+                "position_code": "L1-2",
+                "shirt_number": 3
+              },
+              {
+                "player_id": "4353ba6f-ad68-521b-a5f1-f71786e6fb1a",
+                "position_code": "L1-3",
+                "shirt_number": 28
+              },
+              {
+                "player_id": "127b4ef5-d0f3-5fd6-86b8-96824bb9f735",
+                "position_code": "L1-4",
+                "shirt_number": 15
+              },
+              {
+                "player_id": "12792c69-a811-5f6a-90fa-36b25f0935c9",
+                "position_code": "L2-1",
+                "shirt_number": 8
+              },
+              {
+                "player_id": "74d1c336-5917-5b11-aa67-c977732d7241",
+                "position_code": "L2-2",
+                "shirt_number": 66
+              },
+              {
+                "player_id": "890febbd-9ff6-5a85-936d-b3bdf657e0aa",
+                "position_code": "L3-1",
+                "shirt_number": 13
+              },
+              {
+                "player_id": "4756418e-a851-532b-b237-c037bb7c449f",
+                "position_code": "L3-2",
+                "shirt_number": 7
+              },
+              {
+                "player_id": "4f0cfb9b-fc18-596f-88fd-1d1e12680ae6",
+                "position_code": "L3-3",
+                "shirt_number": 20
+              },
+              {
+                "player_id": "ff146ae4-ba2e-5d3b-a538-451b7c3f406b",
+                "position_code": "L4-1",
+                "shirt_number": 17
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "match_id": "be68bad9-f828-40b4-a706-fb3a5b4c24aa",
+      "source_game_id": 4876357,
+      "held": [
+        {
+          "competitorId": 7549,
+          "id": 77010075,
+          "athleteId": 197636,
+          "name": "Rakan Al-Ghamdi",
+          "shortName": "Al-Ghamdi",
+          "jerseyNumber": 0,
+          "nameForURL": "rakan-al-ghamdi",
+          "imageVersion": 13,
+          "createdAt": "2025-02-12T16:28:05.883Z"
+        }
+      ],
+      "snapshot": {
+        "source": "365Scores",
+        "fetched_at": "2026-12-19T11:48:00.278950+00:00",
+        "sides": [
+          {
+            "team_id": "c472b627-2652-4874-ba94-d43354397e28",
+            "formation": "4-2-3-1",
+            "players": [
+              {
+                "player_id": "c959f100-99e7-5960-9d70-d16501dc7392",
+                "position_code": "GK",
+                "shirt_number": 24
+              },
+              {
+                "player_id": "174ee10f-b322-572b-90bd-d05964d77d87",
+                "position_code": "L1-1",
+                "shirt_number": 70
+              },
+              {
+                "player_id": "c7fc9931-1548-5ca5-b326-9ef1ba04be48",
+                "position_code": "L1-2",
+                "shirt_number": 4
+              },
+              {
+                "player_id": "681eba45-d243-5400-89d2-11937962e6a7",
+                "position_code": "L1-3",
+                "shirt_number": 3
+              },
+              {
+                "player_id": "27218b51-d2ed-4d29-bb0a-c91875b47050",
+                "position_code": "L1-4",
+                "shirt_number": 12
+              },
+              {
+                "player_id": "7a176062-4974-52c9-a1d1-94c6dfe8dc9c",
+                "position_code": "L2-2",
+                "shirt_number": 11
+              },
+              {
+                "player_id": "06023065-7b3f-50f9-9be1-944c409a6bbf",
+                "position_code": "L3-1",
+                "shirt_number": 10
+              },
+              {
+                "player_id": "c14ebeb1-20d1-539a-8408-258493fdd0a8",
+                "position_code": "L3-2",
+                "shirt_number": 79
+              },
+              {
+                "player_id": "937d12e8-5acd-5906-b3dd-ba22d8f956c5",
+                "position_code": "L3-3",
+                "shirt_number": 20
+              },
+              {
+                "player_id": "e5964f3a-ec51-42ac-a849-1fa0eb502410",
+                "position_code": "L4-1",
+                "shirt_number": 7
+              }
+            ]
+          },
+          {
+            "team_id": "98f206f3-f8e6-4864-8f62-84f675f97b6b",
+            "formation": "4-3-3",
+            "players": [
+              {
+                "player_id": "6dc9cf78-b773-4e07-8789-e9e173efee00",
+                "position_code": "GK",
+                "shirt_number": 1
+              },
+              {
+                "player_id": "cb5f07d5-8037-5806-82aa-58b61346fd8d",
+                "position_code": "L1-1",
+                "shirt_number": 38
+              },
+              {
+                "player_id": "e2d14c6f-d678-5fd0-9afb-1d501628d87d",
+                "position_code": "L1-2",
+                "shirt_number": 25
+              },
+              {
+                "player_id": "b77757ce-d6f6-5004-8cb2-7b6df4e45c0c",
+                "position_code": "L1-3",
+                "shirt_number": 5
+              },
+              {
+                "player_id": "8c91d4f7-ed7b-5e8c-99a1-d2c6bb33e86e",
+                "position_code": "L1-4",
+                "shirt_number": 15
+              },
+              {
+                "player_id": "5bfbf05a-481d-5c54-b4e1-42996f9f3d0f",
+                "position_code": "L2-1",
+                "shirt_number": 39
+              },
+              {
+                "player_id": "3b3d4b15-41aa-59d8-b030-1afecb15dde1",
+                "position_code": "L2-2",
+                "shirt_number": 8
+              },
+              {
+                "player_id": "b136da74-2cb3-5438-b905-699f66fedace",
+                "position_code": "L2-3",
+                "shirt_number": 10
+              },
+              {
+                "player_id": "3dff3e06-fd7c-55f0-ab59-e7c152eadbd7",
+                "position_code": "L3-1",
+                "shirt_number": 11
+              },
+              {
+                "player_id": "c73a1a9c-b330-53b4-990e-07a9fc43392d",
+                "position_code": "L3-2",
+                "shirt_number": 22
+              },
+              {
+                "player_id": "92c879bd-b6d9-50bc-bac0-6db13ad36be6",
+                "position_code": "L3-3",
+                "shirt_number": 77
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "held_reason": "Rakan Al Ghamdi (197636) absent from imported Al Nassr squad; athlete endpoint clubId 46494 differs from fixture competitor 7549. No identity invented.",
+  "news_sources": [
+    "https://en.alahlifc.sa/news/al-ahli-head-to-kuwait-ahead-of-the-saudi-super-cup",
+    "https://en.alahlifc.sa/news/pusic-we-look-forward-to-reaching-the-super-cup-finaldemiral-we-came-to-kuwait-to-defend-our-title",
+    "https://www.goal.com/en/news/live-stream-online-tv-where-to-watch-al-nassr-fc-v-al-kholood/blt7c85c919c65a6181"
+  ],
+  "media_video_ids": [
+    "m_cSsjPmC94",
+    "atF3suC0Oy0",
+    "w14rnIajDX4"
+  ]
+}

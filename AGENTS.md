@@ -52,7 +52,7 @@
 - Historical imports retain source attribution and label calculated ratings as estimates; validate with scripts/verify-rounds-1-6.sql; bench additions follow scripts/mfsoccer_bench.py with confirmed entries recorded in scripts/mfsoccer-bench-import.json — never infer conflicting identities.
 - AFC historical imports retain source athlete IDs in their audit, verify name aliases before reuse, reconcile participant links consistently, and hold conflicting substitution sets back; this prevents shirt-number guesses from becoming false identities or duplicate events.
 - Sofascore statistics imports reconcile completed fixtures by round, team pair and score, update only explicit valid match statistics, and retain a source audit; impossible values and incomplete shot totals are omitted rather than inferred.
-- Possible lineups are read-only projections from the latest completed, published same-season competition lineup; never insert projections as confirmed match participants.
+- Possible lineups use sourced snapshots when imported, else completed published same-season competition history; never insert predictions as confirmed participants.
 - Missing-player records use the match admin permission boundary and remain distinct from participating lineup rows.
 - Match clock formatting uses a shared connection timezone store with device fallback; local clock-format choices take precedence over stale profile hydration.
 - Refresh connection timezone on focus, visibility return and reconnection; ignore stale responses and clear old overrides when location metadata is unavailable.

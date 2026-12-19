@@ -1,0 +1,1 @@
+ALTER TABLE public.matches ADD COLUMN IF NOT EXISTS possible_lineup_snapshot jsonb; COMMENT ON COLUMN public.matches.possible_lineup_snapshot IS 'Source-attributed possible lineup snapshot referencing existing players only; never confirmed match participants. Shown only in the existing main-admin possible-lineup preview.';

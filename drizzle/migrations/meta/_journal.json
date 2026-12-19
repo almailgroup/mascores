@@ -694,6 +694,13 @@
       "when": 1797605859189,
       "tag": "0098_message_and_admin_message_push",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797680772489,
+      "tag": "0099_match_possible_lineup_snapshot",
+      "breakpoints": true
     }
   ]
 }

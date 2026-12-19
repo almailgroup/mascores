@@ -1,7 +1,7 @@
 import { MediaCard } from "@/components/media-card";
 import { isVotingOpen } from "@/lib/prediction-vote";
 import { getSeoInfo, seoHead } from "@/lib/seo-head";
-import { fillPossibleSlots, possibleLineupWindow } from "@/lib/possible-lineup";
+import { fillPossibleSlots, possibleLineupWindow, readPossibleSnapshot } from "@/lib/possible-lineup";
 import { isListOnlyLineup } from "@/lib/lineup-mode";
 import { hasStandings, headToHeadSummary, matchWinner } from "@/lib/match-result";
 import { eventPlayers } from "@/lib/event-players";
@@ -176,13 +176,30 @@ function MatchPage() {
     return !error && data === true;
   } });
   const possible = useQuery({
-    queryKey: ["possible-lineups", id, m.data?.competition_id, m.data?.kickoff_at, m.data?.kickoff_date],
+    queryKey: ["possible-lineups", id, m.data?.competition_id, m.data?.kickoff_at, m.data?.kickoff_date, m.data?.possible_lineup_snapshot],
     enabled: mainAdmin.data === true && !!m.data && !m.data.lineups_published && possibleLineupWindow(m.data.status, m.data.kickoff_at, m.data.kickoff_date),
     queryFn: async () => {
       const match = m.data; if (!match?.season) return { rows: [] as (Lineup & { player: Player | null })[], formations: {} as Record<string,string> };
       const season = match.season;
+      const snapshot = readPossibleSnapshot(match.possible_lineup_snapshot);
       const sides = await Promise.all([match.home_team_id, match.away_team_id].map(async teamId => {
         if (!teamId) return null;
+        const predicted = snapshot?.sides.find(side => side.team_id === teamId);
+        if (predicted && snapshot) {
+          const [{ data: players, error }, { data: absent, error: absentError }] = await Promise.all([
+            supabase.from("players").select("*").eq("team_id", teamId).in("id", predicted.players.map(p => p.player_id)),
+            supabase.from("match_missing_players").select("player_id").eq("match_id", id).eq("team_id", teamId),
+          ]);
+          if (error || absentError) throw error ?? absentError;
+          const missing = new Set((absent ?? []).map(p => p.player_id));
+          const rows: (Lineup & { player: Player | null })[] = predicted.players.flatMap(p => {
+            const player = players?.find(row => row.id === p.player_id);
+            return player && !missing.has(p.player_id) ? [{ id: `possible-${id}-${p.player_id}`, match_id: id, team_id: teamId,
+              player_id: p.player_id, is_starting: true, position_code: p.position_code, shirt_number: p.shirt_number,
+              created_at: snapshot.fetched_at, player }] : [];
+          });
+          return { teamId, formation: predicted.formation, rows };
+        }
         const { data: history } = await supabase.from("matches").select("id,home_team_id,home_formation,away_formation").eq("competition_id",match.competition_id).eq("season",season).eq("lineups_published",true).in("status",["ft","aet","pen","awarded"]).or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`).lt("kickoff_at",match.kickoff_at ?? `${match.kickoff_date}T00:00:00Z`).order("kickoff_at",{ascending:false}).limit(1).maybeSingle();
         if (!history) return null;
         const { data } = await supabase.from("match_lineups").select("*,player:player_id(*)").eq("match_id",history.id).eq("team_id",teamId);
@@ -591,7 +608,12 @@ function MatchPage() {
           }
           if (panelTab === "lineups" && lineupsVisible) {
             return <LineupPortraits ready={!lineups.isPending && !coachNames.isPending} sources={[...displayLineups.map((item) => item.player?.photo_url),coachNames.data?.home?.photo_url,coachNames.data?.away?.photo_url]}><div className="space-y-4">
-      {isPossible && <h3 className="text-center text-sm font-bold">{tx("Possible lineup")}</h3>}
+      {isPossible && <div className="space-y-1 text-center">
+        <h3 className="text-sm font-bold">{tx("Possible lineup")}</h3>
+        {match.possible_lineup_snapshot && <p className="text-xs text-muted-foreground">365Scores · {lang === "ar" ? "غير مؤكدة" : "Not confirmed"}</p>}
+        {match.possible_lineup_snapshot && displayLineups.filter(row => row.team_id === (lineupSide === "home" ? match.home_team_id : match.away_team_id)).length < 11
+          && <p className="text-xs text-muted-foreground">{lang === "ar" ? "تعذر ربط أحد اللاعبين بالتشكيلة الحالية؛ تُرك مكانه فارغاً." : "One predicted player could not be matched to the current squad; their slot is left empty."}</p>}
+      </div>}
       <div dir="ltr" className="relative grid grid-cols-2 gap-1 rounded-full border border-border bg-muted/60 p-1">
         <span
           className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary shadow-sm transition-transform duration-300 ease-out"
