@@ -636,9 +636,12 @@ export type Database = {
           name: string
           name_ar: string | null
           parent_competition_id: string | null
+          possible_lineups_enabled: boolean
           region: string | null
+          round_team_enabled: boolean
           scope: string
           season: string | null
+          season_team_enabled: boolean
           seasons: string[]
           slug: string
           sort_order: number
@@ -674,9 +677,12 @@ export type Database = {
           name: string
           name_ar?: string | null
           parent_competition_id?: string | null
+          possible_lineups_enabled?: boolean
           region?: string | null
+          round_team_enabled?: boolean
           scope?: string
           season?: string | null
+          season_team_enabled?: boolean
           seasons?: string[]
           slug: string
           sort_order?: number
@@ -711,9 +717,12 @@ export type Database = {
           name?: string
           name_ar?: string | null
           parent_competition_id?: string | null
+          possible_lineups_enabled?: boolean
           region?: string | null
+          round_team_enabled?: boolean
           scope?: string
           season?: string | null
+          season_team_enabled?: boolean
           seasons?: string[]
           slug?: string
           sort_order?: number

@@ -7,6 +7,9 @@ export const UI_AR: Record<string, string> = {
   "Notes sent to you by admins": "ملاحظات أرسلها إليك المشرفون",
   // navigation & tabs
   "Team of the Round": "فريق الجولة",
+  "Team of the Season": "فريق الموسم",
+  "Share team of the season": "مشاركة فريق الموسم",
+  "Waiting for enough player ratings to complete the season’s team": "بانتظار تقييمات كافية لإكمال فريق الموسم",
   "Share team of the round": "مشاركة فريق الجولة",
   "Pick a club to see only its matches": "اختر نادياً لعرض مبارياته فقط",
   "Pick two clubs to see their meetings": "اختر ناديين لعرض مواجهاتهما",

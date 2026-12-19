@@ -250,7 +250,7 @@ export function CompetitionsPanel({ onOpen }: { onOpen: (c: Competition) => void
               </Field>
               <div className="sm:col-span-2"><Field label="Sections to hide on the public page">
                 <div className="flex flex-wrap gap-2">
-                  {["standings", "knockout", "stats", "teams", "awards", "media", "news", "round team"].map((section) => {
+                  {["standings", "knockout", "stats", "teams", "awards", "media", "news"].map((section) => {
                     const hidden = (form.hidden_tabs ?? []).includes(section);
                     return (
                       <button type="button" key={section} onClick={() => setForm({ ...form, hidden_tabs: hidden ? (form.hidden_tabs ?? []).filter((item) => item !== section) : [...(form.hidden_tabs ?? []), section] })}
@@ -274,6 +274,20 @@ export function CompetitionsPanel({ onOpen }: { onOpen: (c: Competition) => void
                   })}
                 </div>
               </Field></div>
+              <div className="grid gap-2 sm:col-span-2">
+                {([["round_team_enabled", "Team of the round", "A best eleven after every round.", true], ["season_team_enabled", "Team of the season", "A best eleven for the whole season so far.", false], ["possible_lineups_enabled", "Possible lineups", "Predicted lineups before the real ones are published.", true]] as const).map(([key, label, hint, fallback]) => {
+                  const on = form[key] ?? fallback;
+                  return (
+                    <div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-3">
+                      <span className="min-w-0"><strong className="block text-sm">{label}</strong><span className="block text-xs text-muted-foreground">{hint}</span></span>
+                      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => setForm({ ...form, [key]: !on })}
+                        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-primary" : "bg-muted-foreground/30"}`}>
+                        <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-background shadow transition-all ${on ? "start-[1.375rem]" : "start-0.5"}`} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
               <Field label="Half length (minutes)">
                 <input type="number" min={1} max={60} className={inputCls} value={form.half_minutes ?? 45}
                   onChange={(e) => setForm({ ...form, half_minutes: Math.min(60, Math.max(1, Math.round(Number(e.target.value) || 45))) })} />

@@ -124,9 +124,9 @@ function MatchPage() {
     queryKey: ["match", id],
     queryFn: async () => {
       const { data } = await supabase.from("matches")
-        .select("*, home:home_team_id(id,name,logo_url,is_national), away:away_team_id(id,name,logo_url,is_national), competition:competition_id(id,name,name_ar,slug,logo_url,sport,country,country_code,format,hidden_tabs,video_thumbnail_url)")
+        .select("*, home:home_team_id(id,name,logo_url,is_national), away:away_team_id(id,name,logo_url,is_national), competition:competition_id(id,name,name_ar,slug,logo_url,sport,country,country_code,format,hidden_tabs,video_thumbnail_url,possible_lineups_enabled)")
         .eq("id", id).maybeSingle();
-      return data as (Match & { home: Team | null; away: Team | null; competition: { id: string; name: string; name_ar: string | null; slug: string; logo_url: string | null; sport: string; country: string | null; country_code: string | null; format?: string | null; hidden_tabs?: string[] | null; video_thumbnail_url?: string | null } | null }) | null;
+      return data as (Match & { home: Team | null; away: Team | null; competition: { id: string; name: string; name_ar: string | null; slug: string; logo_url: string | null; sport: string; country: string | null; country_code: string | null; format?: string | null; hidden_tabs?: string[] | null; video_thumbnail_url?: string | null; possible_lineups_enabled?: boolean | null } | null }) | null;
     },
   });
   const schedulePeers = useQuery({
@@ -171,7 +171,7 @@ function MatchPage() {
   // Predictions are public and remain distinct from confirmed lineups.
   const possible = useQuery({
     queryKey: ["possible-lineups", id, m.data?.competition_id, m.data?.kickoff_at, m.data?.kickoff_date, m.data?.possible_lineup_snapshot],
-    enabled: !!m.data && canShowPossibleLineup(m.data),
+    enabled: !!m.data && canShowPossibleLineup(m.data, Date.now(), m.data.competition),
     queryFn: async () => {
       const match = m.data; if (!match?.season) return { rows: [] as (Lineup & { player: Player | null })[], formations: {} as Record<string,string> };
       const season = match.season;
@@ -240,7 +240,7 @@ function MatchPage() {
   const estimatedDate = match.kickoff_at || match.kickoff_date ? null : estimatedFixtureDate(schedulePeers.data ?? [], match);
   const isLive = ["live", "ht"].includes(match.status);
   const hasStarted = !["scheduled", "postponed", "cancelled"].includes(match.status);
-  const isPossible = canShowPossibleLineup(match) && (possible.data?.rows.length ?? 0) > 0;
+  const isPossible = canShowPossibleLineup(match, Date.now(), match.competition) && (possible.data?.rows.length ?? 0) > 0;
   const displayLineups = isPossible ? possible.data?.rows ?? [] : lineups.data ?? [];
   // A possible lineup is always drawn in its formation, whatever the match's own lineup style.
   const listOnlyLineup = !isPossible && isListOnlyLineup(match.lineup_mode);

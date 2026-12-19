@@ -190,3 +190,8 @@
 - [x] Lineups screen redesigned, nothing removed
 - [x] Admin matches lists follow the owner's reference picture (IMG_7828)
 - [ ] Owner to confirm on his admin account: request answer reaches the helper, hide switch on first tap, disallowed-goal question, Lineups look (cannot sign in as main admin here)
+
+## Dec 19 competition switches
+- [x] Competition settings: Team of the round, Team of the season and Possible lineups on/off (Khaleeji 27 teams off)
+- [x] Match date and time show the year
+- [x] Player matches: transfer divider between two clubs

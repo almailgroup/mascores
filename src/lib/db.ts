@@ -105,7 +105,7 @@ export function formatKickoff(iso: string | null | undefined, locale?: string, a
   if (!iso && estimatedDate) return formatAnnouncedDate(estimatedDate, locale, true, getTimeFormat() === "12");
   if (!iso) return locale?.startsWith("ar") ? "التاريخ التقديري غير متاح · ١٢:٠٠ م" : "Estimated date TBD · 12:00 PM";
   const d = new Date(iso);
-  return d.toLocaleString(locale, { timeZone: getMatchTimezone(), weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: getTimeFormat() === "12" });
+  return d.toLocaleString(locale, { timeZone: getMatchTimezone(), weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", hour12: getTimeFormat() === "12" });
 }
 
 /** Compact numeric date for narrow match-list columns, e.g. 31/10/26. */

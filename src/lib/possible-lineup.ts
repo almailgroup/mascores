@@ -40,7 +40,9 @@ export function canShowPossibleLineup(match: {
   kickoff_at: string | null;
   kickoff_date: string | null;
   lineups_published: boolean;
-}, now = Date.now()) {
+}, now = Date.now(), competition?: { possible_lineups_enabled?: boolean | null } | null) {
+  // The competition's own switch wins: when possible lineups are off there, no fixture shows one.
+  if (competition?.possible_lineups_enabled === false) return false;
   return !match.lineups_published && possibleLineupWindow(match.status, match.kickoff_at, match.kickoff_date, now);
 }
 type SlotRow = { is_starting: boolean; position_code: string | null; player?: { position?: string | null } | null };

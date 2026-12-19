@@ -5,6 +5,9 @@ it("allows possible lineups without a signed-in user or admin role", () => {
   const now = Date.parse("2026-12-19T14:08:00Z");
   expect(canShowPossibleLineup(match, now)).toBe(true);
   expect(canShowPossibleLineup({ ...match, lineups_published: true }, now)).toBe(false);
+  // The competition switch turns possible lineups off for every fixture in it.
+  expect(canShowPossibleLineup(match, now, { possible_lineups_enabled: false })).toBe(false);
+  expect(canShowPossibleLineup(match, now, { possible_lineups_enabled: true })).toBe(true);
 });
 it("shows possible lineups exactly seven days before kickoff, not earlier", () => {
   const now = Date.parse("2026-10-24T12:00:00Z");

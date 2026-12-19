@@ -736,6 +736,13 @@
       "when": 1797712401007,
       "tag": "0104_request_answers_and_alert_brackets",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797713561241,
+      "tag": "0105_competition_team_and_lineup_switches",
+      "breakpoints": true
     }
   ]
 }

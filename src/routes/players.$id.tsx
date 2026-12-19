@@ -3,7 +3,7 @@ import { ShareCardButton } from "@/components/share-image";
 import { drawPlayerCard } from "@/lib/share-cards";
 import { TeamCrest } from "@/components/team-crest";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SportsHeaderBackground } from "@/components/sports-header-background";
 import { PlayerNotificationButton } from "@/components/player-notification-button";
@@ -27,6 +27,7 @@ import { useTx } from "@/lib/auto-translate";
 import { useDates, useNum } from "@/lib/auto-translate";
 import { fetchPlayerNationalTeams, findNationalTeamByCountry } from "@/lib/national";
 import { isScheduledMove } from "@/lib/club-transfers";
+import { playerClubMoves, type ClubMove } from "@/lib/player-club-moves";
 import {
   computePlayerStats,
   isGoalkeeperPosition,
@@ -112,7 +113,7 @@ function PlayerPage() {
     }
     const [{ data }, { data: events }, { data: ratings }] = await Promise.all([
       supabase.from("matches")
-        .select("*, home:home_team_id(id,name,logo_url), away:away_team_id(id,name,logo_url), competition:competition_id(id,slug,name,logo_url,country,country_code,sport)")
+        .select("*, home:home_team_id(id,name,logo_url,is_national), away:away_team_id(id,name,logo_url,is_national), competition:competition_id(id,slug,name,logo_url,country,country_code,sport)")
         .in("id", ids).order("kickoff_at", { ascending: false }),
       supabase.from("match_events").select("match_id,type,minute,player_id,assist_player_id,sub_out_player_id").in("match_id", ids),
       supabase.from("player_ratings").select("match_id,rating").eq("player_id", id).in("match_id", ids),
@@ -420,7 +421,7 @@ function PlayerPage() {
           }
           if (panelTab === "matches") {
             return (matches.data?.rows.length ?? 0) > 0
-              ? <PlayerMatches data={matches.data!} playerId={id} playerTeamId={p.team_id ?? null} />
+              ? <PlayerMatches data={matches.data!} playerId={id} playerTeamId={p.team_id ?? null} transfers={transfers.data ?? []} />
               : <EmptyState title={tx("No matches yet")} />;
           }
           if (panelTab === "media") {
@@ -456,7 +457,7 @@ function MetricCard({ label, value, sub, accent = false }: { label: string; valu
 
 const STATUS_SHORT: Record<string, string> = { ft: "FT", aet: "AET", pen: "PEN", awarded: "AWD", postponed: "PST", cancelled: "CAN", interrupted: "INT" };
 
-function PlayerMatches({ data, playerId, playerTeamId }: { data: PlayerMatchData; playerId: string; playerTeamId: string | null }) {
+function PlayerMatches({ data, playerId, playerTeamId, transfers }: { data: PlayerMatchData; playerId: string; playerTeamId: string | null; transfers: Transfer[] }) {
   const tx = useTx();
   const num = useNum();
   const dates = useDates();
@@ -466,12 +467,21 @@ function PlayerMatches({ data, playerId, playerTeamId }: { data: PlayerMatchData
   const rows = comp === "all" ? data.rows : data.rows.filter((m) => m.competition?.id === comp);
 
   // consecutive groups by competition, preserving date order
-  const groups: { comp: Comp | null; matches: PlayerMatch[] }[] = [];
+  // A club change always starts a new block, so the transfer divider sits between the two clubs' matches.
+  const moves = playerClubMoves(rows, data.lineups);
+  const clubs = new Map(rows.flatMap((m) => [m.home, m.away]).filter((t): t is Team => !!t).map((t) => [t.id, t]));
+  const groups: { comp: Comp | null; matches: PlayerMatch[]; move: ClubMove | null }[] = [];
   for (const m of rows) {
     const last = groups[groups.length - 1];
-    if (last && last.comp?.id === (m.competition?.id ?? null)) last.matches.push(m);
-    else groups.push({ comp: m.competition ?? null, matches: [m] });
+    const move = moves.get(m.id) ?? null;
+    if (!move && last && last.comp?.id === (m.competition?.id ?? null)) last.matches.push(m);
+    else groups.push({ comp: m.competition ?? null, matches: [m], move });
   }
+  const moveDate = (move: ClubMove) => {
+    const name = clubs.get(move.to)?.name?.trim().toLowerCase();
+    const row = name ? transfers.find((t) => t.moved_on && t.to_club?.trim().toLowerCase() === name) : undefined;
+    return row?.moved_on ? num(dates.date(row.moved_on, { day: "numeric", month: "short", year: "numeric" })) : null;
+  };
 
   return (
     <div className="space-y-3">
@@ -480,7 +490,21 @@ function PlayerMatches({ data, playerId, playerTeamId }: { data: PlayerMatchData
         renderIcon={(v) => { const url = comps.find((c) => c.id === v)?.logo_url; return url ? <img src={url} alt="" className="h-5 w-5 shrink-0 object-contain" /> : null; }} />
 
       {groups.map((g, gi) => (
-        <section key={`${g.comp?.id ?? "none"}-${gi}`} className="overflow-hidden rounded-2xl border border-border bg-card">
+        <Fragment key={`${g.comp?.id ?? "none"}-${gi}`}>
+        {g.move && (
+          <div role="separator" aria-label={tx("Transfer") ?? "Transfer"} className="grid grid-cols-[minmax(0.75rem,1fr)_auto_minmax(0.75rem,1fr)] items-center gap-2 py-1">
+            <span className="h-px bg-border" />
+            <span className="grid min-w-0 max-w-[17rem] grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[0.68rem] font-bold shadow-xs">
+              <TeamCrest name={clubs.get(g.move.from)?.name} logo={clubs.get(g.move.from)?.logo_url} className="h-4 w-4 shrink-0" rounded="rounded-full" />
+              <span className="truncate text-muted-foreground">{tx(clubs.get(g.move.from)?.name) ?? ""}</span>
+              <span className="flex items-center gap-1.5"><ArrowRight className="h-3.5 w-3.5 shrink-0 text-primary rtl:rotate-180" /><TeamCrest name={clubs.get(g.move.to)?.name} logo={clubs.get(g.move.to)?.logo_url} className="h-4 w-4 shrink-0" rounded="rounded-full" /></span>
+              <span className="truncate">{tx(clubs.get(g.move.to)?.name) ?? ""}</span>
+              {moveDate(g.move) && <span className="col-span-4 text-center text-[0.6rem] font-semibold text-muted-foreground">{tx("Transfer")} · {moveDate(g.move)}</span>}
+            </span>
+            <span className="h-px bg-border" />
+          </div>
+        )}
+        <section className="overflow-hidden rounded-2xl border border-border bg-card">
           <div className="flex items-center gap-2 px-3 py-2">
             <TeamCrest name={g.comp?.name} logo={g.comp?.logo_url} className="h-6 w-6" rounded="rounded-full" />
             <div className="min-w-0">
@@ -499,8 +523,9 @@ function PlayerMatches({ data, playerId, playerTeamId }: { data: PlayerMatchData
               const yellow = evs.some((e) => e.player_id === playerId && (e.type === "yellow" || e.type === "yellow_card"));
               const red = evs.some((e) => e.player_id === playerId && (e.type === "red" || e.type === "red_card" || e.type === "second_yellow"));
               const rating = data.ratings[m.id];
-              const isHome = playerTeamId && m.home_team_id === playerTeamId;
-              const isAway = playerTeamId && m.away_team_id === playerTeamId;
+              const sideId = data.lineups[m.id]?.team_id ?? playerTeamId;
+              const isHome = sideId && m.home_team_id === sideId;
+              const isAway = sideId && m.away_team_id === sideId;
               return (
                 <Link key={m.id} to="/matches/$id" params={{ id: m.id }} className="flex items-center gap-2.5 px-3 py-2 hover:bg-accent">
                   <div className="w-11 shrink-0 text-center text-[0.6rem] leading-tight text-muted-foreground">
@@ -543,6 +568,7 @@ function PlayerMatches({ data, playerId, playerTeamId }: { data: PlayerMatchData
             })}
           </div>
         </section>
+        </Fragment>
       ))}
     </div>
   );

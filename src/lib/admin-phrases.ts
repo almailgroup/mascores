@@ -1519,5 +1519,11 @@ export const ADMIN_AR: Record<string, string> = {
  "It goes to the recycle bin.": "ستنتقل إلى سلة المحذوفات.",
  "The removal is sent to the site owner first.": "يُرسل طلب الحذف إلى مالك الموقع أولاً.",
  "Delete match": "حذف المباراة",
- "Loading…": "جاري التحميل…"
+ "Loading…": "جاري التحميل…",
+ "Team of the round": "فريق الجولة",
+ "A best eleven after every round.": "أفضل تشكيلة بعد كل جولة.",
+ "Team of the season": "فريق الموسم",
+ "A best eleven for the whole season so far.": "أفضل تشكيلة للموسم حتى الآن.",
+ "Possible lineups": "التشكيلات المحتملة",
+ "Predicted lineups before the real ones are published.": "تشكيلات متوقعة قبل نشر التشكيلة الرسمية."
 };

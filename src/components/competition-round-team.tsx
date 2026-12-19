@@ -14,14 +14,27 @@ import { TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/te
 type RoundPlayer = { id: string; name: string; photo_url: string | null; rating: number; position: string; team_id: string; team_name: string; team_logo: string | null };
 type RoundTeam = { key: string; round_number: number | null; round_label: string | null; available_at: string | null; ready: boolean; formation: string | null; players: RoundPlayer[] };
 
-export function CompetitionRoundTeam({ competitionId, season, competition }: { competitionId: string; season: string | null; competition?: { name: string; name_ar: string | null } | null }) {
+const SEASON_KEY = "competition";
+
+/** Team of the round and/or team of the season, each shown only when its competition switch is on. */
+export function CompetitionRoundTeam({ competitionId, season, competition, showRounds = true, showSeason = false }: { competitionId: string; season: string | null; competition?: { name: string; name_ar: string | null } | null; showRounds?: boolean; showSeason?: boolean }) {
   const tx = useTx();
   const num = useNum();
   const { lang } = useI18n();
   const compName = competition ? (lang === "ar" && competition.name_ar ? competition.name_ar : competition.name) : "";
   const [selected, setSelected] = useState("");
   const [tempPlayer, setTempPlayer] = useState<TemporaryPlayerInfo | null>(null);
+  const seasonTeam = useQuery({
+    enabled: showSeason,
+    queryKey: ["competition-season-team", competitionId, season],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("competition_season_team", { _competition_id: competitionId, _season: season ?? undefined });
+      if (error) throw error;
+      return (data ?? null) as unknown as RoundTeam | null;
+    },
+  });
   const rounds = useQuery({
+    enabled: showRounds,
     queryKey: ["competition-round-team", competitionId, season],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("competition_round_teams", { _competition_id: competitionId, _season: season ?? undefined });
@@ -45,8 +58,12 @@ export function CompetitionRoundTeam({ competitionId, season, competition }: { c
     const timer = setTimeout(() => void rounds.refetch(), Math.min(2147483647, next-Date.now()+1000));
     return () => clearTimeout(timer);
   }, [rounds.data]);
-  const available = rounds.data ?? [];
+  // Rounds come first so the newest round opens by default; the season team is one more choice in the same menu.
+  const seasonEntry: RoundTeam[] = showSeason ? [seasonTeam.data ?? { key: SEASON_KEY, round_number: null, round_label: null, available_at: null, ready: !seasonTeam.isLoading, formation: null, players: [] }] : [];
+  const available = [...(showRounds ? rounds.data ?? [] : []), ...seasonEntry];
   const round = available.find(r => r.key === selected) ?? available[0];
+  const isSeason = round?.key === SEASON_KEY;
+  const heading = isSeason ? "Team of the Season" : "Team of the Round";
   const roundIds = (round?.players ?? []).map((p) => p.id);
   const tempFlags = useQuery({
     enabled: roundIds.length > 0,
@@ -57,23 +74,24 @@ export function CompetitionRoundTeam({ competitionId, season, competition }: { c
     },
   });
   const complete = Boolean(round?.ready && round.players.length === 11);
-  const roundName = round ? (round.round_number != null ? `${tx("Round")} ${num(round.round_number)}` : tx(round.round_label ?? "Round") ?? "") : "";
+  const roundName = isSeason ? (tx("Season") ?? "Season") : round ? (round.round_number != null ? `${tx("Round")} ${num(round.round_number)}` : tx(round.round_label ?? "Round") ?? "") : "";
   const average = complete && round ? round.players.reduce((sum, p) => sum + Number(p.rating), 0) / round.players.length : null;
-  return <><TemporaryPlayerDialog player={tempPlayer} onClose={() => setTempPlayer(null)} /><section aria-label={tx("Team of the Round")} className="overflow-hidden rounded-3xl border border-border bg-card">
+  return <><TemporaryPlayerDialog player={tempPlayer} onClose={() => setTempPlayer(null)} /><section aria-label={tx(heading)} className="overflow-hidden rounded-3xl border border-border bg-card">
     <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4">
       <div className="min-w-0">
-        <h2 className="truncate text-base font-black tracking-tight">{tx("Team of the Round")}</h2>
+        <h2 className="truncate text-base font-black tracking-tight">{tx(heading)}</h2>
         {complete && round && <p dir="ltr" className="mt-0.5 flex items-center gap-1.5 text-[0.7rem] font-semibold text-muted-foreground rtl:justify-end">
           <span>{num(round.formation ?? "")}</span>
           {average != null && <><span className="size-1 rounded-full bg-muted-foreground/50" /><span className={`rounded px-1 ${ratingClass(average)}`}>{num(formatRating(average))}</span></>}
         </p>}
       </div>
-      {available.length > 0 && <SeasonMenu label="Round" seasons={available.map(r => r.key)} value={round?.key} onChange={setSelected} formatValue={key => {
+      {available.length > (showRounds ? 0 : 1) && <SeasonMenu label="Round" seasons={available.map(r => r.key)} value={round?.key} onChange={setSelected} formatValue={key => {
+        if (key === SEASON_KEY) return tx("Season") ?? "Season";
         const option = available.find(r => r.key === key);
         return option?.round_number != null ? `${tx("Round")} ${num(option.round_number)}` : tx(option?.round_label) ?? tx("Round");
       }} />}
     </div>
-    {rounds.isError ? <p className="p-4 text-xs text-destructive">{tx("Unable to load round ratings")}</p> : complete && round ? <>
+    {(isSeason ? seasonTeam.isError : rounds.isError) ? <p className="p-4 text-xs text-destructive">{tx("Unable to load round ratings")}</p> : complete && round ? <>
       <div className="relative mx-3 overflow-hidden rounded-2xl border border-border bg-background">
         <span className="pointer-events-none absolute inset-2 rounded-lg border border-border" />
         <span className="pointer-events-none absolute left-2 right-2 top-1/2 border-t border-border" />
@@ -104,8 +122,8 @@ export function CompetitionRoundTeam({ competitionId, season, competition }: { c
       <div className="p-3">
         <ShareCardButton
           wide
-          label={tx("Share team of the round") ?? "Share team of the round"}
-          title={`${tx("Team of the Round")} · ${roundName}`}
+          label={tx(isSeason ? "Share team of the season" : "Share team of the round") ?? "Share"}
+          title={`${tx(heading)} · ${roundName}`}
           render={() => drawRoundTeamCard({
             competition: compName,
             roundLabel: roundName,
@@ -114,6 +132,6 @@ export function CompetitionRoundTeam({ competitionId, season, competition }: { c
           })}
         />
       </div>
-    </> : <p className="px-5 pb-6 pt-2 text-center text-xs text-muted-foreground">{tx(round?.ready ? "Waiting for enough player ratings to complete this round’s team" : "Available one hour after the round ends")}</p>}
+    </> : <p className="px-5 pb-6 pt-2 text-center text-xs text-muted-foreground">{tx(isSeason ? "Waiting for enough player ratings to complete the season’s team" : round?.ready ? "Waiting for enough player ratings to complete this round’s team" : "Available one hour after the round ends")}</p>}
   </section></>;
 }
