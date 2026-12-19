@@ -1,0 +1,2225 @@
+{
+  "description": "Face and shoulder crops from existing player photos; originals retained.",
+  "players": [
+    {
+      "player_id": "01c4718f-1277-5ba1-bf2a-12beab1681ab",
+      "name": "Salman Al Jadani",
+      "source_path": "365scores/220181.webp",
+      "crop": [
+        43,
+        0,
+        448,
+        405
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "02794b8a-240c-5f11-a378-c7d4d8a2d1dd",
+      "name": "Ramiro Enrique",
+      "source_path": "365scores/88100.webp",
+      "crop": [
+        54,
+        0,
+        457,
+        403
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "03e7be14-0168-5f1d-9e70-77eb9714ac38",
+      "name": "Osama Al Mermsh",
+      "source_path": "365scores/97543.webp",
+      "crop": [
+        55,
+        0,
+        447,
+        392
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "0493a4bc-1ae1-4af5-88f2-ca3c50372c7c",
+      "name": "Hassan Kadesh",
+      "source_path": "86c2a9c1-cc0b-4199-bfef-7cec3406b900.webp",
+      "crop": [
+        4,
+        0,
+        148,
+        144
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "05fc57aa-29b5-575e-a0fc-adcf507657e3",
+      "name": "Crysencio Summerville",
+      "source_path": "365scores/70599.webp",
+      "crop": [
+        53,
+        0,
+        441,
+        388
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "06023065-7b3f-50f9-9be1-944c409a6bbf",
+      "name": "Sadio Mané",
+      "source_path": "365scores/7914.webp",
+      "crop": [
+        118,
+        0,
+        408,
+        290
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "06f5c005-869c-5477-a15f-55f114adeea4",
+      "name": "Mohamed Abdelrahman",
+      "source_path": "365scores/99385.webp",
+      "crop": [
+        34,
+        0,
+        223,
+        189
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "0a39f1e2-dc71-567f-bcea-1024e2e5f2da",
+      "name": "Mishaal Al Dawood",
+      "source_path": "365scores/222856.webp",
+      "crop": [
+        65,
+        0,
+        453,
+        388
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "0c1269b1-70f9-5b14-b9ac-2fa0c9c791fb",
+      "name": "Theo Hernández",
+      "source_path": "365scores/41870.webp",
+      "crop": [
+        52,
+        0,
+        459,
+        407
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "124c92f6-5cbf-508a-9431-06a852d20ec1",
+      "name": "Abdulrahman Al Otaibi",
+      "source_path": "365scores/225638.webp",
+      "crop": [
+        20,
+        0,
+        288,
+        268
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "12792c69-a811-5f6a-90fa-36b25f0935c9",
+      "name": "Eduard Spertsyan",
+      "source_path": "365scores/81099.webp",
+      "crop": [
+        22,
+        0,
+        222,
+        200
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "127b4ef5-d0f3-5fd6-86b8-96824bb9f735",
+      "name": "Saeed Baetaih",
+      "source_path": "365scores/124446.webp",
+      "crop": [
+        36,
+        0,
+        217,
+        181
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "13356570-1e65-5baa-b532-f650282feca8",
+      "name": "Muhannad Al Yahya",
+      "source_path": "365scores/178276.webp",
+      "crop": [
+        36,
+        0,
+        478,
+        442
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "13e7cc9b-2f8c-5e09-89f4-3c8e9ca682ad",
+      "name": "Sergej Milinković-Savić",
+      "source_path": "365scores/1299.webp",
+      "crop": [
+        84,
+        0,
+        447,
+        363
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "15754619-e8ea-46f0-9b13-072520ec494c",
+      "name": "Abdullah Al Hamdan",
+      "source_path": "fba01004-bd3a-4bf8-a5cc-c6a090237d71.webp",
+      "crop": [
+        9,
+        0,
+        140,
+        131
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "161ed287-4a8f-5f50-908b-e47aa48bee7e",
+      "name": "Mohammed Al Rashidi",
+      "source_path": "365scores/187962.webp",
+      "crop": [
+        78,
+        0,
+        463,
+        385
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "174ee10f-b322-572b-90bd-d05964d77d87",
+      "name": "Awad Aman",
+      "source_path": "365scores/151742.webp",
+      "crop": [
+        82,
+        0,
+        428,
+        346
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "185ebf02-da4b-5ae6-ac9e-678a76254787",
+      "name": "Mohammed Sawaan",
+      "source_path": "365scores/178602.webp",
+      "crop": [
+        66,
+        0,
+        436,
+        370
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "18c2ba04-0486-5942-9d04-d1a16aba8af0",
+      "name": "Abdulrahman Al Sanbi",
+      "source_path": "af67cda8-adba-4c72-8425-1adfa0f28bf6.png",
+      "crop": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "196b5b9d-f828-50a3-8182-c3cfdf62921d",
+      "name": "Mahamadou Doumbia",
+      "source_path": "365scores/151425.webp",
+      "crop": [
+        69,
+        0,
+        422,
+        353
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "19e2cad6-f100-5c37-9286-5ae44120b957",
+      "name": "Basel Al Abaadi",
+      "source_path": "365scores/275431.webp",
+      "crop": [
+        38,
+        0,
+        269,
+        231
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "1d368824-3cb7-5673-a06e-231cb6ec8553",
+      "name": "Elyas Shaikh",
+      "source_path": "365scores/267110.webp",
+      "crop": [
+        46,
+        0,
+        253,
+        207
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "1d7cda3b-5f1f-400e-a46d-e76a4a1b9614",
+      "name": "Rayan Hamed",
+      "source_path": "365scores/99914.webp",
+      "crop": [
+        28,
+        0,
+        215,
+        187
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "26480ce1-c417-57f8-bb3a-75497dfc6667",
+      "name": "Georginio Wijnaldum",
+      "source_path": "365scores/184.webp",
+      "crop": [
+        40,
+        0,
+        223,
+        183
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "264db22d-55ff-52c7-b533-1fd4b6a13e48",
+      "name": "Asser Housawi",
+      "source_path": "365scores/90349.webp",
+      "crop": [
+        44,
+        0,
+        464,
+        420
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "2679a0e0-6553-420c-8078-57e7c3d005ea",
+      "name": "Mohammed Al Qahtani",
+      "source_path": "365scores/104536.webp",
+      "crop": [
+        67,
+        0,
+        437,
+        370
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "27218b51-d2ed-4d29-bb0a-c91875b47050",
+      "name": "Nawaf Boushal",
+      "source_path": "ce4cf5a7-b0ad-4f8e-8917-741bea35a912.webp",
+      "crop": [
+        0,
+        0,
+        150,
+        150
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "27c9bf60-065e-531c-9586-78412fc819cd",
+      "name": "Abdullah Al Anazi",
+      "source_path": "365scores/113539.webp",
+      "crop": [
+        62,
+        0,
+        445,
+        383
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "2b312b38-b8ba-50f0-a856-6f4336168b97",
+      "name": "Adam Berry",
+      "source_path": "365scores/232211.webp",
+      "crop": [
+        78,
+        0,
+        433,
+        355
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "2b8ea933-658a-5672-a330-c85e7ed6ed63",
+      "name": "Abdullah Al Ajian",
+      "source_path": "365scores/201368.webp",
+      "crop": [
+        21,
+        0,
+        278,
+        257
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "2d9e3620-2cd8-503a-a6b4-1f7d4f57510a",
+      "name": "Koen Casteels",
+      "source_path": "365scores/827.webp",
+      "crop": [
+        48,
+        2,
+        248,
+        202
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "2e3b9655-9805-5c22-9c08-a14ad63bc481",
+      "name": "Abdullah Abdu",
+      "source_path": "365scores/134925.webp",
+      "crop": [
+        85,
+        0,
+        407,
+        322
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "2f10411b-9455-53c9-ab0e-e39b20dd26b7",
+      "name": "Saad Al Nasser",
+      "source_path": "365scores/91785.webp",
+      "crop": [
+        63,
+        0,
+        446,
+        383
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "34fca120-dca7-55cb-8234-92a4cdd94ec8",
+      "name": "Majed Qasheesh",
+      "source_path": "365scores/113535.webp",
+      "crop": [
+        76,
+        1,
+        435,
+        360
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "37cf082e-061e-5fde-b267-ce85bb756c17",
+      "name": "Dion Lopy",
+      "source_path": "365scores/66921.webp",
+      "crop": [
+        70,
+        10,
+        430,
+        370
+      ],
+      "face_detected": false
+    },
+    {
+      "player_id": "384ce738-1434-5537-a71b-0ecbcd580d85",
+      "name": "Mohamed Kader Meïté",
+      "source_path": "365scores/189346.webp",
+      "crop": [
+        59,
+        0,
+        446,
+        387
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "3b3d4b15-41aa-59d8-b030-1afecb15dde1",
+      "name": "Seydouba Cissé",
+      "source_path": "365scores/100952.webp",
+      "crop": [
+        78,
+        0,
+        437,
+        359
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "3c55adb7-3777-4e8f-b0e5-2d7500274d1f",
+      "name": "Ali Lajami",
+      "source_path": "aa8510c2-d371-4cfe-84dc-1895b2361787.webp",
+      "crop": [
+        0,
+        0,
+        148,
+        148
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "3d35df6e-1f31-51c3-91d4-35c940bd3618",
+      "name": "Mohammed Sulaiman Baker",
+      "source_path": "365scores/175095.webp",
+      "crop": [
+        52,
+        4,
+        194,
+        146
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "3d8ff17b-395b-526d-b73d-de5ecf7196bf",
+      "name": "Mubarak Al Buainain",
+      "source_path": "365scores/181941.webp",
+      "crop": [
+        18,
+        0,
+        275,
+        257
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "3dff3e06-fd7c-55f0-ab59-e7c152eadbd7",
+      "name": "Coba da Costa",
+      "source_path": "365scores/181133.webp",
+      "crop": [
+        70,
+        10,
+        430,
+        370
+      ],
+      "face_detected": false
+    },
+    {
+      "player_id": "40a44917-40f9-4ad5-aa39-0f0d86e9ab6e",
+      "name": "Ali Majrashi",
+      "source_path": "8a268475-9ce1-4bf3-98e1-a8229bea22b6.webp",
+      "crop": [
+        1,
+        0,
+        149,
+        148
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "40ccd203-bd97-5bf0-a018-0ef308e9b8a3",
+      "name": "Muath Faqihi",
+      "source_path": "365scores/124210.webp",
+      "crop": [
+        48,
+        0,
+        459,
+        411
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4151d703-9d1e-4a26-9904-4ca9251cc4cd",
+      "name": "Abdulelah Al Amri",
+      "source_path": "ba2fbb33-f5b9-409b-beea-03f4eda66d8b.webp",
+      "crop": [
+        1,
+        0,
+        145,
+        144
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4353ba6f-ad68-521b-a5f1-f71786e6fb1a",
+      "name": "Merih Demiral",
+      "source_path": "365scores/60626.webp",
+      "crop": [
+        28,
+        0,
+        215,
+        187
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "45d5ec5d-6ca9-4422-a7fd-09bdb802c259",
+      "name": "Ahmed Al Kassar",
+      "source_path": "18b8447e-0e00-4350-8af2-ef23940a3d93.webp",
+      "crop": [
+        0,
+        0,
+        150,
+        150
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4756418e-a851-532b-b237-c037bb7c449f",
+      "name": "Francisco Trincão",
+      "source_path": "365scores/59999.webp",
+      "crop": [
+        14,
+        0,
+        203,
+        189
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "49bd72e9-a391-563d-b8c3-9c0ec5f3c897",
+      "name": "Suleman Sani",
+      "source_path": "365scores/176398.webp",
+      "crop": [
+        32,
+        0,
+        226,
+        194
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4a18f258-c6cb-5f93-a077-102d4b48ad65",
+      "name": "Saïmon Bouabré",
+      "source_path": "365scores/146331.webp",
+      "crop": [
+        80,
+        0,
+        432,
+        352
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4b9a7cb4-371c-5fa6-a042-8220570f9a06",
+      "name": "Muhannad Shanqeeti",
+      "source_path": "365scores/72978.webp",
+      "crop": [
+        74,
+        0,
+        431,
+        357
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4b9c0cd6-812e-5984-ad81-8030d5747833",
+      "name": "Steven Bergwijn",
+      "source_path": "365scores/15756.webp",
+      "crop": [
+        96,
+        1,
+        433,
+        338
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4c6ad292-b193-58e3-b322-a28e656a39f3",
+      "name": "Abdulmalik Al Jaber",
+      "source_path": "365scores/204803.webp",
+      "crop": [
+        42,
+        4,
+        214,
+        176
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4e7a87a6-49e3-5112-abd9-414386fd9751",
+      "name": "Yassine Bounou",
+      "source_path": "365scores/5755.webp",
+      "crop": [
+        69,
+        0,
+        457,
+        388
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4f0cfb9b-fc18-596f-88fd-1d1e12680ae6",
+      "name": "Matheus Gonçalves",
+      "source_path": "365scores/122160.webp",
+      "crop": [
+        16,
+        0,
+        218,
+        202
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "4fbdf079-11c8-4f03-9f58-e1546a534a2d",
+      "name": "Mohamed Kanno",
+      "source_path": "4e88982e-4da3-4011-b0d8-07fa55246f8a.webp",
+      "crop": [
+        10,
+        7,
+        143,
+        140
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "507bf275-7b17-53b3-ac97-dd55c2884008",
+      "name": "Christopher Bonsu Baah",
+      "source_path": "365scores/130462.webp",
+      "crop": [
+        76,
+        0,
+        431,
+        355
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "50df04c7-8b90-5244-8fea-440fdf1f0aa6",
+      "name": "Ibrahima Diaby",
+      "source_path": "365scores/144633.webp",
+      "crop": [
+        40,
+        0,
+        208,
+        168
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "52a31ac6-d854-5c3d-b193-991832f3afb1",
+      "name": "Mshari Sanyoor",
+      "source_path": "365scores/94842.webp",
+      "crop": [
+        32,
+        0,
+        263,
+        231
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "52ffbfd4-1918-4077-a224-d81a6e270b7a",
+      "name": "Zakaria Hawsawi",
+      "source_path": "365scores/113992.webp",
+      "crop": [
+        30,
+        0,
+        211,
+        181
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "54c570a4-d4a1-5e27-afc7-50f48990bc3c",
+      "name": "Ali Badra Diabaté",
+      "source_path": "365scores/230787.webp",
+      "crop": [
+        24,
+        11,
+        205,
+        192
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "56644842-7d90-5897-bf07-d55857d3d5a0",
+      "name": "Fares Al Zahrani",
+      "source_path": "365scores/238220.webp",
+      "crop": [
+        52,
+        0,
+        448,
+        396
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "5aad4c36-6d5a-54ff-a5a1-7c589cb5d3cc",
+      "name": "Tijjani Reijnders",
+      "source_path": "365scores/50904.webp",
+      "crop": [
+        31,
+        0,
+        271,
+        240
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "5ad9fe05-521f-54cf-9b70-c4e6bd87ff21",
+      "name": "Guga",
+      "source_path": "365scores/198211.webp",
+      "crop": [
+        63,
+        0,
+        664,
+        601
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "5b1138f7-8bfc-5d46-8f86-f548af19896a",
+      "name": "Faris Abdi",
+      "source_path": "365scores/73597.webp",
+      "crop": [
+        62,
+        0,
+        447,
+        385
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "5b898385-df13-53a8-a984-db25bb6b7aa6",
+      "name": "Youssef En-Nesyri",
+      "source_path": "365scores/44866.webp",
+      "crop": [
+        54,
+        0,
+        465,
+        411
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "5bfbf05a-481d-5c54-b4e1-42996f9f3d0f",
+      "name": "Abdulrahman Al Dawsari",
+      "source_path": "365scores/45638.webp",
+      "crop": [
+        66,
+        0,
+        443,
+        377
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "5dbf053d-efd5-5d17-a689-9160db6a0452",
+      "name": "Nahitan Nández",
+      "source_path": "365scores/39504.webp",
+      "crop": [
+        55,
+        0,
+        442,
+        387
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "601ecabb-5f19-5432-b15c-520506ee80bb",
+      "name": "Gabriel Martinelli",
+      "source_path": "365scores/65748.webp",
+      "crop": [
+        30,
+        0,
+        258,
+        228
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "615d4849-aaca-4493-8525-6ba02527eec0",
+      "name": "Abdullah Al Khaibari",
+      "source_path": "59f17ce4-a16d-45ff-b6ee-284ee66eda6a.webp",
+      "crop": [
+        2,
+        0,
+        143,
+        141
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "616cb46d-77cb-469f-91a1-a60abf5d234f",
+      "name": "Abdullah Al Salem",
+      "source_path": "365scores/4738.webp",
+      "crop": [
+        55,
+        0,
+        451,
+        396
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "619e10c2-6b54-5d23-93f0-b60963376f6d",
+      "name": "Ahmed Al Siyahi",
+      "source_path": "365scores/231899.webp",
+      "crop": [
+        51,
+        0,
+        456,
+        405
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6431236c-3cb4-59f0-90c8-6c24f53ce8af",
+      "name": "Haitham Asiri",
+      "source_path": "365scores/79393.webp",
+      "crop": [
+        57,
+        0,
+        453,
+        396
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "64c29b17-dac1-5283-ac04-e42ae87c2f8a",
+      "name": "Mohammed Alabsi",
+      "source_path": "365scores/109450.webp",
+      "crop": [
+        48,
+        0,
+        457,
+        409
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6580f3aa-adaf-5497-955e-dfc18b1ebda4",
+      "name": "Ali Abdullah Hazazi",
+      "source_path": "365scores/47353.webp",
+      "crop": [
+        58,
+        0,
+        454,
+        396
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6767f705-e84d-5f8d-a5ec-0026c17f8c7d",
+      "name": "Mohammed Mazyad Al Shammari",
+      "source_path": "365scores/82312.webp",
+      "crop": [
+        20,
+        0,
+        264,
+        244
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "67b63e87-f191-5469-91ea-bbaa9f60978b",
+      "name": "Sami Al Najei",
+      "source_path": "365scores/45637.webp",
+      "crop": [
+        79,
+        0,
+        431,
+        352
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "681eba45-d243-5400-89d2-11937962e6a7",
+      "name": "Mohamed Simakan",
+      "source_path": "365scores/68715.webp",
+      "crop": [
+        98,
+        32,
+        403,
+        337
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6921f14c-74fe-417c-a5c9-6519fec3b3a8",
+      "name": "Saleh Al Shehri",
+      "source_path": "aa169916-0308-41ea-98cd-ebfa7d1066f9.webp",
+      "crop": [
+        0,
+        0,
+        150,
+        150
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6c645583-92eb-5282-a6a5-d35f57254d74",
+      "name": "Mohammed Hazazi",
+      "source_path": "365scores/197928.webp",
+      "crop": [
+        68,
+        20,
+        432,
+        384
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6c9a2786-bcb3-53c6-9a90-5a40ef819be6",
+      "name": "Suhayb Al Zaid",
+      "source_path": "365scores/132334.webp",
+      "crop": [
+        33,
+        0,
+        447,
+        414
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6d665d02-c988-5b3f-accc-4a523bfb12e3",
+      "name": "Abubacarr Kinteh",
+      "source_path": "365scores/202338.webp",
+      "crop": [
+        26,
+        0,
+        207,
+        181
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6dc9cf78-b773-4e07-8789-e9e173efee00",
+      "name": "Hamed Youssef",
+      "source_path": "365scores/142888.webp",
+      "crop": [
+        42,
+        0,
+        475,
+        433
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6e2ec124-6188-4f98-b38f-daf8772941f2",
+      "name": "Hassan Tambakti",
+      "source_path": "09651cf9-225a-4453-9e6a-b294ecabeb2f.webp",
+      "crop": [
+        11,
+        0,
+        137,
+        126
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6e4d079f-2ede-47f6-9e1c-9921d8ae565a",
+      "name": "Jehad Thakri",
+      "source_path": "07c43ff2-bfd5-4ca6-9adc-991993107490.webp",
+      "crop": [
+        0,
+        0,
+        150,
+        150
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6ee04277-4ce6-5a1c-8225-1fc3773ace9c",
+      "name": "Yusuf Akçiçek",
+      "source_path": "365scores/142749.webp",
+      "crop": [
+        54,
+        0,
+        448,
+        394
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6f33c00c-ee49-59f6-845e-e64d87b63213",
+      "name": "Yaseen Al Zubaidi",
+      "source_path": "365scores/134931.webp",
+      "crop": [
+        90,
+        0,
+        416,
+        326
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "6fc5bae7-8fcd-552c-aecf-35c92fcf6364",
+      "name": "Houssem Aouar",
+      "source_path": "365scores/45475.webp",
+      "crop": [
+        50,
+        0,
+        464,
+        414
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "7142d45c-51be-52f2-afbb-fc001a7bf3e2",
+      "name": "Julian Weigl",
+      "source_path": "365scores/27715.webp",
+      "crop": [
+        75,
+        0,
+        432,
+        357
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "71872bed-33b4-5d5b-aead-a9032919475f",
+      "name": "Ahmed Al Ghamdi",
+      "source_path": "365scores/82368.webp",
+      "crop": [
+        64,
+        0,
+        454,
+        390
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "72e73091-ba7b-4fb0-ba01-75c2187351ac",
+      "name": "Mohammed Mahzari",
+      "source_path": "365scores/136917.webp",
+      "crop": [
+        68,
+        0,
+        431,
+        363
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "74d1c336-5917-5b11-aa67-c977732d7241",
+      "name": "Naif Masoud",
+      "source_path": "365scores/124367.webp",
+      "crop": [
+        28,
+        0,
+        209,
+        181
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "75b3577a-9861-5300-8a6e-e54e1c7654a9",
+      "name": "Mohammed Al Rubaie",
+      "source_path": "365scores/61802.webp",
+      "crop": [
+        106,
+        8,
+        396,
+        298
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "7840d69e-8973-5cad-b7d3-c24b66caf81e",
+      "name": "Abdulhadi Al Alwan",
+      "source_path": "365scores/251041.webp",
+      "crop": [
+        22,
+        0,
+        294,
+        272
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "7a176062-4974-52c9-a1d1-94c6dfe8dc9c",
+      "name": "Samú Costa",
+      "source_path": "365scores/137300.webp",
+      "crop": [
+        106,
+        0,
+        430,
+        324
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "7d6ba58c-4eac-50b5-9ead-a9db79a52c6d",
+      "name": "Ahmed Sharahili",
+      "source_path": "365scores/4625.webp",
+      "crop": [
+        56,
+        0,
+        444,
+        388
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "818c7217-ed80-56fc-9177-2b8601c57fad",
+      "name": "Yassine Sallem",
+      "source_path": "365scores/266585.webp",
+      "crop": [
+        32,
+        2,
+        252,
+        222
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "822697b8-13f9-56a3-80b1-6fe430169625",
+      "name": "Saad Yaslam",
+      "source_path": "365scores/81039.webp",
+      "crop": [
+        37,
+        0,
+        207,
+        170
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "845b41dd-88c4-4c42-84de-384698d72d34",
+      "name": "Ayman Yahya",
+      "source_path": "498242e4-73d4-49e9-8d7b-757a16f01063.webp",
+      "crop": [
+        6,
+        0,
+        143,
+        137
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "84a345ea-f2c8-41ea-bf7c-4588914adf8d",
+      "name": "Nasser Al Dawsari",
+      "source_path": "c6c4f5b5-8543-49a7-89c3-3bfbb3983574.webp",
+      "crop": [
+        6,
+        0,
+        139,
+        133
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "84fee945-79cf-5ada-8538-0be8c19af2e8",
+      "name": "Sabri Dahal",
+      "source_path": "365scores/225632.webp",
+      "crop": [
+        52,
+        0,
+        442,
+        390
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "85f64383-7f1c-5ee2-bc04-e227e82ad463",
+      "name": "Artem Bondarenko",
+      "source_path": "365scores/74823.webp",
+      "crop": [
+        70,
+        0,
+        653,
+        583
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "87ec694f-6d40-52af-a506-8d96e0661a01",
+      "name": "John Buckley",
+      "source_path": "365scores/69197.webp",
+      "crop": [
+        43,
+        0,
+        461,
+        418
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "890febbd-9ff6-5a85-936d-b3bdf657e0aa",
+      "name": "Wenderson Galeno",
+      "source_path": "365scores/52776.webp",
+      "crop": [
+        28,
+        0,
+        213,
+        185
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "8a1d1a7d-c8a9-4658-a3b0-a12743c6f04b",
+      "name": "Ziyad Aljohani",
+      "source_path": "02e098e3-aaff-4ccb-b40f-e79d4e9cc11c.webp",
+      "crop": [
+        4,
+        0,
+        145,
+        141
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "8a55ea09-05ec-5705-a44a-683ede36f3eb",
+      "name": "Sultan Al Ghanam",
+      "source_path": "365scores/45558.webp",
+      "crop": [
+        67,
+        0,
+        441,
+        374
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "8b69fa18-792e-4b21-85c8-acc054088396",
+      "name": "Salem Al Dawsari",
+      "source_path": "493f2e36-a3b7-4cf6-9342-f5cddddf5788.webp",
+      "crop": [
+        0,
+        0,
+        150,
+        150
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "8c91d4f7-ed7b-5e8c-99a1-d2c6bb33e86e",
+      "name": "Ramzi Solan",
+      "source_path": "365scores/65103.webp",
+      "crop": [
+        52,
+        0,
+        463,
+        411
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "8cb50f4a-e1b7-5b87-a1a6-8b4801f76291",
+      "name": "Meshal Al Mutairi",
+      "source_path": "365scores/136115.webp",
+      "crop": [
+        28,
+        0,
+        213,
+        185
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "8e138f0b-660b-535f-a144-fa5859f7137e",
+      "name": "Waleed Al Ahmad",
+      "source_path": "365scores/82287.webp",
+      "crop": [
+        57,
+        0,
+        449,
+        392
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "8ea8f765-23de-5acb-a60e-c572e8eef7bd",
+      "name": "Mohammed Barnawi",
+      "source_path": "365scores/161117.webp",
+      "crop": [
+        76,
+        0,
+        437,
+        361
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "8fd3b6fb-3287-52da-858d-dc6b9764065b",
+      "name": "Valentin Atangana",
+      "source_path": "365scores/128807.webp",
+      "crop": [
+        36,
+        0,
+        212,
+        176
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "92c879bd-b6d9-50bc-bac0-6db13ad36be6",
+      "name": "Loic Essomba",
+      "source_path": "365scores/176240.webp",
+      "crop": [
+        72,
+        0,
+        448,
+        376
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "937d12e8-5acd-5906-b3dd-ba22d8f956c5",
+      "name": "Ângelo",
+      "source_path": "365scores/82773.webp",
+      "crop": [
+        72,
+        0,
+        436,
+        364
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "9609afb1-925e-5c68-80c6-e89c34ad257f",
+      "name": "Odai Abdulghani",
+      "source_path": "365scores/224849.webp",
+      "crop": [
+        44,
+        0,
+        460,
+        416
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "969a6c78-19b0-4e75-aaac-82ab42abc779",
+      "name": "Saleh Abu Al Shamat",
+      "source_path": "365scores/151617.webp",
+      "crop": [
+        23,
+        0,
+        223,
+        200
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "97bdddb0-3ced-55b2-94b5-a2704731319c",
+      "name": "Mukhtar Ali",
+      "source_path": "365scores/47438.webp",
+      "crop": [
+        70,
+        0,
+        631,
+        561
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "988803e4-f150-500d-a0e8-61723730b359",
+      "name": "Mateo Retegui",
+      "source_path": "365scores/64506.webp",
+      "crop": [
+        65,
+        0,
+        435,
+        370
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "9a9aebb4-c16b-5c25-bf07-e62072363f33",
+      "name": "Kingsley Coman",
+      "source_path": "365scores/2226.webp",
+      "crop": [
+        101,
+        0,
+        410,
+        309
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "9fc70ae4-0545-5db9-af30-7dbc4ea80e0f",
+      "name": "Julian Quinones",
+      "source_path": "365scores/44031.webp",
+      "crop": [
+        110,
+        5,
+        395,
+        290
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "a06f8e28-5f79-5e3f-a63d-69c3318f0729",
+      "name": "Abdullah Radif",
+      "source_path": "365scores/91786.webp",
+      "crop": [
+        37,
+        0,
+        211,
+        174
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "a15a2d0a-0bf6-590f-8a76-723792b34813",
+      "name": "Rakan Kaabi",
+      "source_path": "365scores/132806.webp",
+      "crop": [
+        82,
+        0,
+        411,
+        329
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "a201f909-ab82-5b6a-9956-ee033ebef8a8",
+      "name": "Sultan Al Shahri",
+      "source_path": "365scores/178599.webp",
+      "crop": [
+        57,
+        0,
+        445,
+        388
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "a240c9f4-aef8-5f6d-8838-8b5fbbe08160",
+      "name": "Saad Al Mutairi",
+      "source_path": "365scores/204333.webp",
+      "crop": [
+        37,
+        0,
+        450,
+        413
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "a39e4fa4-64d2-526a-bd74-9a91ee3a22aa",
+      "name": "Farhah Al Shamrani",
+      "source_path": "365scores/135698.webp",
+      "crop": [
+        78,
+        0,
+        422,
+        344
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "a43eca23-1839-4d2f-9216-2b9969ec2415",
+      "name": "Musab Al Juwayr",
+      "source_path": "3d091b25-dda8-4b0c-8e43-e5d80622fb8a.webp",
+      "crop": [
+        2,
+        0,
+        146,
+        144
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "a7b4a466-e083-51f7-8589-1304950ff6c8",
+      "name": "Danilo Pereira",
+      "source_path": "365scores/10354.webp",
+      "crop": [
+        72,
+        0,
+        436,
+        364
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "aac038bf-9e22-5918-9851-46a76d6260db",
+      "name": "Adnan Al Bishri",
+      "source_path": "365scores/203806.webp",
+      "crop": [
+        75,
+        0,
+        425,
+        350
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "aded68ae-3ad2-5583-87ed-f4ee6f53c1b9",
+      "name": "Saad Al Mousa",
+      "source_path": "365scores/101479.webp",
+      "crop": [
+        47,
+        0,
+        469,
+        422
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "af0f0f17-5848-5ef9-813f-906e23287b66",
+      "name": "Murad Al Hawsawi",
+      "source_path": "365scores/178279.webp",
+      "crop": [
+        51,
+        0,
+        439,
+        388
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "af0f2787-6a01-5c54-9421-1ddcb2be4e79",
+      "name": "Mohammed Fallatah",
+      "source_path": "365scores/180199.webp",
+      "crop": [
+        58,
+        0,
+        446,
+        388
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "b022f211-917d-4165-9bb0-b1e6c6730cb3",
+      "name": "Moteb Al Harbi",
+      "source_path": "93f71452-9863-41ae-a283-7a67c67aece8.webp",
+      "crop": [
+        1,
+        0,
+        145,
+        144
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "b078d206-3645-533b-aa70-36820c5f6b1e",
+      "name": "Abdulaziz Al Aliwa",
+      "source_path": "365scores/113532.webp",
+      "crop": [
+        14,
+        0,
+        236,
+        222
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "b136da74-2cb3-5438-b905-699f66fedace",
+      "name": "Iker Kortajarena",
+      "source_path": "365scores/100959.webp",
+      "crop": [
+        34,
+        0,
+        461,
+        427
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "b2296a87-dfaa-55e2-9737-f812621a6eb0",
+      "name": "Richard Rios",
+      "source_path": "365scores/73584.webp",
+      "crop": [
+        40,
+        0,
+        260,
+        220
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "b3f2b9a9-6db3-5d03-a669-1ee43cdb2789",
+      "name": "Gastón Álvarez",
+      "source_path": "365scores/66878.webp",
+      "crop": [
+        51,
+        0,
+        447,
+        396
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "b66452f8-da9d-57c4-80b9-ed3acbcd0d1d",
+      "name": "Rayan Al Dossary",
+      "source_path": "365scores/131587.webp",
+      "crop": [
+        28,
+        0,
+        455,
+        427
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "b77757ce-d6f6-5004-8cb2-7b6df4e45c0c",
+      "name": "Edgaras Utkus",
+      "source_path": "365scores/83998.webp",
+      "crop": [
+        49,
+        0,
+        454,
+        405
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "b77a4125-d424-5449-9c1f-798489b142ad",
+      "name": "Rakan Jamaan",
+      "source_path": "365scores/232667.webp",
+      "crop": [
+        44,
+        0,
+        460,
+        416
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "b8fb8796-7c02-573b-9796-64727ae887ef",
+      "name": "Eyad Housa",
+      "source_path": "365scores/222804.webp",
+      "crop": [
+        60,
+        0,
+        452,
+        392
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "bde6348c-c0ba-5eb2-a869-a85e14fa7823",
+      "name": "Mohammed Qasem",
+      "source_path": "365scores/4652.webp",
+      "crop": [
+        58,
+        0,
+        439,
+        381
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "be27f83e-1b2e-43c4-ae3f-4651f838ba38",
+      "name": "Nawaf Al Aqidi",
+      "source_path": "2cbb9bdb-5926-4b64-81ae-d2c23a0d4d54.webp",
+      "crop": [
+        0,
+        0,
+        150,
+        150
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "be2caf07-6e80-5e9e-9de5-78b89ed3bb94",
+      "name": "Abdulaziz Al Qarawi",
+      "source_path": "365scores/252070.webp",
+      "crop": [
+        28,
+        0,
+        274,
+        246
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "becf5442-8d37-59ca-bd08-abfb2ba0f202",
+      "name": "Mahamadou Sangaré",
+      "source_path": "365scores/193625.webp",
+      "crop": [
+        54,
+        14,
+        209,
+        169
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "bf05b13f-fd7c-5ea6-8c9a-8be2cec5d738",
+      "name": "Nacho Fernández",
+      "source_path": "365scores/3432.webp",
+      "crop": [
+        56,
+        0,
+        454,
+        398
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "c14ebeb1-20d1-539a-8408-258493fdd0a8",
+      "name": "João Félix",
+      "source_path": "365scores/60596.webp",
+      "crop": [
+        85,
+        6,
+        424,
+        345
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "c193a00d-6c5d-5d2a-ab7e-608219ee7906",
+      "name": "Louay Labidi",
+      "source_path": "365scores/275005.webp",
+      "crop": [
+        60,
+        0,
+        441,
+        381
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "c22f9335-6730-56f1-ad89-0c231bee5681",
+      "name": "Abdulrahman Obaid Al Obaid",
+      "source_path": "365scores/201302.webp",
+      "crop": [
+        62,
+        0,
+        447,
+        385
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "c4182aab-99e4-58a0-8a29-a3859021862a",
+      "name": "Nawaf Al Habashi",
+      "source_path": "365scores/62099.webp",
+      "crop": [
+        73,
+        0,
+        434,
+        361
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "c48f5ad3-7bc1-56cf-a4d3-bac649240ea1",
+      "name": "Ibrahim Barabaa",
+      "source_path": "365scores/222844.webp",
+      "crop": [
+        27,
+        0,
+        267,
+        240
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "c73a1a9c-b330-53b4-990e-07a9fc43392d",
+      "name": "Julien Domingues",
+      "source_path": "365scores/201858.webp",
+      "crop": [
+        25,
+        0,
+        473,
+        448
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "c75df1c3-5533-5b4f-95e5-09d2a7a941d8",
+      "name": "Hamad Al Yami",
+      "source_path": "365scores/66417.webp",
+      "crop": [
+        71,
+        0,
+        441,
+        370
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "c7fc9931-1548-5ca5-b326-9ef1ba04be48",
+      "name": "Nader Abdullah Al Sharari",
+      "source_path": "365scores/74124.webp",
+      "crop": [
+        38,
+        0,
+        471,
+        433
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "c959f100-99e7-5960-9d70-d16501dc7392",
+      "name": "Bento Krepski",
+      "source_path": "365scores/80790.webp",
+      "crop": [
+        47,
+        0,
+        456,
+        409
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "ca488aeb-021c-55cf-bd78-bda66452b04c",
+      "name": "Turki Al Ammar",
+      "source_path": "365scores/53818.webp",
+      "crop": [
+        48,
+        0,
+        438,
+        390
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "ca6abee2-0e0e-5822-9b23-06a965e25185",
+      "name": "Ahmed Al Julaydan",
+      "source_path": "365scores/130311.webp",
+      "crop": [
+        54,
+        0,
+        450,
+        396
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "cb5f07d5-8037-5806-82aa-58b61346fd8d",
+      "name": "Shaquille Pinas",
+      "source_path": "365scores/52702.webp",
+      "crop": [
+        46,
+        0,
+        455,
+        409
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "ccbb7c7b-5f40-5d91-a98e-56df873772ee",
+      "name": "Ollie Watkins",
+      "source_path": "365scores/50365.webp",
+      "crop": [
+        62,
+        0,
+        452,
+        390
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "ce6fffa6-c241-5dfe-a0b0-2ce38eff75db",
+      "name": "Wael Khalid Al Johani",
+      "source_path": "365scores/273380.webp",
+      "crop": [
+        42,
+        0,
+        258,
+        216
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "cf868970-7f8a-52a1-860b-59ee81df3c3e",
+      "name": "Salem Al Najdi",
+      "source_path": "365scores/113540.webp",
+      "crop": [
+        52,
+        0,
+        455,
+        403
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "d0a9e55b-66ec-4030-8fd6-648bac5c15a4",
+      "name": "Mohammed Al Owais",
+      "source_path": "ae6fbfa7-e50a-4958-8d8b-9160885b6bc5.webp",
+      "crop": [
+        2,
+        0,
+        146,
+        144
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "d6460675-3632-4458-b9f4-64ad67819edf",
+      "name": "Haider Abdul Karim",
+      "source_path": "365scores/132115.webp",
+      "crop": [
+        56,
+        0,
+        448,
+        392
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "d8e54a39-afdc-5d6c-8168-6ab85a6ff37d",
+      "name": "Marwan Al Sahafi",
+      "source_path": "365scores/117246.webp",
+      "crop": [
+        61,
+        0,
+        448,
+        387
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "e19fc5b4-bf3b-52d1-bce4-bb26e4e9c960",
+      "name": "George Ilenikhena",
+      "source_path": "365scores/128972.webp",
+      "crop": [
+        62,
+        0,
+        443,
+        381
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "e2184eac-f498-5b51-b788-f63db4a91d4a",
+      "name": "Roger Ibanez",
+      "source_path": "365scores/50393.webp",
+      "crop": [
+        31,
+        0,
+        210,
+        179
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "e2d14c6f-d678-5fd0-9afb-1d501628d87d",
+      "name": "Mansour Camara",
+      "source_path": "365scores/231224.webp",
+      "crop": [
+        58,
+        0,
+        448,
+        390
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "e55ea19a-6da6-5940-8406-168ea7921bd3",
+      "name": "Ruben Neves",
+      "source_path": "365scores/7715.webp",
+      "crop": [
+        52,
+        0,
+        463,
+        411
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "e5964f3a-ec51-42ac-a849-1fa0eb502410",
+      "name": "Cristiano Ronaldo",
+      "source_path": "65826ada-09aa-4bd2-be72-f7bb56a4abc5.webp",
+      "crop": [
+        12,
+        0,
+        142,
+        130
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "e6757039-5e01-512d-8aef-649f4d2b30c8",
+      "name": "Roger Fernandes",
+      "source_path": "365scores/100306.webp",
+      "crop": [
+        76,
+        0,
+        431,
+        355
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "e83d2d02-5654-5fbc-9e17-15d0b72e771b",
+      "name": "Jan-Carlo Simic",
+      "source_path": "365scores/136284.webp",
+      "crop": [
+        54,
+        0,
+        455,
+        401
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "edb6d102-17d2-542f-95ea-0680688adc96",
+      "name": "Suhaib Al Hawsawi",
+      "source_path": "365scores/269612.webp",
+      "crop": [
+        37,
+        0,
+        263,
+        226
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "edde0746-956c-4f50-9073-93bded800feb",
+      "name": "Sultan Mandash",
+      "source_path": "799076a8-ae76-461f-887b-3ba8df158c29.webp",
+      "crop": [
+        4,
+        0,
+        150,
+        146
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "eefd4a80-8b4f-5e99-8982-823f5debef3c",
+      "name": "Raghed Al Najjar",
+      "source_path": "365scores/83134.webp",
+      "crop": [
+        35,
+        0,
+        479,
+        444
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "f0b32c19-8549-5b6a-9561-63ddc36ddc39",
+      "name": "Mohammed Marran",
+      "source_path": "365scores/73106.webp",
+      "crop": [
+        81,
+        0,
+        416,
+        335
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "f14580ff-121f-5063-9f15-d105fdb59828",
+      "name": "Hamed Al Ghamdi",
+      "source_path": "365scores/54239.webp",
+      "crop": [
+        39,
+        0,
+        452,
+        413
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "f2708fe2-de56-52ee-9d11-e4c3ad7f2b6b",
+      "name": "Abdulrahman Ghareeb",
+      "source_path": "365scores/54238.webp",
+      "crop": [
+        66,
+        0,
+        447,
+        381
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "f4e38e56-b47b-567d-9332-2c4ef4ec7740",
+      "name": "Kalidou Koulibaly",
+      "source_path": "365scores/6114.webp",
+      "crop": [
+        85,
+        0,
+        407,
+        322
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "f6af9f12-c1b7-5186-b013-79d1da38b6b4",
+      "name": "Mohammed Al Sarnoukh",
+      "source_path": "365scores/229798.webp",
+      "crop": [
+        70,
+        0,
+        447,
+        377
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "f76ffa67-2ea4-53a2-86f2-3c319cc435fe",
+      "name": "Inigo Martinez",
+      "source_path": "365scores/3646.webp",
+      "crop": [
+        57,
+        0,
+        449,
+        392
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "f7ea4e5b-f43f-50f8-87ca-fd5a29bf5fbe",
+      "name": "Edouard Mendy",
+      "source_path": "365scores/46793.webp",
+      "crop": [
+        59,
+        0,
+        412,
+        353
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "fc6260f9-581c-5218-b875-fc5544af0416",
+      "name": "Predrag Rajković",
+      "source_path": "365scores/11656.webp",
+      "crop": [
+        52,
+        0,
+        468,
+        416
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "fcc0c2fd-699a-5d80-9405-01e077949902",
+      "name": "Yazan Madani",
+      "source_path": "365scores/225782.webp",
+      "crop": [
+        73,
+        0,
+        460,
+        387
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "ff146ae4-ba2e-5d3b-a538-451b7c3f406b",
+      "name": "Ivan Toney",
+      "source_path": "365scores/38192.webp",
+      "crop": [
+        30,
+        0,
+        206,
+        176
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "ff4dbe73-7398-427b-840b-34797f52b967",
+      "name": "Mohammed Abu Al Shamat",
+      "source_path": "650c074c-6447-479d-ae59-591b55b205a5.webp",
+      "crop": [
+        0,
+        0,
+        150,
+        150
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "ffc59ffc-e183-50b0-861f-e68e539875e5",
+      "name": "Yasir Al Shahrani",
+      "source_path": "365scores/4632.webp",
+      "crop": [
+        40,
+        0,
+        471,
+        431
+      ],
+      "face_detected": true
+    },
+    {
+      "player_id": "fffa3680-98f7-4979-9be1-99b9135f1e00",
+      "name": "Firas Al Buraikan",
+      "source_path": "c5e42834-05c6-4535-b89a-fc2c23b6d44d.webp",
+      "crop": [
+        8,
+        0,
+        145,
+        137
+      ],
+      "face_detected": true
+    }
+  ]
+}
