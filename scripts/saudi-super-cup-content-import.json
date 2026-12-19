@@ -137,19 +137,7 @@
     {
       "match_id": "be68bad9-f828-40b4-a706-fb3a5b4c24aa",
       "source_game_id": 4876357,
-      "held": [
-        {
-          "competitorId": 7549,
-          "id": 77010075,
-          "athleteId": 197636,
-          "name": "Rakan Al-Ghamdi",
-          "shortName": "Al-Ghamdi",
-          "jerseyNumber": 0,
-          "nameForURL": "rakan-al-ghamdi",
-          "imageVersion": 13,
-          "createdAt": "2025-02-12T16:28:05.883Z"
-        }
-      ],
+      "held": [],
       "snapshot": {
         "source": "365Scores",
         "fetched_at": "2026-12-19T11:48:00.278950+00:00",
@@ -207,6 +195,11 @@
                 "player_id": "e5964f3a-ec51-42ac-a849-1fa0eb502410",
                 "position_code": "L4-1",
                 "shirt_number": 7
+              },
+              {
+                "player_id": "f9940678-35c3-53ca-9c99-6f88b25a33d4",
+                "position_code": "L2-1",
+                "shirt_number": 56
               }
             ]
           },
@@ -275,7 +268,7 @@
       }
     }
   ],
-  "held_reason": "Rakan Al Ghamdi (197636) absent from imported Al Nassr squad; athlete endpoint clubId 46494 differs from fixture competitor 7549. No identity invented.",
+  "held_reason": "Resolved: source clubId 46494 is Al Nassr U21, not an unrelated club. Rakan Al Ghamdi senior membership, DOB and number confirmed via FotMob and WorldFootball.",
   "news_sources": [
     "https://en.alahlifc.sa/news/al-ahli-head-to-kuwait-ahead-of-the-saudi-super-cup",
     "https://en.alahlifc.sa/news/pusic-we-look-forward-to-reaching-the-super-cup-finaldemiral-we-came-to-kuwait-to-defend-our-title",
@@ -285,5 +278,9 @@
     "m_cSsjPmC94",
     "atF3suC0Oy0",
     "w14rnIajDX4"
+  ],
+  "identity_verification_sources": [
+    "https://www.fotmob.com/players/1818165/rakan-al-ghamdi",
+    "https://www.worldfootball.net/person/pe1448618/rakan-al-ghamdi/"
   ]
 }

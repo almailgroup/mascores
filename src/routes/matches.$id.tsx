@@ -610,9 +610,6 @@ function MatchPage() {
             return <LineupPortraits ready={!lineups.isPending && !coachNames.isPending} sources={[...displayLineups.map((item) => item.player?.photo_url),coachNames.data?.home?.photo_url,coachNames.data?.away?.photo_url]}><div className="space-y-4">
       {isPossible && <div className="space-y-1 text-center">
         <h3 className="text-sm font-bold">{tx("Possible lineup")}</h3>
-        {match.possible_lineup_snapshot && <p className="text-xs text-muted-foreground">365Scores · {lang === "ar" ? "غير مؤكدة" : "Not confirmed"}</p>}
-        {match.possible_lineup_snapshot && displayLineups.filter(row => row.team_id === (lineupSide === "home" ? match.home_team_id : match.away_team_id)).length < 11
-          && <p className="text-xs text-muted-foreground">{lang === "ar" ? "تعذر ربط أحد اللاعبين بالتشكيلة الحالية؛ تُرك مكانه فارغاً." : "One predicted player could not be matched to the current squad; their slot is left empty."}</p>}
       </div>}
       <div dir="ltr" className="relative grid grid-cols-2 gap-1 rounded-full border border-border bg-muted/60 p-1">
         <span
