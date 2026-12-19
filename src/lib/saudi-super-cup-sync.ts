@@ -59,8 +59,18 @@ export const sourceGameSchema = z.object({
   events: z.array(eventSchema).default([]),
 });
 
+const sourceStatisticSchema = z.object({
+  id: z.number(),
+  competitorId: z.number(),
+  value: z.union([z.string(), z.number()]),
+});
+const sourceStatsSchema = z.object({
+  statistics: z.array(sourceStatisticSchema).default([]),
+});
+
 export type SourceGame = z.infer<typeof sourceGameSchema>;
 export type SourceEvent = SourceGame["events"][number];
+export type SourceStats = z.infer<typeof sourceStatsSchema>;
 export type PlayerIdentity = { playerId: string; teamId: string; name: string };
 export type PlayerByMember = Map<number, PlayerIdentity>;
 
@@ -76,6 +86,63 @@ export type SourceMatchState = {
 
 export function parseSourceGame(value: unknown): SourceGame {
   return sourceGameSchema.parse(value);
+}
+
+export function parseSourceStats(value: unknown): SourceStats {
+  return sourceStatsSchema.parse(value);
+}
+
+export type MappedStat = {
+  label: string;
+  home_value: string;
+  away_value: string;
+  sort_order: number;
+};
+
+const STATISTIC_LABELS = [
+  [10, "Ball possession"],
+  [3, "Total shots"],
+  [4, "Shots on target"],
+  [8, "Corner kicks"],
+  [9, "Offsides"],
+  [12, "Fouls"],
+  [1, "Yellow cards"],
+  [2, "Red cards"],
+  [23, "Saves"],
+  [21, "Passes"],
+] as const;
+
+/** Maps only complete home/away pairs into the app's existing statistic labels. */
+export function mapSourceStats(source: SourceStats, homeExternalId: number, awayExternalId: number): MappedStat[] {
+  const values = new Map<string, string>();
+  for (const stat of source.statistics) values.set(`${stat.competitorId}:${stat.id}`, String(stat.value));
+  const pair = (id: number) => {
+    const home = values.get(`${homeExternalId}:${id}`);
+    const away = values.get(`${awayExternalId}:${id}`);
+    return home == null || away == null ? null : { home, away };
+  };
+  const rows: MappedStat[] = [];
+  STATISTIC_LABELS.forEach(([id, label], sort_order) => {
+    const values = pair(id);
+    if (values) rows.push({ label, home_value: values.home, away_value: values.away, sort_order });
+  });
+  const completed = pair(19);
+  const total = pair(21);
+  if (completed && total) {
+    const homeTotal = Number(total.home);
+    const awayTotal = Number(total.away);
+    const homeCompleted = Number(completed.home);
+    const awayCompleted = Number(completed.away);
+    if ([homeTotal, awayTotal, homeCompleted, awayCompleted].every(Number.isFinite) && homeTotal > 0 && awayTotal > 0) {
+      rows.push({
+        label: "Pass accuracy",
+        home_value: `${Math.round((homeCompleted / homeTotal) * 100)}%`,
+        away_value: `${Math.round((awayCompleted / awayTotal) * 100)}%`,
+        sort_order: 10,
+      });
+    }
+  }
+  return rows;
 }
 
 export function mapSourceMatchState(game: SourceGame): SourceMatchState {

@@ -4,7 +4,9 @@ import {
   eventFingerprint,
   mapSourceEvents,
   mapSourceMatchState,
+  mapSourceStats,
   parseSourceGame,
+  parseSourceStats,
   scoreThroughEvent,
   shootoutScore,
   type PlayerByMember,
@@ -34,6 +36,22 @@ function identities(entries: [number, string, string][]): PlayerByMember {
 }
 
 describe("Saudi Super Cup source mapping", () => {
+  it("maps complete team statistics and calculates pass accuracy", () => {
+    const source = parseSourceStats({ statistics: [
+      { id: 10, competitorId: 1, value: "62%" }, { id: 10, competitorId: 2, value: "38%" },
+      { id: 3, competitorId: 1, value: "12" }, { id: 3, competitorId: 2, value: "8" },
+      { id: 19, competitorId: 1, value: "291" }, { id: 19, competitorId: 2, value: "153" },
+      { id: 21, competitorId: 1, value: "354" }, { id: 21, competitorId: 2, value: "209" },
+      { id: 12, competitorId: 1, value: "9" },
+    ] });
+    expect(mapSourceStats(source, 1, 2)).toEqual([
+      { label: "Ball possession", home_value: "62%", away_value: "38%", sort_order: 0 },
+      { label: "Total shots", home_value: "12", away_value: "8", sort_order: 1 },
+      { label: "Passes", home_value: "354", away_value: "209", sort_order: 9 },
+      { label: "Pass accuracy", home_value: "82%", away_value: "73%", sort_order: 10 },
+    ]);
+  });
+
   it("accepts an incomplete non-playing member without weakening player links", () => {
     const source = game({ members: [{ athleteId: 38192, competitorId: 2, name: "Incomplete member" }] });
     expect(source.members[0]?.id).toBeUndefined();

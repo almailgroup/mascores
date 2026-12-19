@@ -4232,6 +4232,10 @@ export type Database = {
         }[]
       }
       social_profile: { Args: { _username: string }; Returns: Json }
+      sync_source_match_stats: {
+        Args: { _match: string; _stats: Json }
+        Returns: undefined
+      }
       touch_last_active: {
         Args: Record<PropertyKey, never>
         Returns: undefined

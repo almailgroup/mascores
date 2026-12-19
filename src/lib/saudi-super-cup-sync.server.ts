@@ -5,7 +5,9 @@ import {
   eventFingerprint,
   mapSourceEvents,
   mapSourceMatchState,
+  mapSourceStats,
   parseSourceGame,
+  parseSourceStats,
   scoreThroughEvent,
   shootoutScore,
   type PlayerByMember,
@@ -15,6 +17,7 @@ import {
 const PROVIDER = "365scores";
 const COMPETITION_EXTERNAL_ID = 6164;
 const API = "https://webws.365scores.com/web/game/?appTypeId=5&langId=1&gameId=";
+const STATS_API = "https://webws.365scores.com/web/game/stats/?langId=1&games=";
 
 type Db = SupabaseClient<Database>;
 type LinkRow = Database["public"]["Tables"]["match_sync_links"]["Row"];
@@ -64,6 +67,15 @@ async function fetchSourceGame(externalId: string): Promise<SourceGame> {
   if (!response.ok) throw new Error(`Match data request failed (${response.status})`);
   const payload = await response.json() as { game?: unknown };
   return parseSourceGame(payload.game);
+}
+
+async function fetchSourceStats(externalId: string) {
+  const response = await fetch(`${STATS_API}${encodeURIComponent(externalId)}`, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!response.ok) throw new Error(`Match statistics request failed (${response.status})`);
+  return parseSourceStats(await response.json());
 }
 
 function sourceScore(value: number): number | null {
@@ -216,6 +228,18 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
     linkedEventIds.add(data.id);
     existingByFingerprint.set(fingerprint, [...existingByFingerprint.get(fingerprint) ?? [], data.id]);
     inserted += 1;
+  }
+
+  if (!["scheduled", "postponed", "cancelled"].includes(mappedState.status)) {
+    const sourceStats = await fetchSourceStats(link.external_id);
+    const stats = mapSourceStats(sourceStats, game.homeCompetitor.id, game.awayCompetitor.id);
+    if (stats.length) {
+      const { error } = await db.rpc("sync_source_match_stats", {
+        _match: match.id,
+        _stats: stats as unknown as Json,
+      });
+      if (error) throw new Error("Could not save match statistics");
+    }
   }
 
   if (mayAdvance) {
