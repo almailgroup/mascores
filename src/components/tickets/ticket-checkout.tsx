@@ -10,7 +10,7 @@ import { useDates, useNum, useTx } from "@/lib/auto-translate";
 import { TicketOverlay } from "@/components/ticket-overlay";
 import { TeamCrest } from "@/components/team-crest";
 import { TicketCard } from "./ticket-pass";
-import { offerEvent, TICKET_SELECT, type MyTicket, type OfferRow } from "./ticket-types";
+import { isTestTicket, offerEvent, TICKET_SELECT, type MyTicket, type OfferRow, type OfferLocation } from "./ticket-types";
 
 /** Supporter-to-supporter resale list. Buying transfers ownership and issues a fresh QR code. */
 export function ResaleMarket() {
@@ -125,7 +125,7 @@ type Step = "quantity" | "details" | "payment" | "issuing" | "done";
 type Holder = { name: string; email: string; phone: string };
 
 /** Full-screen portalled booking modal: Quantity → Holder details (paid) → Confirm → Issued QR passes. */
-export function CheckoutModal({ offer, remaining, onClose }: { offer: OfferRow; remaining: number; onClose: () => void }) {
+export function CheckoutModal({ offer, remaining, location, onClose }: { offer: OfferRow; remaining: number; location?: OfferLocation | undefined; onClose: () => void }) {
   const tx = useTx();
   const num = useNum();
   const dates = useDates();
@@ -226,6 +226,15 @@ export function CheckoutModal({ offer, remaining, onClose }: { offer: OfferRow; 
               <TeamCrest name={info.away} logo={offer.match?.away?.logo_url} className="h-7 w-7 shrink-0" />
             </div>
           </div>
+
+          {location && <div className="mb-4 rounded-2xl border border-border bg-card p-4 text-sm">
+            <div className="font-bold">{tx(location.stand_name || offer.stand || offer.name)}</div>
+            <div className="mt-1 text-xs text-muted-foreground">{tx("Section")}: {location.section_code} · {tx("Gate")}: {tx(location.gate_name || "Not specified")}</div>
+          </div>}
+          {isTestTicket(offer) && <div className="mb-4 rounded-2xl border border-primary/25 bg-primary/5 p-4 text-xs leading-relaxed">
+            <p className="font-bold text-primary">{tx("Test price")}: {num(Number(offer.price).toFixed(3))} {offer.currency}</p>
+            <p className="mt-1">{tx("TEST ONLY — sample price. No payment is taken. Not valid for stadium entry.")}</p>
+          </div>}
 
           {!user ? (
             <div className="rounded-2xl border border-border bg-card p-6 text-center">

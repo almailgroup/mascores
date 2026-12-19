@@ -10,9 +10,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ticketAvailability, listResaleTickets } from "@/lib/tickets.functions";
 import { useDates, useNum, useTx } from "@/lib/auto-translate";
-import { isExpired, offerEvent, TICKET_SELECT, type MyTicket, type OfferRow } from "@/components/tickets/ticket-types";
+import { isExpired, isTestTicket, ticketEventKey, offerEvent, TICKET_SELECT, type MyTicket, type OfferRow } from "@/components/tickets/ticket-types";
 import { TicketRow, TicketSheet } from "@/components/tickets/ticket-pass";
 import { CheckoutModal, ResaleMarket } from "@/components/tickets/ticket-checkout";
+import { StandPicker } from "@/components/tickets/stand-picker";
 
 export const Route = createFileRoute("/tickets")({
   head: () => ({
@@ -38,6 +39,7 @@ function TicketsPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>("box-office");
   const [checkout, setCheckout] = useState<OfferRow | null>(null);
+  const [choosing, setChoosing] = useState<OfferRow[] | null>(null);
   const [showHidden, setShowHidden] = useState(false);
   const [openTicket, setOpenTicket] = useState<MyTicket | null>(null);
   const availability = useServerFn(ticketAvailability);
@@ -64,6 +66,16 @@ function TicketsPage() {
     queryFn: async () => await availability({ data: { offerIds } }),
   });
 
+  const locations = useQuery({
+    enabled: offerIds.length > 0,
+    queryKey: ["ticket-offer-locations", offerIds.join(",")],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("ticket_offer_locations", { _offer_ids: offerIds });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
   const mine = useQuery({
     enabled: !!user,
     queryKey: ["my-tickets", user?.id],
@@ -87,7 +99,7 @@ function TicketsPage() {
   const grouped = new Map<string, OfferRow[]>();
   for (const offer of offers.data ?? []) {
     if (isExpired(offerEvent(offer).kickoff)) continue;
-    const key = offer.match_id ?? offer.id;
+    const key = ticketEventKey(offer);
     const list = grouped.get(key) ?? [];
     list.push(offer);
     grouped.set(key, list);
@@ -287,19 +299,19 @@ function TicketsPage() {
                               <div className="flex shrink-0 items-center gap-3">
                                 <div className="text-end">
                                   <div className="text-base font-black tabular-nums text-foreground">
-                                    {offer.is_free ? tx("Free") : `${num(offer.price)}`}
+                                    {isTestTicket(offer) ? `${num(Number(offer.price).toFixed(3))}` : offer.is_free ? tx("Free") : `${num(offer.price)}`}
                                   </div>
-                                  {!offer.is_free && (
-                                    <div className="text-[0.62rem] font-bold uppercase tracking-wider text-muted-foreground">{offer.currency}</div>
+                                  {(!offer.is_free || isTestTicket(offer)) && (
+                                    <div className="text-[0.62rem] font-bold uppercase tracking-wider text-muted-foreground">{offer.currency}{isTestTicket(offer) ? ` · ${tx("Test price")}` : ""}</div>
                                   )}
                                 </div>
                                 <button
                                   type="button"
                                   disabled={remaining === 0}
-                                  onClick={() => setCheckout(offer)}
+                                  onClick={() => setChoosing(list)}
                                   className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-bold text-primary-foreground transition hover:brightness-110 disabled:opacity-45"
                                 >
-                                  {offer.is_free ? tx("Get free") : tx("Buy")}
+                                  {tx("Choose stand")}
                                   <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                                 </button>
                               </div>
@@ -387,9 +399,14 @@ function TicketsPage() {
 
       {openTicket && <TicketSheet ticket={openTicket} onClose={() => setOpenTicket(null)} />}
 
+      {choosing && <StandPicker offers={choosing} locations={locations.data ?? []} availability={left.data ?? {}}
+        loading={left.isLoading || locations.isLoading} failed={left.isError || locations.isError}
+        onClose={() => setChoosing(null)} onContinue={(offer) => { setChoosing(null); setCheckout(offer); }} />}
+
       {checkout && (
         <CheckoutModal
           offer={checkout}
+          location={locations.data?.find((item) => item.offer_id === checkout.id)}
           remaining={left.data?.[checkout.id] ?? 0}
           onClose={() => { setCheckout(null); void left.refetch(); }}
         />

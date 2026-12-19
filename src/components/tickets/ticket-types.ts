@@ -1,3 +1,21 @@
+export type OfferLocation = { offer_id: string; stand_name: string | null; section_name: string | null; section_code: string; gate_name: string | null };
+
+export function isTestTicket(offer: Pick<OfferRow, "name" | "event_competition">): boolean {
+  return offer.name.startsWith("TEST ONLY") && !!offer.event_competition?.startsWith("TEST ONLY");
+}
+
+/** Separate offers for the same hand-typed event are alternative stands, not separate matches. */
+export function ticketEventKey(offer: OfferRow): string {
+  if (offer.match_id) return offer.match_id;
+  const info = offerEvent(offer);
+  if (!info.kickoff || info.home === "TBD" || info.away === "TBD") return offer.id;
+  return JSON.stringify([info.home, info.away, info.competition, info.venue, info.kickoff]);
+}
+
+export function canContinueStand(selected: string | null, availability: Record<string, number>, loading: boolean, failed: boolean): boolean {
+  return selected !== null && !loading && !failed && (availability[selected] ?? 0) > 0;
+}
+
 export type OfferRow = {
   id: string;
   match_id: string | null;

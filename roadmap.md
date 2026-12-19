@@ -205,3 +205,7 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [ ] Phase 3: fan booking with stadium map, pricing, recommendations, timed holds (payment waits on the owner choosing a company)
 - [ ] Phase 4: orders, refunds, complimentary tickets, gate management, ticket notifications
 - [ ] Phase 5: club/organizer access, finance reports, promo codes, ticket design
+
+## Buyer stand selection
+- [x] Stand chooser with price, availability, section and gate; clearly labelled 2.500 KWD sample price for the temporary Left Stand test
+- [x] Signed-out and signed-in selection and continuation checked on phone; sold-out/unchecked blocking tests pass; one test ticket was already claimed by the user, the remaining one was not consumed

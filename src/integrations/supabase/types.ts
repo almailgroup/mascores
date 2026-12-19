@@ -3316,6 +3316,7 @@ export type Database = {
           show_row: boolean
           show_seat: boolean
           sort_order: number
+          stadium_section_id: string | null
           stand: string | null
           updated_at: string
         }
@@ -3343,6 +3344,7 @@ export type Database = {
           show_row?: boolean
           show_seat?: boolean
           sort_order?: number
+          stadium_section_id?: string | null
           stand?: string | null
           updated_at?: string
         }
@@ -3369,6 +3371,7 @@ export type Database = {
           show_row?: boolean
           show_seat?: boolean
           sort_order?: number
+          stadium_section_id?: string | null
           stand?: string | null
           updated_at?: string
         }
@@ -3378,6 +3381,13 @@ export type Database = {
             columns: ["match_id"]
             isOneToOne: false
             referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_offers_stadium_section_id_fkey"
+            columns: ["stadium_section_id"]
+            isOneToOne: false
+            referencedRelation: "stadium_sections"
             referencedColumns: ["id"]
           },
         ]
@@ -4575,6 +4585,16 @@ export type Database = {
       sync_source_match_stats: {
         Args: { _match: string; _stats: Json }
         Returns: undefined
+      }
+      ticket_offer_locations: {
+        Args: { _offer_ids: string[] }
+        Returns: {
+          gate_name: string
+          offer_id: string
+          section_code: string
+          section_name: string
+          stand_name: string
+        }[]
       }
       ticketing_audit_actors: {
         Args: { _ids: string[] }
