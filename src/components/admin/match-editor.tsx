@@ -12,7 +12,8 @@ import {
 } from "@/lib/db";
 import { Field, Modal, inputCls, btnPrimary, btnGhost, btnDanger } from "./ui";
 import { VenueSelect } from "./venue-select";
-import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv, Shield, CalendarClock, MapPin, Clapperboard, Loader2, Lock, LockOpen, SlidersHorizontal, Camera, Zap, Flag, Settings2, type LucideIcon } from "lucide-react";
+import { Play, Pause, Plus, Minus, Trash2, RotateCcw, Check, Info, ListChecks, Radio, BarChart3, Pencil, Tv, Shield, CalendarClock, MapPin, Clapperboard, Loader2, Lock, LockOpen, SlidersHorizontal, Camera, Zap, Flag, Settings2, Ban, type LucideIcon } from "lucide-react";
+import { createPortal } from "react-dom";
 import { playSavedChime } from "@/lib/ui-chime";
 import { triggerSelectionHaptic } from "@/lib/haptics";
 import { TeamCrest } from "@/components/team-crest";
@@ -78,6 +79,9 @@ function SectionTitle({ icon: Icon, title, hint, action }: { icon: LucideIcon; t
     </div>
   );
 }
+
+/** Goals whose deletion asks whether the goal was ruled out. */
+const isDeletableGoal = (type: string) => ["goal", "penalty_goal", "penalty", "own_goal"].includes(type);
 
 function SwitchButton({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
   return (
@@ -601,7 +605,9 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
   const [clearTeam, setClearTeam] = useState<string | null>(null);
   const [benchRemoval, setBenchRemoval] = useState<{ playerId: string; teamId: string; name: string } | null>(null);
   const [removingBench, setRemovingBench] = useState(false);
+  const [activeTeam, setActiveTeam] = useState(0);
   const teamIds = [match.home_team_id, match.away_team_id].filter(Boolean) as string[];
+  const shownTeam = Math.min(activeTeam, Math.max(teamIds.length - 1, 0));
 
   const playersQ = useQuery({
     enabled: teamIds.length > 0,
@@ -836,47 +842,67 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="font-bold">Lineups</h3>
-          <p className="text-xs text-muted-foreground">{listOnly ? "Tap a player to put him in the starting list, tap again to take him out. Ratings and event icons appear on his card automatically." : "Tap a + on the pitch and pick the player — he takes that position straight away. Ratings and event icons appear on his card automatically."}</p>
+    <div className="min-w-0 space-y-3">
+      <section className={sectionCard}>
+        <SectionTitle icon={ListChecks} title="Lineups" hint={listOnly ? "Tap a player to put him in the starting list, tap again to take him out. Ratings and event icons appear on his card automatically." : "Tap a + on the pitch and pick the player — he takes that position straight away. Ratings and event icons appear on his card automatically."} />
+        <div data-no-gesture className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
+          <button type="button" onClick={() => setLineupMode("formation")} aria-pressed={!listOnly} className={`flex h-10 min-w-0 items-center justify-center rounded-xl px-2 text-xs font-bold transition ${!listOnly ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>Pitch</button>
+          <button type="button" onClick={() => setLineupMode("list")} aria-pressed={listOnly} className={`flex h-10 min-w-0 items-center justify-center rounded-xl px-2 text-xs font-bold transition ${listOnly ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>List only</button>
         </div>
-        <div data-no-gesture className="inline-flex shrink-0 rounded-lg border border-border bg-muted/60 p-0.5 text-xs">
-          <button type="button" onClick={() => setLineupMode("formation")} aria-pressed={!listOnly} className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors ${!listOnly ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>Pitch</button>
-          <button type="button" onClick={() => setLineupMode("list")} aria-pressed={listOnly} className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors ${listOnly ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}>List only</button>
-        </div>
-      </div>
+      </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* On a phone one team shows at a time, so the page stays short. */}
+      {teamIds.length > 1 && (
+        <div data-no-gesture className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 md:hidden">
+          {teamIds.map((tid, i) => (
+            <button key={tid} type="button" aria-pressed={shownTeam === i} onClick={() => setActiveTeam(i)}
+              className={`flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2 text-xs font-bold transition ${shownTeam === i ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}>
+              <TeamCrest name={teamName(tid)} logo={teams.find((t) => t.id === tid)?.logo_url ?? null} className="h-5 w-5 shrink-0" />
+              <span className="truncate">{teamName(tid)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="grid min-w-0 gap-3 md:grid-cols-2">
         {teamIds.map((tid, i) => {
           const side = i === 0 ? "home" : "away";
           const formation = (side === "home" ? match.home_formation : match.away_formation) ?? "4-3-3";
           const squad = lineupSquad(players, lineups, tid).sort((a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999) || a.name.localeCompare(b.name));
           const bench = lineups.filter((l) => l.team_id === tid && !l.is_starting);
           return (
-            <div key={tid} className="rounded-xl border border-border bg-background/40 p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div className="min-w-0 truncate text-xs font-semibold">{teamName(tid)}</div>
-                <div className="flex items-center gap-1">
-                {!listOnly && <select className="rounded border border-border bg-background px-2 py-1 text-xs" value={formation} onChange={(e) => setFormation(side as "home" | "away", e.target.value)}>
-                  {FORMATIONS.map((f) => <option key={f} value={f}>{f}</option>)}
-                </select>}
-                <button type="button" onClick={() => setClearTeam(tid)} className="rounded border border-border px-2 py-1 text-[0.6rem] font-semibold text-destructive hover:bg-accent">Clear all</button>
+            <div key={tid} className={`${sectionCard} min-w-0 ${shownTeam === i ? "animate-in fade-in duration-200" : "hidden md:block"}`}>
+              <div className="mb-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5">
+                <TeamCrest name={teamName(tid)} logo={teams.find((t) => t.id === tid)?.logo_url ?? null} className="h-9 w-9 shrink-0" />
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold">{teamName(tid)}</div>
+                  <div className="truncate text-[0.68rem] text-muted-foreground">{`${lineups.filter((l) => l.team_id === tid && l.is_starting).length} starting · ${bench.length} on the bench`}</div>
                 </div>
+                <button type="button" onClick={() => setClearTeam(tid)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/10 px-2.5 text-[0.68rem] font-bold text-destructive transition active:scale-95"><Trash2 className="h-3.5 w-3.5" /> Clear all</button>
               </div>
+              {!listOnly && (
+                <div className="mb-3">
+                  <div className={`${eyebrow} mb-1.5`}>Formation</div>
+                  <div data-no-gesture className="flex max-w-full gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+                    {[...new Set([formation, ...FORMATIONS])].map((f) => (
+                      <button key={f} type="button" aria-pressed={f === formation} onClick={() => setFormation(side as "home" | "away", f)}
+                        className={`h-9 shrink-0 rounded-full px-3.5 text-xs font-bold tabular-nums transition active:scale-95 ${f === formation ? "bg-primary text-primary-foreground shadow-sm" : "border border-border bg-background text-muted-foreground"}`}>{f}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {listOnly ? (
                 <div className="mt-1 space-y-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">Starting XI</h4>
-                    <span className="text-[0.6rem] font-semibold text-muted-foreground">{lineups.filter((l) => l.team_id === tid && l.is_starting).length} selected</span>
+                    <h4 className={eyebrow}>Starting XI</h4>
+                    <Pill tone="primary">{`${lineups.filter((l) => l.team_id === tid && l.is_starting).length} selected`}</Pill>
                   </div>
-                  <div className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-border bg-background/50 p-2">
+                  <div className="max-h-80 space-y-1 overflow-y-auto rounded-2xl border border-border bg-background p-1.5">
                     {squad.map((player) => {
                       const on = lineups.some((l) => l.team_id === tid && l.player_id === player.id && l.is_starting);
                       return (
                         <button key={player.id} type="button" onClick={() => toggle(player.id, tid, true)}
-                          className={`flex w-full items-center gap-2 rounded-lg border p-1.5 text-left transition-colors ${on ? "border-primary bg-primary/10" : "border-transparent hover:bg-accent"}`}>
+                          className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border p-1.5 text-start transition active:scale-[0.99] ${on ? "border-primary bg-primary/10" : "border-transparent hover:bg-accent"}`}>
                           <PlayerAvatar src={player.photo_url} name={player.name} size="sm" className="h-8 w-8" />
                           <span className="w-6 shrink-0 text-center text-xs font-bold">{player.shirt_number ?? "—"}</span>
                           <span className="min-w-0 flex-1 truncate text-xs font-semibold">{player.name}</span>
@@ -887,14 +913,14 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
                     })}
                     {squad.length === 0 && <p className="p-2 text-[0.6rem] text-muted-foreground">Add players to this squad first.</p>}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                     <input aria-label="Temporary starting player name" className={inputCls} placeholder="Temporary player name (this match only)" value={tempName} onChange={(e) => setTempName(e.target.value)} />
                     <button type="button" className={btnPrimary} disabled={!tempName.trim()} onClick={() => addTemporary(tid, null, true)}>Add</button>
                   </div>
                 </div>
               ) : (<>
               {/* Fixed aspect keeps the pitch the same size for every formation. */}
-              <div className="flex aspect-[3/4] flex-col justify-between overflow-visible rounded-lg bg-emerald-900/25 px-2 pb-9 pt-5">
+              <div className="admin-pitch flex aspect-[3/4] flex-col justify-between overflow-visible rounded-2xl px-2 pb-9 pt-5">
                 {formationRows(formation).map((row, ri) => (
                   <div key={ri} className="flex min-h-0 flex-1 items-center justify-around gap-1 py-1">
                     {row.map((slot) => {
@@ -905,31 +931,31 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
                       const kit = assigned?.shirt_number ?? p?.shirt_number ?? null;
                       return (
                         <button key={slot} type="button" onClick={() => { if (assigned) { setEditingLineup(assigned); setEditNumber(String(assigned.shirt_number ?? p?.shirt_number ?? "")); setEditRating(String(rating ?? "")); } else setPicker({ teamId: tid, slot }); }}
-                          className="relative z-10 flex w-16 flex-col items-center gap-0.5 text-center">
+                          className="relative z-10 flex w-16 flex-col items-center gap-1 text-center transition active:scale-95">
                           <span className="relative block overflow-visible">
-                            {p ? <PlayerAvatar src={p.photo_url} name={p.name} size="sm" className="h-10 w-10" />
-                              : <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-dashed border-emerald-300/60 bg-background/70"><Plus className="h-4 w-4 text-emerald-200" /></span>}
+                            {p ? <PlayerAvatar src={p.photo_url} name={p.name} size="sm" className="h-11 w-11 shadow-md ring-2 ring-background" />
+                              : <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-dashed border-primary-foreground/70 bg-background/20 text-primary-foreground"><Plus className="h-4 w-4" /></span>}
                             {kit != null && <span className="absolute -left-1 -top-1 rounded-full bg-primary px-1.5 text-[0.55rem] font-black text-primary-foreground ring-2 ring-background">{kit}</span>}
                             {icons.length > 0 && <span className="absolute -right-2 -top-1 z-30 flex items-center gap-px rounded-full bg-background p-0.5 ring-2 ring-background">{icons.slice(0, 3).map((ic, k) => <EventIcon key={k} type={ic} className="h-4 w-4" />)}</span>}
                             {rating != null && <span className={`absolute -bottom-1 -right-2 rounded-md px-1 text-[0.55rem] font-black shadow ring-2 ring-background ${ratingClass(Number(rating))}`}>{formatRating(rating)}</span>}
                           </span>
-                          <span className="line-clamp-1 max-w-full text-[0.55rem] font-semibold leading-tight text-foreground">{p ? p.name : slot === "GK" ? "Goalkeeper" : "Add player"}</span>
+                          <span className="line-clamp-1 max-w-full rounded-full bg-background/85 px-1.5 py-0.5 text-[0.55rem] font-bold leading-tight text-foreground shadow-xs">{p ? p.name : slot === "GK" ? "Goalkeeper" : "Add player"}</span>
                         </button>
                       );
                     })}
                   </div>
                 ))}
               </div>
-              <div className="mt-1 text-center text-[0.6rem] text-muted-foreground">{formation}</div>
+              <div className="mt-1.5 text-center text-[0.65rem] font-bold tabular-nums text-muted-foreground">{formation}</div>
               {squad.length === 0 && <div className="text-center text-[0.6rem] text-muted-foreground">Add players to this squad first.</div>}
               </>)}
 
               {/* Coach for THIS match — pick whoever was actually in charge, or
                   "No coach" when the club was between managers. */}
               <div className="mt-3">
-                <h4 className="mb-1 text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">Coach for this match</h4>
+                <h4 className={`${eyebrow} mb-1.5`}>Coach for this match</h4>
                 <select
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-base sm:py-2 sm:text-sm"
+                  className="h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base outline-hidden focus:border-primary sm:text-sm"
                   value={(side === "home" ? match.home_coach_id : match.away_coach_id) ?? ""}
                   onChange={async (e) => {
                     const value = e.target.value || null;
@@ -952,9 +978,9 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
               </div>
 
               <div className="mt-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <h4 className="text-[0.65rem] font-bold uppercase tracking-widest text-muted-foreground">Bench</h4>
-                  <button type="button" onClick={() => setBenchPicker(tid)} className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border hover:bg-accent" aria-label="Pick bench players"><Plus className="h-3.5 w-3.5" /></button>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h4 className={eyebrow}>Bench</h4>
+                  <button type="button" onClick={() => setBenchPicker(tid)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 text-xs font-bold text-primary transition active:scale-95" aria-label="Pick bench players"><Plus className="h-3.5 w-3.5" /> Add</button>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {bench.map((l) => {
@@ -962,27 +988,27 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
                     const icons = p ? iconsFor(p.id) : [];
                     const rating = p ? ratingFor(p.id) : null;
                     return (
-                      <div key={l.id} className="flex flex-col items-center gap-1 text-center">
-                        <Button variant="ghost" className="h-auto flex-col p-0" onClick={() => {setEditingLineup(l);setEditNumber(String(l.shirt_number ?? p?.shirt_number ?? ""));setEditRating(String(rating ?? ""));}}><span className="relative block">
+                      <div key={l.id} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-border bg-background px-1 pb-1 pt-2.5 text-center">
+                        <Button variant="ghost" className="h-auto w-full min-w-0 flex-col gap-1 p-0 hover:bg-transparent" onClick={() => {setEditingLineup(l);setEditNumber(String(l.shirt_number ?? p?.shirt_number ?? ""));setEditRating(String(rating ?? ""));}}><span className="relative block">
                           <PlayerAvatar src={p?.photo_url} name={p?.name ?? "?"} size="sm" className="h-10 w-10" />
                           {(l.shirt_number ?? p?.shirt_number) != null && <span className="absolute -left-1 -top-1 rounded-full bg-muted px-1.5 text-[0.55rem] font-black ring-2 ring-background">{l.shirt_number ?? p?.shirt_number}</span>}
                           {icons.length > 0 && <span className="absolute -right-2 -top-1 z-30 flex items-center gap-px rounded-full bg-background p-0.5 ring-2 ring-background">{icons.slice(0, 3).map((ic, k) => <EventIcon key={k} type={ic} className="h-4 w-4" />)}</span>}
                           {rating != null && <span className={`absolute -bottom-1 -right-2 rounded-md px-1 text-[0.55rem] font-black shadow ring-2 ring-background ${ratingClass(Number(rating))}`}>{formatRating(rating)}</span>}
                         </span>
-                        <span className="line-clamp-2 text-[0.55rem] font-semibold leading-tight">{p?.name ?? "—"}</span></Button>
-                        <button onClick={() => setBenchRemoval({ playerId: l.player_id, teamId: tid, name: p?.name ?? "this player" })} className="text-destructive" aria-label="Remove from bench"><Trash2 className="h-3 w-3" /></button>
+                        <span className="line-clamp-2 w-full whitespace-normal break-words text-[0.58rem] font-semibold leading-tight">{p?.name ?? "—"}</span></Button>
+                        <button onClick={() => setBenchRemoval({ playerId: l.player_id, teamId: tid, name: p?.name ?? "this player" })} className="grid h-7 w-full place-items-center rounded-xl bg-destructive/10 text-destructive transition active:scale-95" aria-label="Remove from bench"><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     );
                   })}
                 </div>
-                {bench.length === 0 && <p className="text-[0.6rem] text-muted-foreground">No bench yet — tap + to pick from the squad.</p>}
+                {bench.length === 0 && <p className="rounded-2xl border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">No bench yet — tap + to pick from the squad.</p>}
               </div>
 
               <MatchMissingPlayers matchId={match.id} teamId={tid} players={players} />
             </div>
           );
         })}
-        {teamIds.length === 0 && <div className="text-xs text-muted-foreground">Pick both teams in Match details first.</div>}
+        {teamIds.length === 0 && <div className="rounded-2xl border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">Pick both teams in Match details first.</div>}
       </div>
 
       <Modal open={!!editingLineup} onClose={()=>setEditingLineup(null)} title={players.find(p=>p.id===editingLineup?.player_id)?.name ?? "Edit player"}>
@@ -1010,7 +1036,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
                     const benched = lineups.some((l) => l.player_id === player.id && !l.is_starting);
                     return (
                       <button key={player.id} type="button" onClick={() => toggle(player.id, benchPicker, false)}
-                        className={`flex items-center gap-3 rounded-lg border p-2 text-left ${benched ? "border-primary bg-primary/10" : "border-border bg-background"}`}>
+                        className={`flex items-center gap-3 rounded-xl border p-2 text-start ${benched ? "border-primary bg-primary/10" : "border-border bg-background"}`}>
                         <PlayerAvatar src={player.photo_url} name={player.name} size="sm" />
                         <span className="w-8 text-center text-sm font-bold">{player.shirt_number ?? "—"}</span>
                         <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{player.name}</span><span className="block text-xs text-muted-foreground">{player.position ?? "Unknown"}</span></span>
@@ -1057,7 +1083,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
                 <input className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm" placeholder={anyExternal ? "Search all players (any club)…" : "Search players in this team…"} value={anySearch} onChange={(e) => setAnySearch(e.target.value)} />
                 <button type="button" onClick={() => setAnyExternal((v) => !v)} className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold ${anyExternal ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>{anyExternal ? "Showing external players · tap to hide" : "Include external players"}</button>
                 {anyExternal && anySearch.trim().length >= 2 && <div className="max-h-56 space-y-1 overflow-y-auto">
-                  {(anyQ.data ?? []).map((p) => <button key={p.id} type="button" onClick={async () => { await assignSlot(picker.teamId, picker.slot, p.id); setAnySearch(""); setPicker(null); extraQ.refetch(); }} className="flex w-full items-center gap-2 rounded-lg border border-border bg-background p-2 text-left hover:border-primary">
+                  {(anyQ.data ?? []).map((p) => <button key={p.id} type="button" onClick={async () => { await assignSlot(picker.teamId, picker.slot, p.id); setAnySearch(""); setPicker(null); extraQ.refetch(); }} className="flex w-full items-center gap-2 rounded-xl border border-border bg-background p-2 text-start transition hover:border-primary active:scale-[0.99]">
                     <PlayerAvatar src={p.photo_url} name={p.name} size="sm" />
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{p.name}</span><span className="block truncate text-xs text-muted-foreground">{[p.position, teams.find((t) => t.id === p.team_id)?.name ?? "Free agent"].filter(Boolean).join(" · ")}</span></span>
                   </button>)}
@@ -1079,7 +1105,7 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
             const q = anySearch.trim().toLowerCase();
             const pool = players.filter((player) => !player.is_temporary && allowed.has(player.team_id ?? "") && (player.position ?? "Unknown") === position && (!q || player.name.toLowerCase().includes(q) || String(player.shirt_number ?? "") === q)).sort((a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999) || a.name.localeCompare(b.name));
             if (pool.length === 0) return null;
-            return <section key={position}><h4 className="mb-2 text-xs font-bold uppercase text-muted-foreground">{position}</h4><div className="grid grid-cols-[minmax(0,1fr)] gap-2">{pool.map((player) => { const other = player.team_id !== picker.teamId; return <button key={player.id} type="button" onClick={async () => { await assignSlot(picker.teamId, picker.slot, player.id); setPicker(null); }} className="flex items-center gap-3 rounded-lg border border-border bg-background p-2 text-left hover:border-primary"><PlayerAvatar src={player.photo_url} name={player.name} size="sm" className={other ? "ring-2 ring-primary" : ""} /><span className="w-8 text-center text-sm font-bold">{player.shirt_number ?? "—"}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{player.name}</span><span className="block text-xs text-muted-foreground">{player.position ?? "Unknown"}{other ? ` · ${teams.find((t) => t.id === player.team_id)?.age_group ?? teamName(player.team_id ?? "")}` : ""}</span></span></button>; })}</div></section>;
+            return <section key={position}><h4 className="mb-2 text-xs font-bold uppercase text-muted-foreground">{position}</h4><div className="grid grid-cols-[minmax(0,1fr)] gap-2">{pool.map((player) => { const other = player.team_id !== picker.teamId; return <button key={player.id} type="button" onClick={async () => { await assignSlot(picker.teamId, picker.slot, player.id); setPicker(null); }} className="flex items-center gap-3 rounded-xl border border-border bg-background p-2 text-start transition hover:border-primary active:scale-[0.99]"><PlayerAvatar src={player.photo_url} name={player.name} size="sm" className={other ? "ring-2 ring-primary" : ""} /><span className="w-8 text-center text-sm font-bold">{player.shirt_number ?? "—"}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{player.name}</span><span className="block text-xs text-muted-foreground">{player.position ?? "Unknown"}{other ? ` · ${teams.find((t) => t.id === player.team_id)?.age_group ?? teamName(player.team_id ?? "")}` : ""}</span></span></button>; })}</div></section>;
           })}
         </div>
       </Modal>
@@ -1112,14 +1138,15 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
         onConfirm={async () => { if (clearTeam) await clearAll(clearTeam); setClearTeam(null); }}
       />
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background/40 p-3">
-        <span className="text-xs text-muted-foreground">
-          {match.lineups_published ? "Lineups are live on the match page." : "Lineups stay hidden until you confirm them."}
-        </span>
+      <section className={`${sectionCard} grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center`}>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${match.lineups_published ? "bg-success" : "bg-warning"}`} />
+          <span className="min-w-0 text-xs font-semibold">{match.lineups_published ? "Lineups are live on the match page." : "Lineups stay hidden until you confirm them."}</span>
+        </div>
         {match.lineups_published
-          ? <span className="flex gap-2"><button className={btnPrimary} onClick={async () => { const { error } = await supabase.rpc("admin_send_lineups_push", { _match: match.id }); if (error) toast.error(error.message); else toast.success("Confirmed lineups notification sent"); }}>Send lineups notification</button><button className={btnGhost} onClick={() => publish(false)}>Unpublish</button></span>
-          : <button className={btnPrimary} onClick={() => publish(true)}><Check className="h-3.5 w-3.5" /> Confirm lineups</button>}
-      </div>
+          ? <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><button className={tilePrimary} onClick={async () => { const { error } = await supabase.rpc("admin_send_lineups_push", { _match: match.id }); if (error) toast.error(error.message); else toast.success("Confirmed lineups notification sent"); }}><span className="truncate">Send lineups notification</span></button><button className={`${tileBtn} w-auto`} onClick={() => publish(false)}>Unpublish</button></div>
+          : <button className={tilePrimary} onClick={() => publish(true)}><Check className="h-4 w-4" /> Confirm lineups</button>}
+      </section>
     </div>
   );
 }
@@ -1163,10 +1190,39 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
   const [composer, setComposer] = useState<{ type: string; teamId?: string } | null>(null);
   const [editing, setEditing] = useState<MatchEvent | null>(null);
 
+  // The screen changes on the first tap and the save follows, so a switch never needs tapping again while it saves.
   const patchMatch = async (patch: Partial<Match>) => {
+    const key = ["admin", "match", match.id];
+    await qc.cancelQueries({ queryKey: key });
+    qc.setQueryData<Match>(key, (current) => (current ? { ...current, ...patch } : current));
     const { error } = await supabase.from("matches").update(patch as never).eq("id", match.id);
-    if (error) { toast.error("Could not update match"); throw error; }
+    if (error) { toast.error("Could not update match"); void qc.invalidateQueries({ queryKey: key }); throw error; }
     onSaved();
+  };
+
+  // Deleting a goal asks first: it may have been ruled out, which fans should be told.
+  const [goalDelete, setGoalDelete] = useState<MatchEvent | null>(null);
+  const [goalDeleteBusy, setGoalDeleteBusy] = useState(false);
+  const removeEvent = async (id: string) => {
+    const { error } = await supabase.from("match_events").delete().eq("id", id);
+    if (error) { toast.error("Could not delete the event"); return false; }
+    await qc.invalidateQueries({ queryKey: ["admin", "events", match.id] });
+    return true;
+  };
+  const finishGoalDelete = async (disallowed: boolean) => {
+    const event = goalDelete;
+    if (!event || goalDeleteBusy) return;
+    setGoalDeleteBusy(true);
+    try {
+      if (!(await removeEvent(event.id))) return;
+      if (disallowed) {
+        const { error } = await supabase.from("match_events").insert({ match_id: match.id, team_id: event.team_id, player_id: event.player_id, minute: event.minute, extra: event.extra, type: "goal_disallowed" } as never);
+        if (error) { toast.error("The goal was deleted, but the disallowed goal could not be added"); return; }
+        await qc.invalidateQueries({ queryKey: ["admin", "events", match.id] });
+        toast.success("Added as a disallowed goal");
+      } else toast.success("Goal deleted");
+      onSaved();
+    } finally { setGoalDeleteBusy(false); setGoalDelete(null); }
   };
 
   const [clockMinute, setClockMinute] = useState("");
@@ -1349,7 +1405,7 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
                 </button>
                 <button
                   type="button"
-                  onClick={async () => { await supabase.from("match_events").delete().eq("id", e.id); qc.invalidateQueries({ queryKey: ["admin", "events", match.id] }); }}
+                  onClick={() => { if (isDeletableGoal(e.type)) setGoalDelete(e); else void removeEvent(e.id); }}
                   aria-label="Delete event"
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10"
                 ><Trash2 className="h-4 w-4" /></button>
@@ -1358,6 +1414,23 @@ function LiveTab({ match, teams, onSaved }: { match: Match; teams: Team[]; onSav
             {eventsQ.data && eventsQ.data.length === 0 && <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No events yet.</div>}
           </div>
         </section>
+
+        {goalDelete && typeof document !== "undefined" && createPortal(
+          <div className="fixed inset-0 z-[210] flex items-end justify-center bg-foreground/50 p-4 backdrop-blur-sm animate-in fade-in duration-150 sm:items-center" style={{ paddingBottom: "calc(1rem + var(--sa-bottom))" }} onClick={() => { if (!goalDeleteBusy) setGoalDelete(null); }}>
+            <div role="alertdialog" aria-modal="true" aria-label="Delete this goal?" onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-sm rounded-3xl border border-border bg-card p-5 text-center shadow-2xl animate-in slide-in-from-bottom-4 zoom-in-95 duration-200">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-destructive/10 text-destructive"><Ban className="h-5 w-5" /></div>
+              <div className="mt-3 text-base font-bold">Delete this goal?</div>
+              <p className="mt-1 text-sm text-muted-foreground">If the goal was ruled out, add it as a disallowed goal so it stays in the match events.</p>
+              <div className="mt-5 grid gap-2">
+                <button type="button" disabled={goalDeleteBusy} className="h-11 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60" onClick={() => void finishGoalDelete(true)}>Add as disallowed goal</button>
+                <button type="button" disabled={goalDeleteBusy} className="h-11 rounded-2xl border border-destructive/30 bg-destructive/10 text-sm font-bold text-destructive disabled:opacity-60" onClick={() => void finishGoalDelete(false)}>Delete only</button>
+                <button type="button" disabled={goalDeleteBusy} className="h-11 rounded-2xl border border-border bg-background text-sm font-semibold disabled:opacity-60" onClick={() => setGoalDelete(null)}>Cancel</button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
 
         <MatchStatsEditor match={match} teams={teams} />
 

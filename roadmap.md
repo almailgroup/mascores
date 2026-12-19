@@ -181,3 +181,12 @@
 ## Saudi Super Cup squads
 - [x] Players, Arabic names, numbers and photos for Al Nassr, Al Hilal, Al Ahli, Al Ittihad, Al Qadsiah and Al Kholood (365Scores)
 - [ ] Owner to decide: add the six head coaches too; four existing players keep their own birth dates, which differ from 365Scores
+
+## Dec 19 admin list
+- [x] Admin messages: answer a forwarded note with Request complete or Declined (sender sees it on his note)
+- [x] Alerts bracket the club instead of writing its name twice
+- [x] Hide notifications switch answers the first tap
+- [x] Deleting a goal asks: add as disallowed goal, delete only, or cancel
+- [x] Lineups screen redesigned, nothing removed
+- [x] Admin matches lists follow the owner's reference picture (IMG_7828)
+- [ ] Owner to confirm on his admin account: request answer reaches the helper, hide switch on first tap, disallowed-goal question, Lineups look (cannot sign in as main admin here)

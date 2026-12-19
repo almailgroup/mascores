@@ -140,9 +140,12 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          note_id: string | null
           photo_paths: string[]
           read_at: string | null
           recipient_id: string
+          responded_at: string | null
+          response: string | null
           sender_avatar: string | null
           sender_id: string
           sender_name: string
@@ -154,9 +157,12 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          note_id?: string | null
           photo_paths?: string[]
           read_at?: string | null
           recipient_id: string
+          responded_at?: string | null
+          response?: string | null
           sender_avatar?: string | null
           sender_id: string
           sender_name: string
@@ -167,9 +173,12 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          note_id?: string | null
           photo_paths?: string[]
           read_at?: string | null
           recipient_id?: string
+          responded_at?: string | null
+          response?: string | null
           sender_avatar?: string | null
           sender_id?: string
           sender_name?: string
@@ -187,6 +196,8 @@ export type Database = {
           forwarded_at: string | null
           id: string
           photo_paths: string[]
+          request_answered_at: string | null
+          request_status: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -198,6 +209,8 @@ export type Database = {
           forwarded_at?: string | null
           id?: string
           photo_paths?: string[]
+          request_answered_at?: string | null
+          request_status?: string | null
           updated_at?: string
         }
         Update: {
@@ -208,6 +221,8 @@ export type Database = {
           forwarded_at?: string | null
           id?: string
           photo_paths?: string[]
+          request_answered_at?: string | null
+          request_status?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -4099,6 +4114,7 @@ export type Database = {
       match_push_score: {
         Args: {
           _ar: boolean
+          _mark_team?: string
           _match: string
           _pens?: boolean
           _scoring_team: string
@@ -4169,6 +4185,10 @@ export type Database = {
       reply_verification: {
         Args: { _message: string; _request: string }
         Returns: string
+      }
+      respond_admin_message: {
+        Args: { _message: string; _response: string }
+        Returns: undefined
       }
       respond_follow_request: {
         Args: { _accept: boolean; _request: string }

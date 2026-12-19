@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase, type Match, type Team, STATUS_LABELS, formatKickoff, roundLabel } from "@/lib/db";
-import { Field, Modal, inputCls, btnPrimary, btnGhost, btnDanger } from "./ui";
+import { Field, Modal, inputCls, btnPrimary, btnGhost } from "./ui";
 import { VenueSelect } from "./venue-select";
 import { MatchEditor } from "./match-editor";
 import { Plus, Trash2, SlidersHorizontal, Flag, Sparkles } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { createFixtureDraftsWithAlmail } from "@/lib/almail-ai.functions";
 import { readAiImages } from "@/lib/image-files";
-import { TeamCrest } from "@/components/team-crest";
+import { MatchFace } from "./match-face";
+import { toast } from "sonner";
+import { SearchField, actionBtn, actionPrimary, useConfirm } from "./kit";
 import { useAdminAbility } from "@/lib/admin-ability";
 import { AfcSyncButton, AFC_CL2_SLUG } from "./afc-sync-panel";
 import { requestReview } from "@/lib/review";
@@ -58,7 +60,8 @@ export function MatchesPanel({ competitionId, season = null, friendly = false }:
 
   const teams = teamsQ.data ?? [];
   const teamName = (id: string | null | undefined) => teams.find((t) => t.id === id)?.name ?? "TBD";
-  const teamLogo = (id: string | null | undefined) => teams.find((t) => t.id === id)?.logo_url ?? null;
+  const team = (id: string | null | undefined) => teams.find((t) => t.id === id);
+  const [ask, confirmDialog] = useConfirm();
   const allMatches = matchesQ.data ?? [];
 
   const isPastRaw = (m: Match) => !!m.kickoff_at && new Date(m.kickoff_at).getTime() < Date.now();
@@ -96,7 +99,7 @@ export function MatchesPanel({ competitionId, season = null, friendly = false }:
   }, [matches, friendly]);
 
   const create = async () => {
-    if (!form.home_team_id || !form.away_team_id) { alert("Pick both teams first."); return; }
+    if (!form.home_team_id || !form.away_team_id) { toast.error("Pick both teams first."); return; }
     const row = {
       competition_id: competitionId,
       season,
@@ -124,7 +127,7 @@ export function MatchesPanel({ competitionId, season = null, friendly = false }:
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Delete this match?")) return;
+    if (!(await ask({ title: "Delete this match?", body: needsApproval ? "The removal is sent to the site owner first." : "It goes to the recycle bin.", action: "Delete", danger: true }))) return;
     if (needsApproval) {
       await requestReview({ entity: "match", action: "delete", label: "Remove a match", targetId: id });
       setReviewNote("That removal was sent to the site owner for approval.");
@@ -140,21 +143,21 @@ export function MatchesPanel({ competitionId, season = null, friendly = false }:
   return (
     <div>
       {reviewNote && <div className="mb-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-700 dark:text-amber-300">{reviewNote}</div>}
-      <div className="mb-3 grid gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold">Matches <span className="text-xs font-medium text-muted-foreground">({allMatches.length})</span></h3>
-          <div className="flex flex-wrap gap-2">
-            {compSlugQ.data === AFC_CL2_SLUG && <AfcSyncButton competitionId={competitionId} onSynced={() => qc.invalidateQueries({ queryKey: ["admin", "matches", competitionId] })} />}
-            {isOwner && <button className={btnGhost} onClick={() => setAiOpen(true)}><Sparkles className="h-3.5 w-3.5" /> Almail AI</button>}
-            <button className={btnPrimary} onClick={() => { setForm({ status: "scheduled" }); setOpen(true); }}><Plus className="h-3.5 w-3.5" /> Add match</button>
-          </div>
+      <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <h3 className="truncate text-base font-bold">Matches <span className="text-xs font-medium text-muted-foreground">({allMatches.length})</span></h3>
+        <button className={actionPrimary} onClick={() => { setForm({ status: "scheduled" }); setOpen(true); }}><Plus className="h-4 w-4" /> Add match</button>
+      </div>
+      {(compSlugQ.data === AFC_CL2_SLUG || isOwner) && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {compSlugQ.data === AFC_CL2_SLUG && <AfcSyncButton competitionId={competitionId} onSynced={() => qc.invalidateQueries({ queryKey: ["admin", "matches", competitionId] })} />}
+          {isOwner && <button className={actionBtn} onClick={() => setAiOpen(true)}><Sparkles className="h-3.5 w-3.5 text-primary" /> Almail AI</button>}
         </div>
-        <input className={inputCls} placeholder="Search by team…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {([["all", "All"], ["needs_result", "Needs result"], ["live", "Live"], ["scheduled", "Upcoming"], ["finished", "Finished"]] as const).map(([key, label]) => (
-            <button key={key} onClick={() => setFilter(key)} className={`shrink-0 rounded-full px-3 py-1.5 text-[0.7rem] font-semibold ${filter === key ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}>{label}</button>
-          ))}
-        </div>
+      )}
+      <SearchField value={search} onChange={setSearch} placeholder="Search by team…" />
+      <div data-no-gesture className="mb-4 flex max-w-full gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+        {([["all", "All"], ["needs_result", "Needs result"], ["live", "Live"], ["scheduled", "Upcoming"], ["finished", "Finished"]] as const).map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`h-9 shrink-0 rounded-full px-3.5 text-xs font-bold transition active:scale-95 ${filter === key ? "bg-primary text-primary-foreground shadow-sm" : "border border-border bg-card text-muted-foreground"}`}>{label}</button>
+        ))}
       </div>
       <AlmailFixtureImporter
         open={aiOpen}
@@ -168,43 +171,41 @@ export function MatchesPanel({ competitionId, season = null, friendly = false }:
 
       <div className="grid min-w-0 gap-5">
         {grouped.map(([round, list]) => (
-          <div key={round}>
-            <div className="mb-2 flex items-center gap-2">
+          <div key={round} className="min-w-0">
+            <div className="mb-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
               <span className="rounded-full bg-primary/10 px-3 py-1 text-[0.65rem] font-bold uppercase tracking-widest text-primary">{round}</span>
-              <span className="text-[0.65rem] text-muted-foreground">{list.length} match{list.length === 1 ? "" : "es"}</span>
+              <span className="h-px bg-border" />
+              <span className="text-[0.65rem] font-semibold text-muted-foreground">{list.length} match{list.length === 1 ? "" : "es"}</span>
             </div>
-            <div className="grid min-w-0 grid-cols-1 gap-2">
-              {list.map((m) => (
-                <div key={m.id} className="min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-card p-3">
-                  <div className="mb-2 inline-flex rounded-full bg-muted px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-wide text-muted-foreground">{(STATUS_LABELS[m.status] ?? m.status)}</div>
-                  <div className="flex min-w-0 items-start gap-2">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex min-w-0 items-center gap-2 text-xs font-semibold sm:text-sm">
-                        <TeamCrest name={teamName(m.home_team_id)} logo={teamLogo(m.home_team_id)} className="h-5 w-5 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{teamName(m.home_team_id)}</span>
-                        {m.home_score != null && <span className="shrink-0 tabular-nums">{m.home_score}</span>}
-                      </div>
-                      <div className="flex min-w-0 items-center gap-2 text-xs font-semibold sm:text-sm">
-                        <TeamCrest name={teamName(m.away_team_id)} logo={teamLogo(m.away_team_id)} className="h-5 w-5 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{teamName(m.away_team_id)}</span>
-                        {m.away_score != null && <span className="shrink-0 tabular-nums">{m.away_score}</span>}
-                      </div>
-                      <div className="truncate text-[0.65rem] text-muted-foreground">{m.status === "postponed" ? "Postponed" : formatKickoff(m.kickoff_at, undefined, m.kickoff_date)}{m.venue ? ` · ${m.venue}` : ""}</div>
+            <div className="min-w-0 divide-y divide-border/60 overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border/60">
+              {list.map((m) => {
+                const needsResult = (isPast(m) && noResult(m)) || m.status === "awarded";
+                const day = m.status === "postponed" ? undefined : m.kickoff_at ? new Date(m.kickoff_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : m.kickoff_date ? new Date(`${m.kickoff_date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : undefined;
+                return (
+                  <div key={m.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-1 pe-1.5">
+                    <button type="button" onClick={() => setEditingMatch(m)} className="block min-w-0 py-2.5 ps-3 text-start transition-colors active:bg-accent">
+                      <MatchFace match={m} home={team(m.home_team_id)} away={team(m.away_team_id)} missing={isPast(m) && noResult(m) && m.status !== "postponed"} day={day} />
+                      {(m.venue || needsResult) && (
+                        <div className="mt-1 flex min-w-0 items-center gap-2 ps-[4.75rem]">
+                          {needsResult && <span className="shrink-0 rounded-full bg-destructive px-2 py-0.5 text-[0.6rem] font-bold text-destructive-foreground">{m.status === "awarded" ? "Set awarded score" : "End result"}</span>}
+                          {m.venue && <span className="truncate text-[0.65rem] text-muted-foreground">{m.venue}</span>}
+                        </div>
+                      )}
+                    </button>
+                    <div className="flex shrink-0 items-center">
+                      {needsResult && <button type="button" aria-label={m.status === "awarded" ? "Set awarded score" : "End result"} className="grid h-10 w-9 place-items-center rounded-xl text-primary transition active:scale-90 hover:bg-primary/10" onClick={() => setResultOf(m)}><Flag className="h-4 w-4" /></button>}
+                      <button type="button" aria-label="Manage" className="grid h-10 w-9 place-items-center rounded-xl text-muted-foreground transition active:scale-90 hover:bg-accent" onClick={() => setEditingMatch(m)}><SlidersHorizontal className="h-4 w-4" /></button>
+                      <button type="button" aria-label="Delete match" className="grid h-10 w-9 place-items-center rounded-xl text-destructive transition active:scale-90 hover:bg-destructive/10" onClick={() => remove(m.id)}><Trash2 className="h-4 w-4" /></button>
                     </div>
                   </div>
-
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {(isPast(m) && noResult(m) || m.status === "awarded") && <button className={btnPrimary} onClick={() => setResultOf(m)}><Flag className="h-3.5 w-3.5" /> {m.status === "awarded" ? "Set awarded score" : "End result"}</button>}
-                    <button className={btnGhost} onClick={() => setEditingMatch(m)}><SlidersHorizontal className="h-3.5 w-3.5" /> Manage</button>
-                    <button className={btnDanger} onClick={() => remove(m.id)}><Trash2 className="h-3.5 w-3.5" /></button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ))}
-        {matches.length === 0 && <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">{allMatches.length === 0 ? "No matches yet." : "No matches match this filter."}</div>}
+        {matches.length === 0 && <div className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-xs text-muted-foreground">{allMatches.length === 0 ? "No matches yet." : "No matches match this filter."}</div>}
       </div>
+      {confirmDialog}
 
       <Modal open={open} onClose={() => setOpen(false)} title="New match" wide>
         <div className="grid gap-3 sm:grid-cols-2">

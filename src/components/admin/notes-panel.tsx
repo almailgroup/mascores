@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ImagePlus, Loader2, Pencil, Plus, Send, StickyNote, Trash2 } from "lucide-react";
+import { Check, ImagePlus, Loader2, Pencil, Plus, Send, StickyNote, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/db";
 import { PrivatePhotos, uploadPrivatePhotos } from "@/components/private-photos";
 import { Empty, PanelHead, Pill, Segmented, Spinner, actionBtn, actionPrimary, card, useConfirm, when } from "./kit";
 
-type Note = { id: string; body: string; photo_paths: string[]; done: boolean; created_at: string; forwarded_at: string | null };
+type Note = { id: string; body: string; photo_paths: string[]; done: boolean; created_at: string; forwarded_at: string | null; request_status: string | null; request_answered_at: string | null };
 
 /** A text box that is always as tall as its text, so a long note is read in full without scrolling inside it. */
 function GrowingText(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -22,7 +22,7 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
   const key = ["admin", "notes"];
   const notes = useQuery({
     queryKey: key,
-    queryFn: async () => ((await supabase.from("admin_notes").select("id,body,photo_paths,done,created_at,forwarded_at").order("done").order("created_at", { ascending: false })).data ?? []) as Note[],
+    queryFn: async () => ((await supabase.from("admin_notes").select("id,body,photo_paths,done,created_at,forwarded_at,request_status,request_answered_at").order("done").order("created_at", { ascending: false })).data ?? []) as Note[],
   });
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -137,6 +137,9 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
       <div className="mt-1.5 flex flex-wrap items-center gap-2 ps-11 text-[0.65rem] text-muted-foreground">
         <span>{when(note.created_at)}</span>
         {note.forwarded_at && <Pill tone="primary">Forwarded · {when(note.forwarded_at)}</Pill>}
+        {note.request_status === "completed" && <Pill tone="success"><Check className="h-3 w-3" />{`Request complete · ${when(note.request_answered_at)}`}</Pill>}
+        {note.request_status === "declined" && <Pill tone="danger"><X className="h-3 w-3" />{`Declined · ${when(note.request_answered_at)}`}</Pill>}
+        {note.forwarded_at && !note.request_status && <Pill tone="warning">Waiting for the main admin</Pill>}
       </div>
     </div>
   );
@@ -145,7 +148,7 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PanelHead icon={StickyNote} title="Notes" subtitle={canForward ? "Private to you. Forward a note to send it to the main admin." : "Private to you. Tick a note when it is done."} />
+      <PanelHead icon={StickyNote} title="Notes" subtitle={canForward ? "Private to you. Forward a note to send it to the main admin — his answer shows on the note." : "Private to you. Tick a note when it is done."} />
       <div className="mb-4 rounded-3xl border border-primary/25 bg-primary/5 p-3">
         <GrowingText className="min-h-20 w-full resize-none bg-transparent p-1.5 text-base outline-hidden placeholder:text-muted-foreground" placeholder="Write a note…" value={body} onChange={(e) => setBody(e.target.value)} />
         <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">

@@ -729,6 +729,13 @@
       "when": 1797711578880,
       "tag": "0103_explicit_period_match_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797712401007,
+      "tag": "0104_request_answers_and_alert_brackets",
+      "breakpoints": true
     }
   ]
 }

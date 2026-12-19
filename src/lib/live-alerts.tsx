@@ -1,3 +1,4 @@
+import { alertScoreLine } from "@/lib/alert-line";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -165,7 +166,6 @@ export function useLiveEventAlerts() {
       const meta = EVENT_TEXT[row.type] ?? { label: row.type.replace(/_/g, " ") };
       const category: "cards" | "goals" | null = ["yellow", "yellow_card", "second_yellow", "red", "red_card"].includes(row.type) ? "cards" : ["goal", "own_goal", "penalty", "penalty_goal", "penalty_missed", "missed_penalty"].includes(row.type) ? "goals" : null;
       if (category && preferences[category] === false) return;
-      const side = m && row.team_id ? (row.team_id === m.homeId ? m.home : row.team_id === m.awayId ? m.away : null) : null;
       const who = await playerName(row.player_id);
       let minute = row.minute != null ? `${row.minute}${row.extra ? `+${row.extra}` : ""}'` : "";
       if (m?.eventsOrdered) {
@@ -174,10 +174,12 @@ export function useLiveEventAlerts() {
       }
       const isGoal = GOAL_TYPES.includes(row.type);
       const fresh = isGoal ? await refreshScore(row.match_id) : m;
-      const score = fresh && fresh.homeScore != null && fresh.awayScore != null ? `${fresh.homeScore} - ${fresh.awayScore}` : "";
-      const title = `${meta.label}${side ? ` · ${side}` : ""}`;
+      // The club is bracketed inside the score line, never repeated in the title.
+      const eventSide = m && row.team_id ? (row.team_id === m.homeId ? "home" : row.team_id === m.awayId ? "away" : null) : null;
+      const markSide = isGoal && row.type === "own_goal" && eventSide ? (eventSide === "home" ? "away" : "home") : eventSide;
+      const title = meta.label;
       const body = [
-        m ? `${m.home} ${score || "vs"} ${m.away}` : "",
+        m ? alertScoreLine({ home: m.home, away: m.away, homeScore: fresh?.homeScore, awayScore: fresh?.awayScore, side: markSide, goal: isGoal }) : "",
         [minute, who, row.description].filter(Boolean).join(" · "),
       ].filter(Boolean).join("\n");
       const soundKey: AlertEventKey = EVENT_SOUND[row.type] ?? "note";

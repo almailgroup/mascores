@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase, type Match, type Team } from "@/lib/db";
 import { MatchEditor } from "./match-editor";
-import { TeamCrest } from "@/components/team-crest";
+import { MatchFace } from "./match-face";
 import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { createPortal } from "react-dom";
 
@@ -78,25 +78,26 @@ export function AllMatchesPanel() {
   const close = () => { setEditing(null); dayQ.refetch(); missingQ.refetch(); };
 
   return (
-    <div className="-mx-4 min-h-[70vh] bg-muted/40 sm:mx-0 sm:rounded-2xl">
-      <div className="sticky top-0 z-10 flex items-stretch border-b border-border bg-card">
-        <div ref={stripRef} className="flex flex-1 snap-x overflow-x-auto scroll-smooth px-1 py-1.5 [scrollbar-width:none]">
+    <div className="mx-auto min-h-[70vh] w-full min-w-0 max-w-2xl overflow-hidden rounded-3xl bg-muted/50">
+      <h2 className="bg-card px-4 pb-1 pt-4 text-xl font-black uppercase tracking-tight">Matches</h2>
+      <div className="sticky top-0 z-10 flex items-stretch bg-card shadow-xs">
+        <div ref={stripRef} className="flex min-w-0 flex-1 snap-x overflow-x-auto scroll-smooth px-1 py-2 [scrollbar-width:none]">
           {strip.map((d) => {
             const k = dayKey(d); const sel = k === dayKey(day); const miss = missingDays.get(k);
             return (
-              <button key={k} data-sel={sel ? "1" : "0"} onClick={() => setDay(d)} className="flex w-11 shrink-0 snap-center flex-col items-center gap-0.5 py-0.5 transition-transform active:scale-95">
-                <span className="text-[0.65rem] text-muted-foreground">{d.toLocaleDateString("en-GB", { weekday: "short" })}</span>
-                <span className={`flex h-8 w-8 items-center justify-center rounded-full text-[0.8rem] font-semibold transition-colors duration-200 ${sel ? "bg-primary text-primary-foreground shadow-sm" : ""}`}>{d.getDate()}</span>
+              <button key={k} data-sel={sel ? "1" : "0"} onClick={() => setDay(d)} className="flex w-[3.25rem] shrink-0 snap-center flex-col items-center gap-1 py-0.5 transition-transform active:scale-95">
+                <span className="text-[0.8rem] text-muted-foreground">{d.toLocaleDateString("en-GB", { weekday: "short" })}</span>
+                <span className={`flex h-10 w-10 items-center justify-center rounded-full text-base font-bold tabular-nums transition-colors duration-200 ${sel ? "bg-primary text-primary-foreground shadow-sm" : ""}`}>{d.getDate()}</span>
                 <span className={`h-1 w-1 rounded-full ${miss ? "bg-destructive" : stripQ.data?.has(k) ? "bg-primary" : "bg-transparent"}`} />
               </button>
             );
           })}
         </div>
-        <button onClick={() => setCalOpen(true)} className="flex w-11 shrink-0 items-center justify-center border-s border-border text-muted-foreground" aria-label="Open calendar"><CalendarDays className="h-[18px] w-[18px]" /></button>
+        <button onClick={() => setCalOpen(true)} className="flex w-14 shrink-0 items-center justify-center border-s border-border text-foreground" aria-label="Open calendar"><CalendarDays className="h-6 w-6" /></button>
       </div>
 
       {totalMissing > 0 && (
-        <div className="mx-3 mt-3 rounded-xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs">
+        <div className="mx-3 mt-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs">
           <div className="flex items-center gap-2 font-bold text-destructive"><AlertTriangle className="h-4 w-4" /> {totalMissing} {totalMissing === 1 ? "match is" : "matches are"} missing a result</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {[...missingDays.entries()].slice(0, 12).map(([k, n]) => {
@@ -107,43 +108,35 @@ export function AllMatchesPanel() {
         </div>
       )}
 
-      <div className="flex items-center justify-between px-4 pt-3 text-xs">
-        <span className="font-semibold">{day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 pt-4 text-sm">
+        <span className="truncate font-semibold">{day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
         <span className="text-muted-foreground">{dayQ.data?.length ?? 0} {dayQ.data?.length === 1 ? "match" : "matches"}</span>
       </div>
 
-      <div className="mt-2 space-y-2 px-3 pb-6">
-        {dayQ.isLoading && <div className="h-24 animate-pulse rounded-2xl bg-muted" />}
-        {!dayQ.isLoading && groups.length === 0 && <div className="rounded-xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">No matches on this day.</div>}
-        {groups.map(({ comp, rows }) => (
-          <div key={comp?.id ?? "none"} className="animate-in fade-in divide-y divide-border/60 overflow-hidden rounded-xl border border-border bg-card shadow-sm duration-300">
-            <div className="flex items-center gap-2.5 px-3 py-2">
-              {comp?.logo_url ? <img src={comp.logo_url} alt="" className="h-5 w-5 object-contain" /> : <span className="h-5 w-5" />}
-              <span className="truncate text-xs font-semibold">{comp?.name ?? "No competition"}</span>
-            </div>
-            {rows.map((m) => {
-              const home = teamMap.get(m.home_team_id ?? ""); const away = teamMap.get(m.away_team_id ?? "");
-              const miss = missingResult(m);
-              const time = m.kickoff_at ? new Date(m.kickoff_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "--:--";
-              const status = miss ? "!" : m.status === "scheduled" ? "-" : ["live", "ht"].includes(m.status) ? m.status.toUpperCase() : "FT";
-              return (
-                <button key={m.id} onClick={() => setEditing(m)} className={`flex w-full items-center gap-3 px-3 py-2 text-start transition-colors hover:bg-accent active:bg-accent ${miss ? "bg-destructive/5" : ""}`}>
-                  <div className="w-10 shrink-0 text-center text-[0.65rem] leading-4 text-muted-foreground"><div>{time}</div><div className={miss ? "font-bold text-destructive" : ""}>{status}</div></div>
-                  <div className="min-w-0 flex-1 space-y-0.5 border-s border-border ps-2.5">
-                    {[home, away].map((t, i) => (
-                      <div key={i} className="flex items-center gap-2 text-[0.8rem]">
-                        <TeamCrest logo={t?.logo_url ?? null} name={t?.name ?? "TBD"} className="h-4 w-4" />
-                        <span className="min-w-0 flex-1 truncate">{t?.name ?? "TBD"}</span>
-                        <span className="font-semibold tabular-nums">{i === 0 ? m.home_score ?? "" : m.away_score ?? ""}</span>
-                      </div>
-                    ))}
-                  </div>
-                  {miss && <span className="shrink-0 rounded-full bg-destructive px-2 py-0.5 text-[0.6rem] font-bold text-destructive-foreground">Add result</span>}
-                </button>
-              );
-            })}
+      <div className="mt-3 px-2.5 pb-6">
+        {dayQ.isLoading && <div className="h-24 animate-pulse rounded-2xl bg-card" />}
+        {!dayQ.isLoading && groups.length === 0 && <div className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-xs text-muted-foreground">No matches on this day.</div>}
+        {groups.length > 0 && (
+          <div className="animate-in fade-in overflow-hidden rounded-2xl bg-card py-2 shadow-sm duration-300">
+            {groups.map(({ comp, rows }) => (
+              <section key={comp?.id ?? "none"} className="min-w-0">
+                <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-3 px-3 py-3">
+                  <span className="grid place-items-center">{comp?.logo_url ? <img src={comp.logo_url} alt="" className="h-7 w-7 object-contain" /> : <span className="h-7 w-7" />}</span>
+                  <span className="truncate text-sm font-bold">{comp?.name ?? "No competition"}</span>
+                </div>
+                {rows.map((m) => {
+                  const miss = missingResult(m);
+                  return (
+                    <button key={m.id} type="button" onClick={() => setEditing(m)} className={`block w-full min-w-0 px-3 py-2 text-start transition-colors hover:bg-accent active:bg-accent ${miss ? "bg-destructive/5" : ""}`}>
+                      <MatchFace match={m} home={teamMap.get(m.home_team_id ?? "")} away={teamMap.get(m.away_team_id ?? "")} missing={miss} />
+                      {miss && <div className="mt-1 ps-[4.75rem]"><span className="rounded-full bg-destructive px-2 py-0.5 text-[0.6rem] font-bold text-destructive-foreground">Add result</span></div>}
+                    </button>
+                  );
+                })}
+              </section>
+            ))}
           </div>
-        ))}
+        )}
       </div>
 
       {calOpen && <MatchCalendar value={day} missingDays={missingDays} onPick={(d) => { setDay(d); setCalOpen(false); }} onClose={() => setCalOpen(false)} />}

@@ -25,3 +25,5 @@
 - Tab panels moved out of the flow keep their in-flow box (inside the container's side padding) so content never changes size mid-switch; `swipeScope` lets a page start tab swipes from its header too.
 - Full-screen chats size themselves with `useKeyboardViewport` over a backdrop painted past the screen, so the header stays pinned and the app's dark shell never shows around the keyboard.
 - Admin screens are written in English only; `AdminArabic` swaps known phrases in the page from `lib/admin-phrases` (plus already-cached translations) and never calls the translator, so hand-typed names are not guessed. New admin wording needs a line there.
+- Admin match lists render fixtures through `admin/match-face` (badge and name each side, score or time in the centre) so long names wrap instead of widening the page.
+- Manage-match saves go through LiveTab's optimistic `patchMatch` (cache first, then the write) so switches answer the first tap.

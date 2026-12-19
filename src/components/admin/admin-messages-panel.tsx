@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCheck, Inbox, Loader2, NotebookPen, RefreshCw } from "lucide-react";
+import { Check, CheckCheck, Inbox, Loader2, NotebookPen, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { PrivatePhotos } from "@/components/private-photos";
-import { Empty, Face, PanelHead, Pill, Segmented, Spinner, actionBtn, card } from "./kit";
+import { Empty, Face, PanelHead, Pill, Segmented, Spinner, actionBtn, actionDanger, actionPrimary, card } from "./kit";
 
 export function AdminMessagesPanel() {
   const { user } = useAuth();
@@ -39,6 +39,19 @@ export function AdminMessagesPanel() {
     },
     onError: () => toast.error(label("Could not mark the message read", "تعذر تحديد الرسالة كمقروءة")),
   });
+  // The answer goes back to the admin who sent the note: he sees it on his note and gets a phone alert.
+  const answer = useMutation({
+    mutationFn: async (input: { id: string; response: "completed" | "declined" }) => {
+      const { error } = await supabase.rpc("respond_admin_message", { _message: input.id, _response: input.response });
+      if (error) throw error;
+      return input.response;
+    },
+    onSuccess: async (response) => {
+      toast.success(response === "completed" ? label("Sent back: request complete", "تم الإرسال: تم تنفيذ الطلب") : label("Sent back: request declined", "تم الإرسال: تم رفض الطلب"));
+      await Promise.all([qc.invalidateQueries({ queryKey: ["admin-messages"] }), qc.invalidateQueries({ queryKey: ["admin", "pending-counts"] })]);
+    },
+    onError: () => toast.error(label("Could not send the answer", "تعذر إرسال الرد")),
+  });
   const rows = messages.data?.pages.flat() ?? [];
   return <div className="mx-auto max-w-2xl">
     <PanelHead icon={Inbox} title={label("Admin messages", "رسائل الإدارة")} subtitle={label("Notes sent to you by your admins. Private to the main admin — separate from Voice.", "ملاحظات أرسلها إليك المشرفون. خاصة بالمشرف الرئيسي ومنفصلة عن فويس.")} action={<button type="button" className={actionBtn} disabled={messages.isFetching} onClick={() => void messages.refetch()}><RefreshCw className={`h-4 w-4 ${messages.isFetching ? "animate-spin" : ""}`} />{label("Refresh", "تحديث")}</button>} />
@@ -55,6 +68,21 @@ export function AdminMessagesPanel() {
         <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary"><NotebookPen className="h-4 w-4" />{label("From notes", "من الملاحظات")}</div>
         {message.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.body}</p>}
         <PrivatePhotos bucket="admin-notes" paths={message.photo_paths} className="mt-3" />
+      </div>
+      <div className="mt-3 rounded-2xl bg-muted/50 p-2.5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <span className="text-xs font-bold">{label("Send back an answer", "أرسل رداً")}</span>
+          {message.response === "completed" && <Pill tone="success"><Check className="h-3 w-3" />{label("Request complete", "تم تنفيذ الطلب")}</Pill>}
+          {message.response === "declined" && <Pill tone="danger"><X className="h-3 w-3" />{label("Declined", "مرفوض")}</Pill>}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className={`${actionPrimary} min-w-0 ${message.response === "completed" ? "opacity-60" : ""}`} disabled={answer.isPending || message.response === "completed"} onClick={() => answer.mutate({ id: message.id, response: "completed" })}>
+            {answer.isPending && answer.variables?.id === message.id && answer.variables.response === "completed" ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Check className="h-4 w-4 shrink-0" />}<span className="truncate">{label("Request complete", "تم تنفيذ الطلب")}</span>
+          </button>
+          <button type="button" className={`${actionDanger} min-w-0 ${message.response === "declined" ? "opacity-60" : ""}`} disabled={answer.isPending || message.response === "declined"} onClick={() => answer.mutate({ id: message.id, response: "declined" })}>
+            {answer.isPending && answer.variables?.id === message.id && answer.variables.response === "declined" ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <X className="h-4 w-4 shrink-0" />}<span className="truncate">{label("Declined", "مرفوض")}</span>
+          </button>
+        </div>
       </div>
       <footer className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <time dateTime={message.created_at} className="text-xs text-muted-foreground">{new Date(message.created_at).toLocaleString(lang === "ar" ? "ar" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
