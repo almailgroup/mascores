@@ -29,6 +29,7 @@ import { AutoTranslateProvider, useTranslationReady } from "../lib/auto-translat
 import { BrandLoading } from "../components/brand-loading";
 import { FirstRunSetup } from "../components/first-run-setup";
 import { UsernameGate } from "../components/username-gate";
+import { TeamSignInReminder } from "../components/team-sign-in-reminder";
 import { Toaster } from "../components/ui/sonner";
 import { isChunkLoadError, reloadForFreshFiles } from "../lib/chunk-recovery";
 import { App } from "@capacitor/app";
@@ -268,7 +269,7 @@ function RootComponent() {
           <CurrencyProvider>
             <HeightUnitProvider>
               <AutoTranslateProvider>
-                <LanguageReadyGate><FirstRunSetup><UsernameGate><Outlet /></UsernameGate></FirstRunSetup></LanguageReadyGate>
+                <LanguageReadyGate><FirstRunSetup><UsernameGate><Outlet /><TeamSignInReminder /></UsernameGate></FirstRunSetup></LanguageReadyGate>
                 <Toaster />
               </AutoTranslateProvider>
             </HeightUnitProvider>
