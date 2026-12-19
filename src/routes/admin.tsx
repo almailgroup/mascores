@@ -26,7 +26,7 @@ import { TransfersAdminPanel } from "@/components/admin/transfers-admin-panel";
 import { ReportsPanel } from "@/components/admin/reports-panel";
 import { Segmented } from "@/components/admin/kit";
 import { CompetitionAwardsManager, MediaManager } from "@/components/admin/media-manager";
-import { TicketsPanel } from "@/components/admin/tickets-panel";
+import { TicketingHub } from "@/components/admin/ticketing/hub";
 import { UsersPanel } from "@/components/admin/users-panel";
 import { VoicePanel } from "@/components/admin/voice-panel";
 import { VoicePeople } from "@/components/voice-people";
@@ -63,7 +63,7 @@ const SECTIONS: Record<SectionKey, { label: string; hint: string; icon: LucideIc
   channels: { label: "Channels", hint: "TV and streaming", icon: Radio },
   transfers: { label: "Transfers", hint: "Show or hide moves", icon: Repeat2 },
   reports: { label: "Reports", hint: "Who reported who", icon: Flag },
-  tickets: { label: "Tickets", hint: "Sell, issue and scan", icon: Ticket },
+  tickets: { label: "Ticketing", hint: "Tickets, stadiums, staff", icon: Ticket },
   scanners: { label: "Gate scanners", hint: "Who scans at the stadium", icon: ScanLine },
   users: { label: "Users", hint: "Ban or suspend", icon: UserCog },
   voice: { label: "Voice rooms", hint: "Rooms and replays", icon: Mic },
@@ -165,7 +165,9 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
   const ticketsNeedApproval = !isOwner && (grantList.length === 0 || grantList.some((g) => g.requiresApproval));
 
   /** Which sections this account may open, based on what the owner handed out. */
+  const ticketingPerms = access.data?.ticketing ?? [];
   const allowed = (key: string) => {
+    if (key === "tickets" && ticketingPerms.length > 0) return true;
     // The owner keeps people, approvals, Manage and the reporter desk to himself,
     // even for someone given "everything".
     if (key === "requests") return !isOwner;
@@ -359,7 +361,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             {tab === "venues" && allowed("venues") && <VenuesPanel />}
             {tab === "channels" && allowed("channels") && <ChannelsPanel />}
             {tab === "transfers" && allowed("transfers") && <TransfersAdminPanel />}
-            {tab === "tickets" && allowed("tickets") && <TicketsPanel needsApproval={ticketsNeedApproval} />}
+            {tab === "tickets" && allowed("tickets") && <TicketingHub needsApproval={ticketsNeedApproval} isOwner={isOwner} canTickets={everything || scopes.has("tickets")} permissions={ticketingPerms} />}
             {tab === "reports" && allowed("reports") && <ReportsPanel isOwner={isOwner} />}
             {tab === "users" && isOwner && <UsersPanel />}
             {tab === "voice" && allowed("voice") && <VoicePanel />}

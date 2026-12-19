@@ -2692,6 +2692,191 @@ export type Database = {
           },
         ]
       }
+      stadium_gates: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          name: string
+          name_ar: string | null
+          notes: string | null
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          name: string
+          name_ar?: string | null
+          notes?: string | null
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          name?: string
+          name_ar?: string | null
+          notes?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stadium_gates_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stadium_sections: {
+        Row: {
+          accessibility_info: string | null
+          capacity: number
+          code: string
+          color: string | null
+          created_at: string
+          default_price: number
+          description: string | null
+          display_order: number
+          gate_id: string | null
+          id: string
+          is_visible: boolean
+          kind: string
+          name: string | null
+          name_ar: string | null
+          restrictions: string | null
+          row_count: number | null
+          sales_status: string
+          seating_mode: string
+          seats_per_row: number | null
+          stand_id: string | null
+          supporters: string
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accessibility_info?: string | null
+          capacity?: number
+          code: string
+          color?: string | null
+          created_at?: string
+          default_price?: number
+          description?: string | null
+          display_order?: number
+          gate_id?: string | null
+          id?: string
+          is_visible?: boolean
+          kind?: string
+          name?: string | null
+          name_ar?: string | null
+          restrictions?: string | null
+          row_count?: number | null
+          sales_status?: string
+          seating_mode?: string
+          seats_per_row?: number | null
+          stand_id?: string | null
+          supporters?: string
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          accessibility_info?: string | null
+          capacity?: number
+          code?: string
+          color?: string | null
+          created_at?: string
+          default_price?: number
+          description?: string | null
+          display_order?: number
+          gate_id?: string | null
+          id?: string
+          is_visible?: boolean
+          kind?: string
+          name?: string | null
+          name_ar?: string | null
+          restrictions?: string | null
+          row_count?: number | null
+          sales_status?: string
+          seating_mode?: string
+          seats_per_row?: number | null
+          stand_id?: string | null
+          supporters?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stadium_sections_gate_id_fkey"
+            columns: ["gate_id"]
+            isOneToOne: false
+            referencedRelation: "stadium_gates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stadium_sections_stand_id_fkey"
+            columns: ["stand_id"]
+            isOneToOne: false
+            referencedRelation: "stadium_stands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stadium_sections_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stadium_stands: {
+        Row: {
+          color: string | null
+          created_at: string
+          display_order: number
+          id: string
+          name: string
+          name_ar: string | null
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string | null
+          created_at?: string
+          display_order?: number
+          id?: string
+          name: string
+          name_ar?: string | null
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          display_order?: number
+          id?: string
+          name?: string
+          name_ar?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stadium_stands_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       standing_labels: {
         Row: {
           color: string
@@ -3197,6 +3382,101 @@ export type Database = {
           },
         ]
       }
+      ticketing_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: number
+          label: string | null
+          new_data: Json | null
+          old_data: Json | null
+          record_id: string | null
+          table_name: string
+          venue_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          label?: string | null
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id?: string | null
+          table_name: string
+          venue_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          label?: string | null
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id?: string | null
+          table_name?: string
+          venue_id?: string | null
+        }
+        Relationships: []
+      }
+      ticketing_role_permissions: {
+        Row: {
+          created_at: string
+          permission: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          permission: string
+          role: string
+        }
+        Update: {
+          created_at?: string
+          permission?: string
+          role?: string
+        }
+        Relationships: []
+      }
+      ticketing_staff: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          role: string
+          team_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          role: string
+          team_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          role?: string
+          team_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticketing_staff_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tickets: {
         Row: {
           code: string
@@ -3537,43 +3817,61 @@ export type Database = {
       }
       venues: {
         Row: {
+          accessibility_info: string | null
+          address: string | null
           capacity: number | null
           city: string | null
           country: string | null
           country_code: string | null
           created_at: string
           description: string | null
+          facilities: string[]
           id: string
           image_url: string | null
+          is_active: boolean
           map_url: string | null
           name: string
+          parking_info: string | null
+          regulations: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          accessibility_info?: string | null
+          address?: string | null
           capacity?: number | null
           city?: string | null
           country?: string | null
           country_code?: string | null
           created_at?: string
           description?: string | null
+          facilities?: string[]
           id?: string
           image_url?: string | null
+          is_active?: boolean
           map_url?: string | null
           name: string
+          parking_info?: string | null
+          regulations?: string | null
           updated_at?: string
         }
         Update: {
+          accessibility_info?: string | null
+          address?: string | null
           capacity?: number | null
           city?: string | null
           country?: string | null
           country_code?: string | null
           created_at?: string
           description?: string | null
+          facilities?: string[]
           id?: string
           image_url?: string | null
+          is_active?: boolean
           map_url?: string | null
           name?: string
+          parking_info?: string | null
+          regulations?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -4070,6 +4368,7 @@ export type Database = {
         Returns: Json
       }
       display_voice_badge: { Args: { _user: string }; Returns: string }
+      duplicate_stadium: { Args: { _venue: string }; Returns: string }
       end_inactive_voice_rooms: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -4102,6 +4401,10 @@ export type Database = {
       grant_admin: { Args: { _uid: string }; Returns: undefined }
       has_grant: {
         Args: { _scope: string; _team?: string; _uid: string }
+        Returns: boolean
+      }
+      has_ticketing_permission: {
+        Args: { _permission: string; _uid: string }
         Returns: boolean
       }
       hidden_test_match_ids: {
@@ -4156,6 +4459,10 @@ export type Database = {
           username: string
         }[]
       }
+      my_ticketing_permissions: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       norm_search: { Args: { _t: string }; Returns: string }
       player_follower_count: { Args: { _player_id: string }; Returns: number }
       public_contacts: {
@@ -4189,6 +4496,10 @@ export type Database = {
       }
       register_push_device: {
         Args: { _locale?: string; _token: string }
+        Returns: undefined
+      }
+      reorder_stadium_items: {
+        Args: { _ids: string[]; _kind: string }
         Returns: undefined
       }
       reply_verification: {
@@ -4265,6 +4576,14 @@ export type Database = {
         Args: { _match: string; _stats: Json }
         Returns: undefined
       }
+      ticketing_audit_actors: {
+        Args: { _ids: string[] }
+        Returns: {
+          display_name: string
+          id: string
+        }[]
+      }
+      ticketing_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       touch_last_active: {
         Args: Record<PropertyKey, never>
         Returns: undefined

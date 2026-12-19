@@ -27,3 +27,4 @@
 - Admin screens are written in English only; `AdminArabic` swaps known phrases in the page from `lib/admin-phrases` (plus already-cached translations) and never calls the translator, so hand-typed names are not guessed. New admin wording needs a line there.
 - Admin match lists render fixtures through `admin/match-face` (compact time/state column, divider, stacked clubs, scores at the end) so one component sets row size and long names truncate instead of widening the page.
 - Manage-match saves go through LiveTab's optimistic `patchMatch` (cache first, then the write) so switches answer the first tap.
+- Ticketing lives in `admin/ticketing` behind `TicketingHub`; each entry shows only for accounts the database permits (`my_ticketing_permissions`), and stadium list order is saved through `reorder_stadium_items`, never derived from names.

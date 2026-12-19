@@ -743,6 +743,34 @@
       "when": 1797713561241,
       "tag": "0105_competition_team_and_lineup_switches",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797714630416,
+      "tag": "0106_ticketing_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797714956109,
+      "tag": "0107_fix_duplicate_stadium",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797715019089,
+      "tag": "0108_lock_ticketing_audit_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797715159137,
+      "tag": "0109_ticketing_audit_actor_names",
+      "breakpoints": true
     }
   ]
 }

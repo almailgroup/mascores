@@ -79,3 +79,4 @@
 
 
 - Admin note forwarding writes one private snapshot to admin_messages, not Voice; recipient-only RLS and linked private photos keep the admin inbox separate from social messages.
+- Ticketing access is decided in the database: roles in `ticketing_staff`, their permissions in `ticketing_role_permissions`, checked by `has_ticketing_permission`; only the main admin edits either, and `ticketing_audit_log` is written by triggers alone, so the UI can never grant itself access or rewrite history.

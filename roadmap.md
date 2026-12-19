@@ -195,3 +195,13 @@
 - [x] Competition settings: Team of the round, Team of the season and Possible lineups on/off (Khaleeji 27 teams off)
 - [x] Match date and time show the year
 - [x] Player matches: transfer divider between two clubs
+
+## Ticketing upgrade (owner's document, Dec 19)
+Owner's answers: payment company not decided (build the rest first); ticketed matches stay typed by hand.
+- [x] Phase 1: ticketing hub in admin, stadium details, gates, stands and sections with hand-picked order (arrows), staff roles and permissions, audit log, real-numbers overview
+- [ ] Phase 1 leftovers: overview filters (date, competition, stadium); club picker for Club administrator (waits for Phase 5 club scoping)
+- [ ] Known limit to close in Phase 4: ticketing staff enter /admin as admins, and the older ticket-type and ticket rules still trust any admin
+- [ ] Phase 2: visual stadium map editor, reserved seats, layout versions
+- [ ] Phase 3: fan booking with stadium map, pricing, recommendations, timed holds (payment waits on the owner choosing a company)
+- [ ] Phase 4: orders, refunds, complimentary tickets, gate management, ticket notifications
+- [ ] Phase 5: club/organizer access, finance reports, promo codes, ticket design

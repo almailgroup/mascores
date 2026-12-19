@@ -42,7 +42,7 @@ function ScannerPage() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
-  const allowed = !!mine.data && (mine.data.isOwner || mine.data.grants.some((g) => g.scope === "scanner" || g.scope === "tickets" || g.scope === "all"));
+  const allowed = !!mine.data && (mine.data.isOwner || mine.data.grants.some((g) => g.scope === "scanner" || g.scope === "tickets" || g.scope === "all") || mine.data.ticketing.includes("scan_tickets"));
   const signIn = async () => {
     if (busy || !email.trim() || !password) return;
     setBusy(true); setProblem("");

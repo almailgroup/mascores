@@ -56,7 +56,9 @@ async function findUserByEmail(admin: OwnerAdmin, email: string) {
  */
 async function syncAdminEntry(admin: OwnerAdmin, userId: string) {
   const { data: rows } = await admin.from("admin_grants").select("scope").eq("user_id", userId);
-  if (needsAdminEntry((rows ?? []).map((row) => row.scope))) {
+  // Ticketing staff open their screens from /admin too; a gate scanner only ever needs /scanner.
+  const { data: staff } = await admin.from("ticketing_staff").select("role").eq("user_id", userId);
+  if (needsAdminEntry((rows ?? []).map((row) => row.scope)) || (staff ?? []).some((row) => row.role !== "ticket_scanner")) {
     const { error } = await admin.rpc("grant_admin", { _uid: userId });
     if (error) throw new Error(error.message);
     return;
@@ -317,12 +319,15 @@ export const myAccess = createServerFn({ method: "GET" })
     const claims = context.claims as Record<string, unknown>;
     const email = typeof claims?.email === "string" ? claims.email.toLowerCase() : "";
     const isOwner = isOwnerEmail(email);
-    const [{ data }, { data: comps }] = await Promise.all([
+    const [{ data }, { data: comps }, { data: ticketing }] = await Promise.all([
       context.supabase.from("admin_grants").select("scope,team_id,requires_approval"),
       context.supabase.from("admin_competition_access").select("competition_id").eq("user_id", context.userId),
+      context.supabase.rpc("my_ticketing_permissions"),
     ]);
     return {
       isOwner,
+      /** What this account's ticketing roles allow, as decided in the database. */
+      ticketing: (ticketing ?? []) as string[],
       grants: (data ?? []).map((g) => ({ scope: g.scope as GrantScope, teamId: g.team_id, requiresApproval: g.requires_approval })),
       /** Empty means no restriction. */
       competitionIds: (comps ?? []).map((c) => c.competition_id),
@@ -491,5 +496,68 @@ export const removeScanner = createServerFn({ method: "POST" })
     const admin = await ownerAdmin(context.claims as Record<string, unknown>);
     const { error } = await admin.from("admin_grants").delete().eq("user_id", data.userId).eq("scope", "scanner");
     if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
+
+/* ---------------- Ticketing staff ---------------- */
+
+const TICKETING_ROLE_KEYS = ["ticketing_admin", "stadium_manager", "club_admin", "event_organizer", "finance_manager", "customer_support", "gate_supervisor", "ticket_scanner", "analyst"] as const;
+export type TicketingStaffMember = { id: string; userId: string; email: string | null; displayName: string | null; role: string; addedAt: string };
+
+/** Everyone holding a ticketing role. Only the main admin may read or change this list. */
+export const listTicketingStaff = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<TicketingStaffMember[]> => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const { data: rows, error } = await context.supabase.from("ticketing_staff").select("id,user_id,role,created_at").order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    const userIds = [...new Set((rows ?? []).map((row) => row.user_id))];
+    if (userIds.length === 0) return [];
+    const [{ data: profiles }, accounts] = await Promise.all([
+      admin.from("profiles").select("id,display_name").in("id", userIds),
+      Promise.all(userIds.map((id) => admin.auth.admin.getUserById(id))),
+    ]);
+    const name = new Map((profiles ?? []).map((p) => [p.id, p.display_name]));
+    const email = new Map(userIds.map((id, index) => [id, accounts[index]?.data.user?.email ?? null]));
+    return (rows ?? []).map((row) => ({ id: row.id, userId: row.user_id, email: email.get(row.user_id) ?? null, displayName: name.get(row.user_id) ?? null, role: row.role, addedAt: row.created_at }));
+  });
+
+/** Gives an email one ticketing role. The row is written as the main admin, so the audit log names him. */
+export const addTicketingStaff = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ email: z.string().trim().email().max(255), role: z.enum(TICKETING_ROLE_KEYS) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const email = data.email.toLowerCase();
+    let user: { id: string } | null = await findUserByEmail(admin, email);
+    let password: string | null = null;
+    let emailed = false;
+    if (!user) {
+      const created = await admin.auth.admin.createUser({ email, email_confirm: true });
+      if (created.error || !created.data.user) throw new Error(created.error?.message ?? "Could not create that account.");
+      user = created.data.user;
+      password = await accountPassword(user.id);
+      const updated = await admin.auth.admin.updateUserById(user.id, { password });
+      if (updated.error) throw new Error(updated.error.message);
+      emailed = await emailSignInLink(email);
+    }
+    const { error } = await context.supabase.from("ticketing_staff").insert({ user_id: user.id, role: data.role, created_by: context.userId });
+    if (error && error.code !== "23505") throw new Error(error.message);
+    await syncAdminEntry(admin, user.id);
+    return { ok: true as const, password, emailed };
+  });
+
+/** Takes one ticketing role away; other roles and admin sections are untouched. */
+export const removeTicketingStaff = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const { data: row } = await context.supabase.from("ticketing_staff").select("user_id").eq("id", data.id).maybeSingle();
+    if (!row) return { ok: true as const };
+    const { error } = await context.supabase.from("ticketing_staff").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    await syncAdminEntry(admin, row.user_id);
     return { ok: true as const };
   });

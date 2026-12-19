@@ -129,7 +129,11 @@ export const scanTicket = createServerFn({ method: "POST" })
     if (!isAdmin) {
       const { data: grants } = await context.supabase.from("admin_grants").select("scope").eq("user_id", context.userId);
       const may = (grants ?? []).some((g) => g.scope === "scanner" || g.scope === "tickets" || g.scope === "all");
-      if (!may) throw new Error("Forbidden");
+      if (!may) {
+        // Ticketing staff scan when their role carries the scanning permission.
+        const { data: staffMay } = await context.supabase.rpc("has_ticketing_permission", { _uid: context.userId, _permission: "scan_tickets" });
+        if (!staffMay) throw new Error("Forbidden");
+      }
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
