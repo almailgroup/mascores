@@ -213,4 +213,8 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 ## Dec 20 Super Cup lineups and ratings
 - [x] Al Nassr vs Al Kholood lineup was held back by two unknown unused bench players (Saad Haqawi, Samer Al-Marwani); lineup now saves without them, backfilled
 - [x] Source player ratings imported automatically (manual ratings win), refreshed for 3 hours after full time; both semi-finals backfilled
-- [ ] Owner to decide: add Saad Haqawi (Al Nassr) and Samer Al-Marwani (Al Kholood) to the squads
+- [x] Owner requested temporary players: Saad Haqawi and Samer Al Marwani added as temporary bench participants
+
+## Dec 20 temporary bench and pitch
+- [x] Add the two sourced unknown bench players as temporary players and include them in the match
+- [x] Restore the requested pitch lineup display and verify both team views at phone size
