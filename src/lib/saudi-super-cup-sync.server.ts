@@ -5,9 +5,11 @@ import {
   eventFingerprint,
   mapSourceEvents,
   mapSourceMatchState,
+  mapSourceRatings,
   mapSourceStats,
   parseSourceGame,
   parseSourceStats,
+  planRatingChanges,
   scoreThroughEvent,
   shootoutScore,
   type PlayerByMember,
@@ -18,6 +20,8 @@ const PROVIDER = "365scores";
 const COMPETITION_EXTERNAL_ID = 6164;
 const API = "https://webws.365scores.com/web/game/?appTypeId=5&langId=1&gameId=";
 const STATS_API = "https://webws.365scores.com/web/game/stats/?langId=1&games=";
+
+const RATINGS_AFTER_FINAL_MS = 3 * 60 * 60_000;
 
 type Db = SupabaseClient<Database>;
 type LinkRow = Database["public"]["Tables"]["match_sync_links"]["Row"];
@@ -50,7 +54,11 @@ function linkedEvents(link: LinkRow): Record<string, string> {
 }
 
 function isDue(link: LinkRow, match: MatchRow, now: Date, force: boolean): boolean {
-  if (stateObject(link)["final"] === true) return false;
+  if (stateObject(link)["final"] === true) {
+    // The source keeps refining ratings after the whistle: keep a lineup-and-ratings-only pass going for a while.
+    const completed = match.completed_at ? Date.parse(match.completed_at) : NaN;
+    return force || (Number.isFinite(completed) && now.getTime() - completed <= RATINGS_AFTER_FINAL_MS);
+  }
   if (force) return true;
   if (["live", "ht", "etwait"].includes(match.status)) return true;
   const kickoff = match.kickoff_at ? Date.parse(match.kickoff_at) : NaN;
@@ -123,6 +131,51 @@ async function finishLink(
   if (error) console.error("[saudi-sync] Could not finish sync state", error.message);
 }
 
+function writtenRatings(state: Record<string, unknown>): Record<string, number> {
+  const ratings = state["ratings"];
+  return ratings && typeof ratings === "object" && !Array.isArray(ratings)
+    ? { ...ratings as Record<string, number> }
+    : {};
+}
+
+/** Writes source ratings for players in the saved lineup, leaving administrator-entered ratings alone. */
+async function syncRatings(
+  db: Db,
+  match: MatchRow,
+  game: SourceGame,
+  players: PlayerByMember,
+  lastWritten: Record<string, number>,
+): Promise<Record<string, number>> {
+  const source = mapSourceRatings(game, players);
+  if (!source.length) return lastWritten;
+  const [{ data: lineupRows, error: lineupError }, { data: existing, error: existingError }] = await Promise.all([
+    db.from("match_lineups").select("player_id").eq("match_id", match.id),
+    db.from("player_ratings").select("id,player_id,rating").eq("match_id", match.id),
+  ]);
+  if (lineupError || existingError) throw new Error("Could not read current player ratings");
+  const lineupPlayers = new Set((lineupRows ?? []).map((row) => row.player_id).filter((id): id is string => id != null));
+  const changes = planRatingChanges(source, existing ?? [], lastWritten, lineupPlayers);
+  const next = { ...lastWritten };
+  const inserts = changes.filter((change) => change.kind === "insert");
+  if (inserts.length) {
+    const { error } = await db.from("player_ratings").insert(inserts.map((change) => ({
+      match_id: match.id,
+      competition_id: match.competition_id,
+      player_id: change.playerId,
+      rating: change.rating,
+    })));
+    if (error) throw new Error("Could not save player ratings");
+    for (const change of inserts) next[change.playerId] = change.rating;
+  }
+  for (const change of changes) {
+    if (change.kind !== "update") continue;
+    const { error } = await db.from("player_ratings").update({ rating: change.rating }).eq("id", change.id);
+    if (error) throw new Error("Could not update a player rating");
+    next[change.playerId] = change.rating;
+  }
+  return next;
+}
+
 async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promise<{ updated: boolean; events: number; lineup: boolean }> {
   if (!match.home_team_id || !match.away_team_id) throw new Error("Match teams are incomplete");
   if (link.competition_id !== match.competition_id) throw new Error("Competition link mismatch");
@@ -176,6 +229,16 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
       });
       lineupSaved = true;
     }
+  }
+
+  if (state["final"] === true) {
+    // Already imported in full: only fill in a late lineup and refresh ratings, never touch score, clock or events.
+    const ratings = await syncRatings(db, match, game, players, writtenRatings(state));
+    await finishLink(db, link, now, {
+      state: { ...state, ratings, lineup_unmatched: confirmed.unmatched, lineup_skipped_bench: confirmed.skippedBench },
+      synced: true,
+    });
+    return { updated: lineupSaved, events: 0, lineup: lineupSaved };
   }
 
   const matchWasFinal = ["ft", "aet", "pen"].includes(match.status);
@@ -267,12 +330,16 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
     await updateMatch(db, match, patch);
   }
 
+  const ratings = await syncRatings(db, match, game, players, writtenRatings(state));
+
   const nextState: Record<string, unknown> = {
     ...state,
     events: syncedEvents,
     final: mappedState.finished,
     previous_status: mappedState.status,
     lineup_unmatched: confirmed.unmatched,
+    lineup_skipped_bench: confirmed.skippedBench,
+    ratings,
     event_unmatched: [...unmatchedEventPlayers],
   };
   await finishLink(db, link, now, { state: nextState, synced: true });

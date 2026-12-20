@@ -209,3 +209,8 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 ## Buyer stand selection
 - [x] Stand chooser with price, availability, section and gate; clearly labelled 2.500 KWD sample price for the temporary Left Stand test
 - [x] Signed-out and signed-in selection and continuation checked on phone; sold-out/unchecked blocking tests pass; one test ticket was already claimed by the user, the remaining one was not consumed
+
+## Dec 20 Super Cup lineups and ratings
+- [x] Al Nassr vs Al Kholood lineup was held back by two unknown unused bench players (Saad Haqawi, Samer Al-Marwani); lineup now saves without them, backfilled
+- [x] Source player ratings imported automatically (manual ratings win), refreshed for 3 hours after full time; both semi-finals backfilled
+- [ ] Owner to decide: add Saad Haqawi (Al Nassr) and Samer Al-Marwani (Al Kholood) to the squads

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildConfirmedLineup,
+  mapSourceRatings,
+  planRatingChanges,
   eventFingerprint,
   mapSourceEvents,
   mapSourceMatchState,
@@ -187,5 +189,70 @@ describe("confirmed lineup construction", () => {
     expect(result.confirmed).toBe(true);
     expect(result.rows).toHaveLength(10);
     expect(result.unmatched).toHaveLength(12);
+  });
+
+  it("leaves an unknown bench player out instead of holding the whole lineup back", () => {
+    const lines = [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 5];
+    const members: { id: number; athleteId: number; competitorId: number; name: string }[] = [];
+    const known: [number, string, string][] = [];
+    const lineup = (side: number) => [...lines, 5].map((line, index) => {
+      const id = side * 100 + index;
+      members.push({ id, athleteId: id + 1000, competitorId: side, name: `Player ${id}` });
+      if (index < 11) known.push([id, `player-${id}`, side === 1 ? HOME : AWAY]);
+      return { id, status: index < 11 ? 1 : 2, yardFormation: { line, fieldPosition: index + 1 } };
+    });
+    const source = game({
+      homeCompetitor: { id: 1, name: "Home", score: -1, lineups: { status: "Confirmed", formation: "4-4-1-1", members: lineup(1) } },
+      awayCompetitor: { id: 2, name: "Away", score: -1, lineups: { status: "Confirmed", formation: "4-4-1-1", members: lineup(2) } },
+      members,
+    });
+    const result = buildConfirmedLineup(source, HOME, AWAY, identities(known));
+    expect(result.unmatched).toEqual([]);
+    expect(result.skippedBench).toEqual(["Player 111", "Player 211"]);
+    expect(result.rows).toHaveLength(22);
+  });
+});
+
+describe("source player ratings", () => {
+  it("keeps real ratings and drops unrated or unknown players", () => {
+    const source = game({
+      homeCompetitor: { id: 1, name: "Home", score: 1, lineups: { status: "Confirmed", formation: "4-4-2", members: [
+        { id: 1, status: 1, ranking: 8.94 },
+        { id: 2, status: 2, ranking: -1 },
+        { id: 3, status: 2 },
+        { id: 4, status: 1, ranking: 7.1 },
+        { id: 5, status: 3, ranking: 6 },
+      ] } },
+      awayCompetitor: { id: 2, name: "Away", score: 0 },
+      members: [],
+    });
+    expect(mapSourceRatings(source, identities([[1, "a", HOME], [2, "b", HOME], [3, "c", HOME], [5, "e", HOME]]))).toEqual([
+      { playerId: "a", rating: 8.9 },
+    ]);
+  });
+
+  it("never overwrites a rating the administrator entered or changed", () => {
+    const lineup = new Set(["new", "ours", "manual", "edited", "removed"]);
+    const changes = planRatingChanges(
+      [
+        { playerId: "new", rating: 7 },
+        { playerId: "ours", rating: 7.4 },
+        { playerId: "manual", rating: 6 },
+        { playerId: "edited", rating: 6.5 },
+        { playerId: "removed", rating: 6.5 },
+        { playerId: "not-in-lineup", rating: 9 },
+      ],
+      [
+        { id: "r1", player_id: "ours", rating: 7.1 },
+        { id: "r2", player_id: "manual", rating: 9 },
+        { id: "r3", player_id: "edited", rating: 8 },
+      ],
+      { ours: 7.1, edited: 6.2, removed: 6.2 },
+      lineup,
+    );
+    expect(changes).toEqual([
+      { kind: "insert", playerId: "new", rating: 7 },
+      { kind: "update", id: "r1", playerId: "ours", rating: 7.4 },
+    ]);
   });
 });

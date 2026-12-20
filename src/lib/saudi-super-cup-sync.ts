@@ -13,6 +13,7 @@ const lineupMemberSchema = z.object({
   id: z.number(),
   status: z.number(),
   statusText: z.string().optional(),
+  ranking: z.number().nullish(),
   yardFormation: z.object({
     line: z.number().nullish(),
     fieldPosition: z.number().nullish(),
@@ -308,7 +309,10 @@ export type ConfirmedLineup = {
   }[];
   homeFormation: string | null;
   awayFormation: string | null;
+  /** Problems that hold the whole lineup back, such as a starter with no squad identity. */
   unmatched: string[];
+  /** Bench players with no squad identity: left out, never a reason to hold the lineup back. */
+  skippedBench: string[];
 };
 
 export function buildConfirmedLineup(
@@ -328,6 +332,7 @@ export function buildConfirmedLineup(
     homeFormation: sides[0]?.competitor.lineups?.formation ?? null,
     awayFormation: sides[1]?.competitor.lineups?.formation ?? null,
     unmatched: [],
+    skippedBench: [],
   };
   if (!confirmed) return result;
 
@@ -359,7 +364,9 @@ export function buildConfirmedLineup(
       const member = sourceMember(game, participant.id);
       const identity = players.get(participant.id);
       if (!member || !identity || identity.teamId !== side.teamId) {
-        result.unmatched.push(member?.name ?? `${side.competitor.name} player ${participant.id}`);
+        const label = member?.name ?? `${side.competitor.name} player ${participant.id}`;
+        if (participant.status === 1) result.unmatched.push(label);
+        else result.skippedBench.push(label);
         continue;
       }
       result.rows.push({
@@ -373,4 +380,51 @@ export function buildConfirmedLineup(
   }
   if (result.rows.some((row) => row.is_starting && !row.position_code)) result.unmatched.push("Incomplete formation positions");
   return result;
+}
+
+export type SourceRating = { playerId: string; rating: number };
+
+/** Source ratings for known squad players who actually played; unrated bench players (-1 or missing) are omitted. */
+export function mapSourceRatings(game: SourceGame, players: PlayerByMember): SourceRating[] {
+  const ratings = new Map<string, number>();
+  for (const competitor of [game.homeCompetitor, game.awayCompetitor]) {
+    for (const member of competitor.lineups?.members ?? []) {
+      if (member.status !== 1 && member.status !== 2) continue;
+      const value = member.ranking;
+      if (value == null || !Number.isFinite(value) || value <= 0 || value > 10) continue;
+      const identity = players.get(member.id);
+      if (!identity) continue;
+      ratings.set(identity.playerId, Math.round(value * 10) / 10);
+    }
+  }
+  return [...ratings].map(([playerId, rating]) => ({ playerId, rating }));
+}
+
+export type RatingChange =
+  | { kind: "insert"; playerId: string; rating: number }
+  | { kind: "update"; id: string; playerId: string; rating: number };
+
+/**
+ * Decides which source ratings may be written. A rating the administrator typed or changed
+ * (anything that differs from what this sync last wrote) is never overwritten.
+ */
+export function planRatingChanges(
+  source: SourceRating[],
+  existing: { id: string; player_id: string; rating: number }[],
+  lastWritten: Record<string, number>,
+  lineupPlayerIds: Set<string>,
+): RatingChange[] {
+  const current = new Map(existing.map((row) => [row.player_id, row]));
+  const changes: RatingChange[] = [];
+  for (const { playerId, rating } of source) {
+    if (!lineupPlayerIds.has(playerId)) continue;
+    const row = current.get(playerId);
+    if (!row) {
+      if (lastWritten[playerId] == null) changes.push({ kind: "insert", playerId, rating });
+      continue;
+    }
+    if (lastWritten[playerId] == null || Number(row.rating) !== lastWritten[playerId]) continue;
+    if (Number(row.rating) !== rating) changes.push({ kind: "update", id: row.id, playerId, rating });
+  }
+  return changes;
 }
