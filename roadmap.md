@@ -225,3 +225,8 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [x] Per-minute schedule and a check against upcoming fixtures (full replay verified on a muted test match, then removed)
 - [ ] Publish so the schedule reaches the new updater; first real match is the Emir Cup semi-finals on 24 Dec
 - [ ] First-division cup clubs (Khaitan, Burgan, Shamiya, Sporty, Ittihad Al Shorta, Yarmouk, Jazeera) have few or no squad players: their goals arrive with the club only; names listed in scripts/mfsoccer-player-links-unresolved.json
+
+## Dec 21 follow-ups
+- [x] MFSoccer extra time: follow the source when it moves a match into extra time; never guess it from minutes
+- [x] Zain Premier League team statistics from 365Scores (checked on a muted test match: possession, shots, corners, offsides, cards)
+- [ ] AFC Champions League Two on the 365Scores engine (score, events, lineups, ratings, statistics) like the Saudi Super Cup

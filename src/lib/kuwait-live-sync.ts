@@ -129,7 +129,7 @@ export function findFeedFixture(feed: Feed, query: FixtureQuery): { fixture: Fee
 }
 
 export type FeedState = {
-  /** 0 not started, 1 first half, 2 half-time, 3 second half, 4 beyond normal time, 9 finished. */
+  /** 0 not started, 1 first half, 2 half-time, 3 second half, 4 waiting for extra time, 5 and 6 extra-time halves, 7 after extra time, 9 finished. */
   rank: number;
   status: string;
   period: string;
@@ -144,39 +144,45 @@ export type FeedState = {
 export function matchRank(status: string, period: string | null | undefined): number {
   if (["ft", "aet", "pen", "awarded", "cancelled"].includes(status)) return 9;
   if (status === "etwait") return 4;
-  const extra = period === "et1" || period === "et2";
-  if (status === "ht") return extra || period === "2h" ? 4 : 2;
-  if (status === "live") return extra ? 4 : period === "2h" ? 3 : 1;
+  if (status === "ht") return period === "et2" ? 6 : period === "et1" ? 5 : period === "2h" ? 4 : 2;
+  if (status === "live") return period === "et2" ? 6 : period === "et1" ? 5 : period === "2h" ? 3 : 1;
   return 0;
 }
 
 /**
- * Maps the source phase to our match state. Extra time is never started from the source:
- * beyond normal time the match simply stays live in whatever period the administrator selected.
+ * Maps the source phase to our match state. Extra time is never guessed from elapsed minutes:
+ * it starts only when the source itself moves the match into extra time (or the administrator does).
  */
 export function mapFeedState(
   fixture: FeedFixture,
   options: { period: string | null | undefined; halfMinutes: number | null | undefined; swapped: boolean; now: Date },
 ): FeedState | null {
   const half = Math.max(1, Math.round(Number(options.halfMinutes) || 45)) * 60;
+  const full = half * 2;
   const extraSelected = options.period === "et1" || options.period === "et2";
   const started = fixture.pst > 0 ? new Date(fixture.pst).toISOString() : options.now.toISOString();
   const running = (rank: number, period: string, base: number): FeedState => ({
     rank, status: "live", period, timerSeconds: base, timerRunning: true, timerStartedAt: started, finished: false, shootout: null,
   });
+  const paused = (rank: number, status: string, period: string, seconds: number): FeedState => ({
+    rank, status, period, timerSeconds: seconds, timerRunning: false, timerStartedAt: null, finished: false, shootout: null,
+  });
   switch (fixture.status) {
     case "h1": return running(1, "1h", 0);
-    case "ht": return { rank: 2, status: "ht", period: "1h", timerSeconds: half, timerRunning: false, timerStartedAt: null, finished: false, shootout: null };
+    case "ht": return paused(2, "ht", "1h", half);
     case "h2": return running(3, "2h", half);
-    case "et": case "e1": case "e2": case "etb": case "pso":
-      return { rank: 4, status: "live", period: extraSelected ? options.period ?? "2h" : "2h", timerSeconds: half * 2, timerRunning: true, timerStartedAt: options.now.toISOString(), finished: false, shootout: null };
+    case "et": return paused(4, "etwait", "2h", full);
+    case "e1": return running(5, "et1", full);
+    case "e2": return running(6, "et2", full + 900);
+    case "etb": case "pso": return paused(7, "live", "et2", full + 1800);
     case "ft": {
+      const extra = extraSelected || fixture.et === true || fixture.pso != null;
       const pens = fixture.pso ? { home: options.swapped ? fixture.pso.a : fixture.pso.h, away: options.swapped ? fixture.pso.h : fixture.pso.a } : null;
       return {
         rank: 9,
-        status: pens ? "pen" : extraSelected ? "aet" : "ft",
-        period: extraSelected ? options.period ?? "2h" : "2h",
-        timerSeconds: extraSelected ? half * 2 + 1800 : half * 2,
+        status: pens ? "pen" : extra ? "aet" : "ft",
+        period: extraSelected ? options.period ?? "et2" : extra ? "et2" : "2h",
+        timerSeconds: extra ? full + 1800 : full,
         timerRunning: false, timerStartedAt: null, finished: true, shootout: pens,
       };
     }
@@ -222,7 +228,7 @@ export function mapFeedEvents(
   const clubs = new Set(teamByClub.keys());
   const mine = (item: { comp: string; r: number }, ...names: string[]) =>
     item.comp === fixture.comp && item.r === fixture.round && names.every((name) => clubs.has(normalizeClub(name)));
-  const extraTime = fixture.et === true;
+  const extraTime = fixture.et === true || fixture.pso != null || ["et", "e1", "e2", "etb", "pso"].includes(fixture.status);
   const clock = (m: number, x: number) => {
     let minute = Math.max(0, Math.floor(m));
     let extra = Math.max(0, Math.floor(x));
@@ -436,4 +442,27 @@ export function buildFeedLineup(
     for (const name of bench) if (name.trim() && !starterKeys.has(normalizeFeedName(name))) push(name.trim(), false);
   });
   return result;
+}
+
+/** 365Scores club numbers for the Zain Premier League, keyed by the club name the app stores (statistics only). */
+const STATS_CLUBS: Record<string, number> = {
+  "الكويت": 10290, "كاظمة": 10293, "القادسية": 10292, "الساحل": 10833, "العربي": 10297, "السالمية": 10291,
+  "الجهراء": 10294, "الفحيحيل": 10552, "النصر": 10296, "الصليبخات": 10295, "التضامن": 14242, "الشباب": 10835,
+};
+export const STATS_COMPETITION = 5473;
+
+export function statsClubId(nameAr: string | null | undefined): number | null {
+  return STATS_CLUBS[normalizeClub(nameAr)] ?? null;
+}
+
+const statsGameSchema = z.object({
+  id: z.number(), competitionId: z.number(),
+  homeCompetitor: z.object({ id: z.number() }), awayCompetitor: z.object({ id: z.number() }),
+});
+
+/** The statistics provider's game for one of our fixtures: same competition and the same two clubs on the same sides. */
+export function pickStatsGame(payload: unknown, homeId: number, awayId: number): number | null {
+  const games = list(statsGameSchema).parse((payload as { games?: unknown } | null)?.games);
+  const matches = games.filter((game) => game.competitionId === STATS_COMPETITION && game.homeCompetitor.id === homeId && game.awayCompetitor.id === awayId);
+  return matches.length === 1 ? matches[0]?.id ?? null : null;
 }

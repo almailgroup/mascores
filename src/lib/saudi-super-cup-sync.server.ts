@@ -77,7 +77,7 @@ async function fetchSourceGame(externalId: string): Promise<SourceGame> {
   return parseSourceGame(payload.game);
 }
 
-async function fetchSourceStats(externalId: string) {
+export async function fetchSourceStats(externalId: string) {
   const response = await fetch(`${STATS_API}${encodeURIComponent(externalId)}`, {
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(12_000),

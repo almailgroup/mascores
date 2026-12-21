@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildFeedLineup, eventSignature, findFeedFixture, mapFeedEvents, mapFeedState, matchRank, normalizeClub,
-  parseFeed, planEventChanges, playerLinkKey, type EventRow, type SyncedEvents,
+  parseFeed, pickStatsGame, planEventChanges, playerLinkKey, statsClubId, type EventRow, type SyncedEvents,
 } from "./kuwait-live-sync";
 
 const HOME = "team-kuwait";
@@ -39,10 +39,13 @@ describe("match phase", () => {
     expect(state("h2", "1h", { pst })).toMatchObject({ status: "live", period: "2h", timerSeconds: 2700 });
     expect(state("ht", "1h")).toMatchObject({ status: "ht", timerRunning: false, timerSeconds: 2700 });
   });
-  it("never starts extra time by itself, even when the source is in extra time", () => {
-    for (const phase of ["et", "e1", "e2", "etb", "pso"]) expect(state(phase, "2h")).toMatchObject({ status: "live", period: "2h" });
-    expect(state("e1", "et1")?.period).toBe("et1");
-    expect(state("ft", "2h", { et: true })).toMatchObject({ status: "ft", period: "2h", timerSeconds: 5400 });
+  it("follows the source into extra time, and never invents it from a long second half", () => {
+    expect(state("h2", "2h", { add2: 40 })).toMatchObject({ status: "live", period: "2h" });
+    expect(state("et", "2h")).toMatchObject({ status: "etwait", timerRunning: false, timerSeconds: 5400 });
+    expect(state("e1", "2h")).toMatchObject({ status: "live", period: "et1", timerSeconds: 5400, timerRunning: true });
+    expect(state("e2", "et1")).toMatchObject({ status: "live", period: "et2", timerSeconds: 6300 });
+    expect(state("ft", "2h")).toMatchObject({ status: "ft", period: "2h", timerSeconds: 5400 });
+    expect(state("ft", "2h", { et: true })).toMatchObject({ status: "aet", period: "et2", timerSeconds: 7200 });
     expect(state("ft", "et2")).toMatchObject({ status: "aet", period: "et2" });
   });
   it("reports a shootout result for the right sides", () => {
@@ -53,6 +56,8 @@ describe("match phase", () => {
     expect(matchRank("scheduled", null)).toBe(0);
     expect(matchRank("live", "2h")).toBeGreaterThan(matchRank("ht", "1h"));
     expect(matchRank("ft", "2h")).toBe(9);
+    expect(matchRank("live", "et1")).toBeGreaterThan(matchRank("etwait", "2h"));
+    expect(matchRank("live", "et2")).toBeGreaterThan(matchRank("live", "et1"));
   });
 });
 
@@ -138,5 +143,19 @@ describe("lineups", () => {
     expect(bench.unmatched).toEqual([]);
     expect(bench.skippedBench).toEqual(["غريب"]);
     expect(bench.rows.filter((row) => !row.is_starting).map((row) => row.player_id)).toEqual(["sub-known"]);
+  });
+});
+
+describe("league statistics fixture", () => {
+  const game = (id: number, home: number, away: number, competitionId = 5473) => ({ id, competitionId, homeCompetitor: { id: home }, awayCompetitor: { id: away } });
+  it("finds the same two clubs on the same sides in the Premier League only", () => {
+    expect(statsClubId("نادي الكويت")).toBe(10290);
+    expect(statsClubId("نادي الصليبيخات")).toBe(10295);
+    expect(statsClubId("نادي خيطان")).toBeNull();
+    const payload = { games: [game(1, 10290, 10552), game(2, 10552, 10290), game(3, 10290, 10552, 6344)] };
+    expect(pickStatsGame(payload, 10290, 10552)).toBe(1);
+    expect(pickStatsGame(payload, 10293, 10552)).toBeNull();
+    expect(pickStatsGame({ games: [game(1, 10290, 10552), game(4, 10290, 10552)] }, 10290, 10552)).toBeNull();
+    expect(pickStatsGame({}, 10290, 10552)).toBeNull();
   });
 });

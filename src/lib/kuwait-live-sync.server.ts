@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { scoreThroughEvent } from "./saudi-super-cup-sync";
-import { claimLink, finishLink, stateObject, updateMatch } from "./saudi-super-cup-sync.server";
+import type { Json } from "@/integrations/supabase/types";
+import { mapSourceStats, scoreThroughEvent } from "./saudi-super-cup-sync";
+import { claimLink, fetchSourceStats, finishLink, stateObject, updateMatch } from "./saudi-super-cup-sync.server";
 import {
   KUWAIT_COMPETITIONS,
   KUWAIT_PROVIDER,
@@ -14,8 +15,10 @@ import {
   normalizeClub,
   matchRank,
   parseFeed,
+  pickStatsGame,
   planEventChanges,
   playerLinkKey,
+  statsClubId,
   type EventRow,
   type Feed,
   type FeedEvent,
@@ -42,6 +45,7 @@ export type KuwaitSyncSummary = {
   updated: number;
   events: number;
   lineups: number;
+  stats: number;
   unlinked: number;
   skipped: number;
   errors: number;
@@ -159,7 +163,7 @@ async function syncOne(ctx: Context, link: LinkRow, match: MatchRow, located: No
   try {
     lineupSaved = await saveLineup(ctx, match, lineup, mapped.finished);
 
-    if (!mapped.finished && mapped.rank > ourRank && mapped.rank < 4) {
+    if (!mapped.finished && mapped.rank > ourRank) {
       await updateMatch(db, match, {
         status: mapped.status,
         period: mapped.period,
@@ -167,12 +171,6 @@ async function syncOne(ctx: Context, link: LinkRow, match: MatchRow, located: No
         timer_running: mapped.timerRunning,
         timer_started_at: mapped.timerStartedAt,
         live_minute: Math.floor(mapped.timerSeconds / 60),
-      });
-    } else if (mapped.rank === 4 && ourRank < 3) {
-      // Beyond normal time in the source but we never reached the second half: resume there, never in extra time.
-      await updateMatch(db, match, {
-        status: "live", period: "2h", timer_elapsed_seconds: mapped.timerSeconds,
-        timer_running: true, timer_started_at: now.toISOString(), live_minute: Math.floor(mapped.timerSeconds / 60),
       });
     }
 
@@ -249,10 +247,49 @@ async function syncOne(ctx: Context, link: LinkRow, match: MatchRow, located: No
   };
 }
 
+function ddmmyyyy(day: string): string {
+  const [year, month, date] = day.split("-");
+  return `${date}/${month}/${year}`;
+}
+
+/**
+ * Team statistics for a Zain Premier League match come from 365Scores (the live source has none).
+ * They change every minute, so this runs on its own, whether or not the live source changed.
+ */
+async function syncLeagueStats(db: Db, match: MatchRow, homeAr: string | null, awayAr: string | null, now: Date): Promise<boolean> {
+  const homeId = statsClubId(homeAr);
+  const awayId = statsClubId(awayAr);
+  if (homeId == null || awayId == null) return false;
+  const { data: link, error: linkError } = await db.from("match_sync_links").select("*").eq("match_id", match.id).maybeSingle();
+  if (linkError || !link || link.provider !== KUWAIT_PROVIDER) return false;
+  let gameId = typeof stateObject(link)["stats_game"] === "number" ? stateObject(link)["stats_game"] as number : null;
+  if (gameId == null) {
+    const day = match.kickoff_at ? kuwaitDay(new Date(match.kickoff_at)) : match.kickoff_date;
+    if (!day) return false;
+    const response = await fetch(`https://webws.365scores.com/web/games/?appTypeId=5&langId=1&timezoneName=Asia/Kuwait&competitions=5473&startDate=${ddmmyyyy(day)}&endDate=${ddmmyyyy(day)}`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) throw new Error(`Statistics fixture request failed (${response.status})`);
+    gameId = pickStatsGame(await response.json(), homeId, awayId);
+    if (gameId == null) return false;
+    // Re-read so a state saved by the live pass in the meantime is not overwritten.
+    const { data: fresh } = await db.from("match_sync_links").select("state").eq("match_id", match.id).maybeSingle();
+    const state = fresh?.state && typeof fresh.state === "object" && !Array.isArray(fresh.state) ? fresh.state as Record<string, Json | undefined> : {};
+    const { error } = await db.from("match_sync_links").update({ state: { ...state, stats_game: gameId } as NonNullable<Json> }).eq("match_id", match.id);
+    if (error) throw new Error("Could not remember the statistics fixture");
+  }
+  const stats = mapSourceStats(await fetchSourceStats(String(gameId)), homeId, awayId);
+  if (!stats.length) return false;
+  const { error } = await db.rpc("sync_source_match_stats", { _match: match.id, _stats: stats as unknown as Json });
+  if (error) throw new Error("Could not save match statistics");
+  return true;
+}
+
 export async function runKuwaitLiveSync(db: Db, options: { now?: Date; force?: boolean; matchId?: string } = {}): Promise<KuwaitSyncSummary> {
   const now = options.now ?? new Date();
   const force = options.force ?? false;
-  const summary: KuwaitSyncSummary = { candidates: 0, checked: 0, updated: 0, events: 0, lineups: 0, unlinked: 0, skipped: 0, errors: 0 };
+  const summary: KuwaitSyncSummary = { candidates: 0, checked: 0, updated: 0, events: 0, lineups: 0, stats: 0, unlinked: 0, skipped: 0, errors: 0 };
 
   const { data: competitions, error: competitionError } = await db.from("competitions")
     .select("id,slug")
@@ -297,13 +334,28 @@ export async function runKuwaitLiveSync(db: Db, options: { now?: Date; force?: b
     return force || options.matchId != null || !link || !stampUpdated || stateObject(link)["feed_updated"] !== stampUpdated;
   });
   summary.skipped += ours.length - due.length;
-  if (!due.length) return summary;
 
-  const feed = parseFeed(await fetchJson(FEED_URL, now));
-  const teamIds = [...new Set(due.flatMap((match) => [match.home_team_id, match.away_team_id]).filter((id): id is string => id != null))];
+  const teamIds = [...new Set(ours.flatMap((match) => [match.home_team_id, match.away_team_id]).filter((id): id is string => id != null))];
   const { data: teams, error: teamError } = await db.from("teams").select("id,name_ar").in("id", teamIds);
   if (teamError) throw new Error("Could not read the clubs");
   const arabic = new Map((teams ?? []).map((team) => [team.id, team.name_ar]));
+  const statsPass = async () => {
+    for (const match of ours) {
+      if (slugById.get(match.competition_id ?? "") !== "zain-premier-league") continue;
+      const playing = ["live", "ht", "etwait"].includes(match.status);
+      const settling = match.completed_at != null && now.getTime() - Date.parse(match.completed_at) <= LINEUP_AFTER_FINAL_MS;
+      if (!playing && !settling && !(options.matchId && force)) continue;
+      try {
+        if (await syncLeagueStats(db, match, arabic.get(match.home_team_id ?? "") ?? null, arabic.get(match.away_team_id ?? "") ?? null, now)) summary.stats += 1;
+      } catch (error) {
+        // Statistics are an extra: a failure there never holds back goals or the score.
+        console.error(`[kuwait-sync] statistics ${match.id}: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+  };
+  if (!due.length) { await statsPass(); return summary; }
+
+  const feed = parseFeed(await fetchJson(FEED_URL, now));
 
 
   for (const match of due) {
@@ -357,5 +409,6 @@ export async function runKuwaitLiveSync(db: Db, options: { now?: Date; force?: b
       console.error(`[kuwait-sync] ${match.id}: ${message}`);
     }
   }
+  await statsPass();
   return summary;
 }
