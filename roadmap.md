@@ -218,3 +218,10 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 ## Dec 20 temporary bench and pitch
 - [x] Add the two sourced unknown bench players as temporary players and include them in the match
 - [x] Restore the requested pitch lineup display and verify both team views at phone size
+
+## Dec 21 MFSoccer live connection (owner: source must be MFSoccer itself)
+- [x] Link MFSoccer player names to existing squad players (private identity links)
+- [x] Automatic live updates from MFSoccer for Zain Premier League, Emir Cup and Crown Prince Cup: status, clock, score, goals, cards, substitutions, lineups
+- [x] Per-minute schedule and a check against upcoming fixtures (full replay verified on a muted test match, then removed)
+- [ ] Publish so the schedule reaches the new updater; first real match is the Emir Cup semi-finals on 24 Dec
+- [ ] First-division cup clubs (Khaitan, Burgan, Shamiya, Sporty, Ittihad Al Shorta, Yarmouk, Jazeera) have few or no squad players: their goals arrive with the club only; names listed in scripts/mfsoccer-player-links-unresolved.json

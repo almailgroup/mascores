@@ -1,0 +1,1224 @@
+{
+ "source": "https://mfsoccer.com/api/doc/2026-2027",
+ "method": "scripts/mfsoccer_player_links.py",
+ "note": "Private identity links only; source attribution is never shown in the app.",
+ "unresolved": [
+  {
+   "club": "اتحاد الشرطة",
+   "name": "ابراهيم صمودين",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "جان باكوكيكي",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "خالد دحبور",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "سالم الهولي",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "سعد العازمي",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "سلمان دشتي",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "عبدالرحمن الطراروه",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "عبدالله ماجود",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "عمر زكري",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "فايز الظفيري",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "متعب المطيري",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "محمد الديحاني",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "محمد الكندري",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "محمد المرشاد",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "محمد المطيري",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "محمد عبدالجليل",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "مكي القلاف",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "نداي اوسينو",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "نواف جراح",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "ياسر النجار",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "يعقوبا دومبيا",
+   "best": []
+  },
+  {
+   "club": "اتحاد الشرطة",
+   "name": "يوسف الشمري",
+   "best": []
+  },
+  {
+   "club": "التضامن",
+   "name": "بيريرا",
+   "best": [
+    [
+     5.42,
+     "Pierre Desiré Zebli"
+    ],
+    [
+     4.2,
+     "Abdulrahman Al Rashidi"
+    ]
+   ]
+  },
+  {
+   "club": "الجزيرة",
+   "name": "أحمد منصور",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "بدر عبدالمحسن",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "تشارلز ياو",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "حسن حسون",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "سعود بدر",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "سيديبي صومايلا",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "شون كومولافي",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "علي فورد",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "عمر يوسف",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "فهد زياد",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "لويس إنريكي",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "محمد صلاح",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "محمد عبدالامير",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "مروان زيلا",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "مشعل إبراهيم",
+   "best": []
+  },
+  {
+   "club": "الجزيرة",
+   "name": "مشعل حمد",
+   "best": []
+  },
+  {
+   "club": "الساحل",
+   "name": "عبدالرحمن العتيبي",
+   "best": [
+    [
+     2.29,
+     "Abdulrahman Al Daihani"
+    ],
+    [
+     1.67,
+     "Mohammed Al Otaibi"
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "أكبر محمد",
+   "best": [
+    [
+     0.75,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "خالد الدوسري",
+   "best": [
+    [
+     0.67,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "خالد حسن",
+   "best": [
+    [
+     0.38,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "عبدالعزيز الصابري",
+   "best": [
+    [
+     0.67,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "علي باش",
+   "best": [
+    [
+     0.46,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "محمد الشايجي",
+   "best": [
+    [
+     1.06,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "محمد محيسن",
+   "best": [
+    [
+     1.06,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "مشاري البحري",
+   "best": [
+    [
+     0.71,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "منور المطيري",
+   "best": [
+    [
+     1.06,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الشامية",
+   "name": "يوسف الفجي",
+   "best": [
+    [
+     2.3,
+     "Othman Al Faylakawi "
+    ]
+   ]
+  },
+  {
+   "club": "الصليبخات",
+   "name": "عثمان الفيلكاوي",
+   "best": [
+    [
+     1.5,
+     "Ahmad Al Fahad"
+    ],
+    [
+     1.2,
+     "Fahad Al Houli"
+    ]
+   ]
+  },
+  {
+   "club": "العربي",
+   "name": "يوسف اللنقاوي",
+   "best": [
+    [
+     1.29,
+     "Soud Al Anbari"
+    ],
+    [
+     1.2,
+     "Hussain Al Aryan"
+    ]
+   ]
+  },
+  {
+   "club": "الفحيحيل",
+   "name": "محمد خالد",
+   "best": [
+    [
+     2.82,
+     "Mohammed Khaled"
+    ],
+    [
+     1.76,
+     "Mohammad Al Faresi"
+    ]
+   ]
+  },
+  {
+   "club": "النصر",
+   "name": "أحمد الدوسري",
+   "best": [
+    [
+     2.12,
+     "Mohammad Al Adwani"
+    ],
+    [
+     1.88,
+     "Ahmad Al Rashidi"
+    ]
+   ]
+  },
+  {
+   "club": "اليرموك",
+   "name": "أحمد علاء عبده",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "إدواردو دي أوليفيرا",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "جواو فيتور سانتوس",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "حسين ماتقي",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "خزام الخزام",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "عبدالرحمن الحربي",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "عبدالرحمن الحسينان",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "عبدالرحمن كرم",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "عثمان الدوسري",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "فرنك لاندري",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "ماجد العنزي",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "محمد بور",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "ميكوس سانتوس",
+   "best": []
+  },
+  {
+   "club": "اليرموك",
+   "name": "ميلان دوكيتش",
+   "best": []
+  },
+  {
+   "club": "برقان",
+   "name": "ابراهيم فراس",
+   "best": [
+    [
+     1.12,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.75,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "الشاذلي",
+   "best": [
+    [
+     0.8,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.8,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "ايمانويل",
+   "best": [
+    [
+     1.38,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.92,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "بدر جمال",
+   "best": [
+    [
+     0.8,
+     "Nasser Al Faylakawi"
+    ],
+    [
+     0.4,
+     "Emmanuel Evaristus "
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "براك العنزي",
+   "best": [
+    [
+     0.8,
+     "Nasser Al Faylakawi"
+    ],
+    [
+     0.4,
+     "Emmanuel Evaristus "
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "حيدر ستار",
+   "best": [
+    [
+     1.2,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.4,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "سوليفان لخامي",
+   "best": [
+    [
+     1.67,
+     "Nasser Al Faylakawi"
+    ],
+    [
+     0.67,
+     "Emmanuel Evaristus "
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "سيدني اوبيسا",
+   "best": [
+    [
+     0.8,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.8,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "طلال الحجرف",
+   "best": [
+    [
+     0.71,
+     "Nasser Al Faylakawi"
+    ],
+    [
+     0.35,
+     "Emmanuel Evaristus "
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "طلال نايف",
+   "best": [
+    [
+     0.86,
+     "Nasser Al Faylakawi"
+    ],
+    [
+     0.43,
+     "Emmanuel Evaristus "
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "عبدالرحمن الرفاعي",
+   "best": [
+    [
+     1.26,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.63,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "عبدالله الصراف",
+   "best": [
+    [
+     1.0,
+     "Nasser Al Faylakawi"
+    ],
+    [
+     0.67,
+     "Emmanuel Evaristus "
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "عبدالله سلطان",
+   "best": [
+    [
+     1.0,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.67,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "عبدالله محران",
+   "best": [
+    [
+     0.67,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.67,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "عبدالمحسن العجمي",
+   "best": [
+    [
+     0.95,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.63,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "علي درويش",
+   "best": [
+    [
+     1.2,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.8,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "فهد الحربي",
+   "best": [
+    [
+     0.75,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.75,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "فواز جدعان",
+   "best": [
+    [
+     0.8,
+     "Nasser Al Faylakawi"
+    ],
+    [
+     0.4,
+     "Emmanuel Evaristus "
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "مشاري السوادي",
+   "best": [
+    [
+     1.41,
+     "Nasser Al Faylakawi"
+    ],
+    [
+     1.06,
+     "Emmanuel Evaristus "
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "موكوبا اعدفان",
+   "best": [
+    [
+     0.71,
+     "Emmanuel Evaristus "
+    ],
+    [
+     0.71,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "ناصر البلوشي",
+   "best": [
+    [
+     2.0,
+     "Nasser Al Faylakawi"
+    ],
+    [
+     1.0,
+     "Emmanuel Evaristus "
+    ]
+   ]
+  },
+  {
+   "club": "برقان",
+   "name": "ناصر العجمي",
+   "best": [
+    [
+     2.3,
+     "Emmanuel Evaristus "
+    ],
+    [
+     1.6,
+     "Nasser Al Faylakawi"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "ابراهيم جاي",
+   "best": [
+    [
+     1.2,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "أحمد نزال",
+   "best": [
+    [
+     0.38,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "ايمانويل",
+   "best": [
+    [
+     0.43,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "تركي الشمري",
+   "best": [
+    [
+     1.0,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "حسين حميدي",
+   "best": [
+    [
+     1.12,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "حميد الحسن",
+   "best": [
+    [
+     1.41,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "خالد العتيبي",
+   "best": [
+    [
+     1.06,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "راضي جمال",
+   "best": [
+    [
+     0.8,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "سان بير",
+   "best": [
+    [
+     0.86,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "شيما",
+   "best": [
+    [
+     0.92,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "ضاحي الشمري",
+   "best": [
+    [
+     1.41,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "طلال الأنصاري",
+   "best": [
+    [
+     0.71,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "عبدالرضا شهاب",
+   "best": [
+    [
+     2.84,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "عبدالله ماوي",
+   "best": [
+    [
+     1.41,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "عمرو حماده",
+   "best": [
+    [
+     1.06,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "فهد جمال",
+   "best": [
+    [
+     0.38,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "فواز المطيري",
+   "best": [
+    [
+     0.71,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "كريستنان",
+   "best": [
+    [
+     0.75,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "مبارك المطيري",
+   "best": [
+    [
+     0.67,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "محمد الموسوي",
+   "best": [
+    [
+     0.95,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "محمد عبيد",
+   "best": [
+    [
+     0.75,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "محمد هادي",
+   "best": [
+    [
+     0.75,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "مشاري الكندري",
+   "best": [
+    [
+     0.63,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "ناصر سالم",
+   "best": [
+    [
+     0.38,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "وليد التورة",
+   "best": [
+    [
+     1.33,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "خيطان",
+   "name": "يوسف النمش",
+   "best": [
+    [
+     1.0,
+     "Abdulredha Shehab"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "ابراهيم التميمي",
+   "best": [
+    [
+     2.56,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "احمد سالم",
+   "best": [
+    [
+     0.8,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "بدر المطيري",
+   "best": [
+    [
+     1.5,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "خالد محسن",
+   "best": [
+    [
+     1.06,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "ريتشارد باتونج",
+   "best": [
+    [
+     0.9,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "سليمان العلي",
+   "best": [
+    [
+     1.2,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "عبدالرحمن الطليحي",
+   "best": [
+    [
+     1.8,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "عبدالعزيز الحجي",
+   "best": [
+    [
+     1.76,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "عبدالعزيز العوضي",
+   "best": [
+    [
+     1.41,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "عبدالعزيز المطيري",
+   "best": [
+    [
+     1.67,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "عبدالعزيز الهزاع",
+   "best": [
+    [
+     1.76,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "عمر المطيري",
+   "best": [
+    [
+     0.4,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "عمر سالم",
+   "best": [
+    [
+     0.43,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "فيصل الحسيني",
+   "best": [
+    [
+     1.5,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "محمد الملا",
+   "best": [
+    [
+     0.75,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "مزيد المطيري",
+   "best": [
+    [
+     1.12,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "يوسف الموبل",
+   "best": [
+    [
+     0.71,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "سبورتي",
+   "name": "يوسف ماضي",
+   "best": [
+    [
+     0.43,
+     "Abdullah Bahman"
+    ]
+   ]
+  },
+  {
+   "club": "e62bea24-9251-4e69-b03b-b0f3fae6618f",
+   "name": "ناصر الفيلكاوي",
+   "why": "same player as ناصر الفيلكاوي"
+  },
+  {
+   "club": "598d82e7-8002-4423-9468-d58ec371907c",
+   "name": "بدر طارق",
+   "why": "same player as بدر طارق"
+  },
+  {
+   "club": "598d82e7-8002-4423-9468-d58ec371907c",
+   "name": "شيلدون",
+   "why": "same player as شيلدون"
+  },
+  {
+   "club": "8d6cb3fe-6e3d-4cdc-af60-ea9de938d174",
+   "name": "عبدالله العوضي",
+   "why": "same player as عبدالله العوضي"
+  },
+  {
+   "club": "8d6cb3fe-6e3d-4cdc-af60-ea9de938d174",
+   "name": "غابرييل اوروك",
+   "why": "same player as غابرييل اوروك"
+  }
+ ]
+}

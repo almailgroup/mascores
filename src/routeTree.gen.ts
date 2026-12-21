@@ -54,6 +54,7 @@ import { Route as VoiceMessagesRouteImport } from './routes/voice_.messages'
 import { Route as VoiceProfileRouteImport } from './routes/voice_.profile'
 import { Route as VoiceRecordingsRouteImport } from './routes/voice_.recordings'
 import { Route as VoiceSearchRouteImport } from './routes/voice_.search'
+import { Route as ApiPublicKuwaitLiveSyncRouteImport } from './routes/api/public/kuwait-live-sync'
 import { Route as ApiPublicSaudiSuperCupSyncRouteImport } from './routes/api/public/saudi-super-cup-sync'
 import { Route as MatchesIdChatRouteImport } from './routes/matches_.$id.chat'
 import { Route as MatchesIdOverlayRouteImport } from './routes/matches_.$id.overlay'
@@ -283,6 +284,11 @@ const VoiceSearchRoute = VoiceSearchRouteImport.update({
   path: '/voice/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicKuwaitLiveSyncRoute = ApiPublicKuwaitLiveSyncRouteImport.update({
+  id: '/api/public/kuwait-live-sync',
+  path: '/api/public/kuwait-live-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSaudiSuperCupSyncRoute =
   ApiPublicSaudiSuperCupSyncRouteImport.update({
     id: '/api/public/saudi-super-cup-sync',
@@ -346,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/feedback/': typeof FeedbackIndexRoute
   '/news/': typeof NewsIndexRoute
   '/voice/': typeof VoiceIndexRoute
+  '/api/public/kuwait-live-sync': typeof ApiPublicKuwaitLiveSyncRoute
   '/api/public/saudi-super-cup-sync': typeof ApiPublicSaudiSuperCupSyncRoute
   '/matches/$id/chat': typeof MatchesIdChatRoute
   '/matches/$id/overlay': typeof MatchesIdOverlayRoute
@@ -396,6 +403,7 @@ export interface FileRoutesByTo {
   '/feedback': typeof FeedbackIndexRoute
   '/news': typeof NewsIndexRoute
   '/voice': typeof VoiceIndexRoute
+  '/api/public/kuwait-live-sync': typeof ApiPublicKuwaitLiveSyncRoute
   '/api/public/saudi-super-cup-sync': typeof ApiPublicSaudiSuperCupSyncRoute
   '/matches/$id/chat': typeof MatchesIdChatRoute
   '/matches/$id/overlay': typeof MatchesIdOverlayRoute
@@ -447,6 +455,7 @@ export interface FileRoutesById {
   '/feedback/': typeof FeedbackIndexRoute
   '/news/': typeof NewsIndexRoute
   '/voice/': typeof VoiceIndexRoute
+  '/api/public/kuwait-live-sync': typeof ApiPublicKuwaitLiveSyncRoute
   '/api/public/saudi-super-cup-sync': typeof ApiPublicSaudiSuperCupSyncRoute
   '/matches_/$id/chat': typeof MatchesIdChatRoute
   '/matches_/$id/overlay': typeof MatchesIdOverlayRoute
@@ -499,6 +508,7 @@ export interface FileRouteTypes {
     | '/feedback/'
     | '/news/'
     | '/voice/'
+    | '/api/public/kuwait-live-sync'
     | '/api/public/saudi-super-cup-sync'
     | '/matches/$id/chat'
     | '/matches/$id/overlay'
@@ -549,6 +559,7 @@ export interface FileRouteTypes {
     | '/feedback'
     | '/news'
     | '/voice'
+    | '/api/public/kuwait-live-sync'
     | '/api/public/saudi-super-cup-sync'
     | '/matches/$id/chat'
     | '/matches/$id/overlay'
@@ -599,6 +610,7 @@ export interface FileRouteTypes {
     | '/feedback/'
     | '/news/'
     | '/voice/'
+    | '/api/public/kuwait-live-sync'
     | '/api/public/saudi-super-cup-sync'
     | '/matches_/$id/chat'
     | '/matches_/$id/overlay'
@@ -648,6 +660,7 @@ export interface RootRouteChildren {
   FeedbackIndexRoute: typeof FeedbackIndexRoute
   NewsIndexRoute: typeof NewsIndexRoute
   VoiceIndexRoute: typeof VoiceIndexRoute
+  ApiPublicKuwaitLiveSyncRoute: typeof ApiPublicKuwaitLiveSyncRoute
   ApiPublicSaudiSuperCupSyncRoute: typeof ApiPublicSaudiSuperCupSyncRoute
   MatchesIdChatRoute: typeof MatchesIdChatRoute
   MatchesIdOverlayRoute: typeof MatchesIdOverlayRoute
@@ -970,6 +983,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VoiceSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/kuwait-live-sync': {
+      id: '/api/public/kuwait-live-sync'
+      path: '/api/public/kuwait-live-sync'
+      fullPath: '/api/public/kuwait-live-sync'
+      preLoaderRoute: typeof ApiPublicKuwaitLiveSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/saudi-super-cup-sync': {
       id: '/api/public/saudi-super-cup-sync'
       path: '/api/public/saudi-super-cup-sync'
@@ -1050,6 +1070,7 @@ const rootRouteChildren: RootRouteChildren = {
   FeedbackIndexRoute: FeedbackIndexRoute,
   NewsIndexRoute: NewsIndexRoute,
   VoiceIndexRoute: VoiceIndexRoute,
+  ApiPublicKuwaitLiveSyncRoute: ApiPublicKuwaitLiveSyncRoute,
   ApiPublicSaudiSuperCupSyncRoute: ApiPublicSaudiSuperCupSyncRoute,
   MatchesIdChatRoute: MatchesIdChatRoute,
   MatchesIdOverlayRoute: MatchesIdOverlayRoute,

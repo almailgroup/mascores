@@ -40,7 +40,7 @@ export type SaudiSyncSummary = {
   errors: number;
 };
 
-function stateObject(link: LinkRow): Record<string, unknown> {
+export function stateObject(link: LinkRow): Record<string, unknown> {
   return link.state && typeof link.state === "object" && !Array.isArray(link.state)
     ? link.state as Record<string, unknown>
     : {};
@@ -90,12 +90,12 @@ function sourceScore(value: number): number | null {
   return Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
 }
 
-function changedPatch(match: MatchRow, patch: Record<string, unknown>): Record<string, unknown> {
+function changedPatch(match: { id: string }, patch: Record<string, unknown>): Record<string, unknown> {
   const current = match as unknown as Record<string, unknown>;
   return Object.fromEntries(Object.entries(patch).filter(([key, value]) => !Object.is(current[key], value)));
 }
 
-async function updateMatch(db: Db, match: MatchRow, patch: Record<string, unknown>): Promise<void> {
+export async function updateMatch(db: Db, match: { id: string }, patch: Record<string, unknown>): Promise<void> {
   const changed = changedPatch(match, patch);
   if (!Object.keys(changed).length) return;
   const { error } = await db.from("matches").update(changed as never).eq("id", match.id);
@@ -103,7 +103,7 @@ async function updateMatch(db: Db, match: MatchRow, patch: Record<string, unknow
   Object.assign(match, changed);
 }
 
-async function claimLink(db: Db, link: LinkRow, now: Date): Promise<boolean> {
+export async function claimLink(db: Db, link: LinkRow, now: Date): Promise<boolean> {
   const staleBefore = new Date(now.getTime() - 55_000).toISOString();
   const { data, error } = await db.from("match_sync_links")
     .update({ last_started_at: now.toISOString() })
@@ -115,7 +115,7 @@ async function claimLink(db: Db, link: LinkRow, now: Date): Promise<boolean> {
   return data != null;
 }
 
-async function finishLink(
+export async function finishLink(
   db: Db,
   link: LinkRow,
   now: Date,
