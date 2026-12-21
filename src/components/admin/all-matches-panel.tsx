@@ -1,3 +1,4 @@
+import { useAdminAbility } from "@/lib/admin-ability";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase, type Match, type Team } from "@/lib/db";
@@ -18,6 +19,7 @@ export const missingResult = (m: Pick<Match, "kickoff_at" | "status">, now = Dat
 
 /** Every match from every competition, one day at a time, with missing results flagged. */
 export function AllMatchesPanel() {
+  const { noMatchCompetitionIds } = useAdminAbility();
   const [day, setDay] = useState(() => startOfDay(new Date()));
   const [calOpen, setCalOpen] = useState(false);
   const [editing, setEditing] = useState<Match | null>(null);
@@ -67,12 +69,13 @@ export function AllMatchesPanel() {
   const groups = useMemo(() => {
     const map = new Map<string, { comp: Row["competitions"]; rows: Row[] }>();
     for (const r of dayQ.data ?? []) {
+      if (r.competition_id && noMatchCompetitionIds.includes(r.competition_id)) continue;
       const k = r.competition_id ?? "none";
       if (!map.has(k)) map.set(k, { comp: r.competitions, rows: [] });
       map.get(k)!.rows.push(r);
     }
     return [...map.values()].sort((a, b) => (a.comp?.sort_order ?? 999) - (b.comp?.sort_order ?? 999) || (a.comp?.name ?? "").localeCompare(b.comp?.name ?? ""));
-  }, [dayQ.data]);
+  }, [dayQ.data, noMatchCompetitionIds]);
 
   const totalMissing = missingQ.data?.length ?? 0;
   const close = () => { setEditing(null); dayQ.refetch(); missingQ.refetch(); };

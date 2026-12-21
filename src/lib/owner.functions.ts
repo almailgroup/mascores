@@ -96,17 +96,20 @@ export type ManagedUser = {
   grants: { id: string; scope: GrantScope; teamId: string | null; teamName: string | null; requiresApproval: boolean }[];
   /** Empty means every competition; otherwise only these competitions. */
   competitionIds: string[];
+  /** Competitions whose matches this person may not open, add or edit. */
+  noMatchCompetitionIds: string[];
 };
 
 export const listManagedUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ManagedUser[]> => {
     const admin = await ownerAdmin(context.claims as Record<string, unknown>);
-    const [{ data: grants }, { data: profiles }, { data: teams }, { data: comps }] = await Promise.all([
+    const [{ data: grants }, { data: profiles }, { data: teams }, { data: comps }, { data: blocks }] = await Promise.all([
       admin.from("admin_grants").select("id,user_id,scope,team_id,requires_approval"),
       admin.from("profiles").select("id,display_name"),
       admin.from("teams").select("id,name"),
       admin.from("admin_competition_access").select("user_id,competition_id"),
+      admin.from("admin_match_blocks").select("user_id,competition_id"),
     ]);
     const teamName = new Map((teams ?? []).map((t) => [t.id, t.name]));
     const name = new Map((profiles ?? []).map((p) => [p.id, p.display_name]));
@@ -127,6 +130,7 @@ export const listManagedUsers = createServerFn({ method: "GET" })
           requiresApproval: g.requires_approval,
         })),
       competitionIds: (comps ?? []).filter((c) => c.user_id === u.id).map((c) => c.competition_id),
+      noMatchCompetitionIds: (blocks ?? []).filter((c) => c.user_id === u.id).map((c) => c.competition_id),
     }));
   });
 
@@ -147,11 +151,28 @@ async function syncCompetitionAccess(
   if (error) throw new Error(error.message);
 }
 
+/** Replaces the list of competitions whose matches one helper is kept out of. */
+async function syncMatchBlocks(
+  admin: Awaited<ReturnType<typeof ownerAdmin>>,
+  userId: string,
+  competitionIds: string[],
+  ownerId: string,
+) {
+  const wanted = [...new Set(competitionIds)];
+  await admin.from("admin_match_blocks").delete().eq("user_id", userId);
+  if (wanted.length === 0) return;
+  const { error } = await admin.from("admin_match_blocks").insert(
+    wanted.map((competition_id) => ({ user_id: userId, competition_id, created_by: ownerId })) as never,
+  );
+  if (error) throw new Error(error.message);
+}
+
 const grantSchema = z.object({
   email: z.string().email(),
   scopes: z.array(z.enum(GRANT_SCOPES)).min(1),
   teamId: z.string().uuid().nullish(),
   competitionIds: z.array(z.string().uuid()).optional(),
+  noMatchCompetitionIds: z.array(z.string().uuid()).optional(),
   requiresApproval: z.boolean().default(true),
 });
 
@@ -188,6 +209,7 @@ export const addManagedUser = createServerFn({ method: "POST" })
     );
     if (error) throw new Error(error.message);
     await syncCompetitionAccess(admin, user.id, data.competitionIds ?? [], context.userId);
+    await syncMatchBlocks(admin, user.id, data.noMatchCompetitionIds ?? [], context.userId);
     await syncAdminEntry(admin, user.id);
     const emailed = await emailSignInLink(email);
     return { ok: true as const, userId: user.id, password, emailed };
@@ -203,6 +225,7 @@ export const setManagedScopes = createServerFn({ method: "POST" })
       scopes: z.array(z.enum(GRANT_SCOPES)).min(1),
       teamId: z.string().uuid().nullish(),
       competitionIds: z.array(z.string().uuid()).optional(),
+  noMatchCompetitionIds: z.array(z.string().uuid()).optional(),
       requiresApproval: z.boolean().default(true),
     }).parse(input),
   )
@@ -229,6 +252,7 @@ export const setManagedScopes = createServerFn({ method: "POST" })
     // Keep the approval setting the same across everything they hold.
     await admin.from("admin_grants").update({ requires_approval: data.requiresApproval }).eq("user_id", data.userId).neq("scope", "rabta");
     await syncCompetitionAccess(admin, data.userId, data.competitionIds ?? [], context.userId);
+    await syncMatchBlocks(admin, data.userId, data.noMatchCompetitionIds ?? [], context.userId);
     await syncAdminEntry(admin, data.userId);
     return { ok: true as const };
   });
@@ -254,6 +278,7 @@ export const removeManagedUser = createServerFn({ method: "POST" })
     const { error } = await admin.from("admin_grants").delete().eq("user_id", data.userId).neq("scope", "rabta");
     if (error) throw new Error(error.message);
     await admin.from("admin_competition_access").delete().eq("user_id", data.userId);
+    await admin.from("admin_match_blocks").delete().eq("user_id", data.userId);
     await syncAdminEntry(admin, data.userId);
     return { ok: true as const };
   });
@@ -319,10 +344,11 @@ export const myAccess = createServerFn({ method: "GET" })
     const claims = context.claims as Record<string, unknown>;
     const email = typeof claims?.email === "string" ? claims.email.toLowerCase() : "";
     const isOwner = isOwnerEmail(email);
-    const [{ data }, { data: comps }, { data: ticketing }] = await Promise.all([
+    const [{ data }, { data: comps }, { data: ticketing }, { data: blocks }] = await Promise.all([
       context.supabase.from("admin_grants").select("scope,team_id,requires_approval"),
       context.supabase.from("admin_competition_access").select("competition_id").eq("user_id", context.userId),
       context.supabase.rpc("my_ticketing_permissions"),
+      context.supabase.from("admin_match_blocks").select("competition_id").eq("user_id", context.userId),
     ]);
     return {
       isOwner,
@@ -331,6 +357,8 @@ export const myAccess = createServerFn({ method: "GET" })
       grants: (data ?? []).map((g) => ({ scope: g.scope as GrantScope, teamId: g.team_id, requiresApproval: g.requires_approval })),
       /** Empty means no restriction. */
       competitionIds: (comps ?? []).map((c) => c.competition_id),
+      /** Competitions whose matches are closed to this account. */
+      noMatchCompetitionIds: (blocks ?? []).map((c) => c.competition_id),
     };
   });
 

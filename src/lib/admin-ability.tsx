@@ -7,9 +7,11 @@ export type AdminAbility = {
   needsApproval: boolean;
   /** Competitions this person may manage. Empty means every competition. */
   competitionIds: string[];
+  /** Competitions whose matches this person may not see or change. */
+  noMatchCompetitionIds: string[];
 };
 
-const Ctx = createContext<AdminAbility>({ isOwner: false, needsApproval: false, competitionIds: [] });
+const Ctx = createContext<AdminAbility>({ isOwner: false, needsApproval: false, competitionIds: [], noMatchCompetitionIds: [] });
 
 export function AdminAbilityProvider({ value, children }: { value: AdminAbility; children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

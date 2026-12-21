@@ -114,6 +114,7 @@ export function ManagePanel() {
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {everything ? <Pill tone="primary">Everything</Pill> : scopes.map((g) => <Pill key={g.id} tone="primary">{SCOPE_LABEL[g.scope]}{g.teamName ? ` · ${g.teamName}` : ""}</Pill>)}
                 {user.competitionIds.length > 0 && <Pill>{user.competitionIds.length} competition{user.competitionIds.length === 1 ? "" : "s"} only</Pill>}
+                {user.noMatchCompetitionIds.length > 0 && <Pill>No matches in {user.noMatchCompetitionIds.length}</Pill>}
               </div>
               <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-2">
                 <button className={actionPrimary} onClick={() => setEditing(user)}><Pencil className="h-4 w-4" /> Edit access</button>
@@ -162,6 +163,41 @@ function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (on: boo
   );
 }
 
+/** Searchable tick list of competitions, used for both competition limits. */
+function CompetitionPicker({ all, ids, setIds, title }: { all: { id: string; name: string; country: string | null; logo_url: string | null }[]; ids: string[]; setIds: (next: (ids: string[]) => string[]) => void; title: string }) {
+  const [search, setSearch] = useState("");
+  const needle = search.trim().toLowerCase();
+  const compList = all.filter((c) => !needle || `${c.name} ${c.country ?? ""}`.toLowerCase().includes(needle)).slice(0, 100);
+  return (
+      <div className="mt-4">
+        <div className="mb-2 flex items-center justify-between gap-2 px-1">
+          <span className="text-sm font-bold">{title}</span>
+          {ids.length > 0 && <button type="button" onClick={() => setIds(() => [])} className="shrink-0 text-xs font-bold text-primary">Clear</button>}
+        </div>
+        <SearchField value={search} onChange={setSearch} placeholder="Search competitions" />
+        <div className="grid gap-2 sm:grid-cols-2">
+          {compList.map((c) => {
+            const on = ids.includes(c.id);
+            return (
+              <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => setIds((ids) => (on ? ids.filter((id) => id !== c.id) : [...ids, c.id]))}
+                className={`grid min-h-16 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 p-3 text-start transition active:scale-[0.98] ${on ? "border-primary bg-primary/10" : "border-border bg-card"}`}>
+                <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-xl bg-muted p-1">
+                  {c.logo_url ? <img src={c.logo_url} alt="" loading="lazy" className="h-full w-full object-contain" /> : <Trophy className="h-5 w-5 text-muted-foreground" />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold">{c.name}</span>
+                  {c.country && <span className="block truncate text-xs text-muted-foreground">{c.country}</span>}
+                </span>
+                <span className={`grid h-7 w-7 place-items-center rounded-full transition ${on ? "bg-primary text-primary-foreground" : "border-2 border-border"}`}>{on && <Check className="h-4 w-4" />}</span>
+              </button>
+            );
+          })}
+        </div>
+        {compList.length === 0 && <p className="p-3 text-center text-xs text-muted-foreground">No matching competition.</p>}
+      </div>
+  );
+}
+
 /** One screen for adding a person or changing what they can open: three plain questions. */
 function AccessEditor({ user, onClose, onSaved }: { user: ManagedUser | null; onClose: () => void; onSaved: (created: Secret | null) => void }) {
   const held = (user?.grants ?? []).filter((g) => g.scope !== "rabta" && g.scope !== "ai");
@@ -171,7 +207,8 @@ function AccessEditor({ user, onClose, onSaved }: { user: ManagedUser | null; on
   const [teamId, setTeamId] = useState(held.find((g) => g.scope === "club_news")?.teamId ?? "");
   const [limitCompetitions, setLimitCompetitions] = useState((user?.competitionIds ?? []).length > 0);
   const [competitionIds, setCompetitionIds] = useState<string[]>(user?.competitionIds ?? []);
-  const [compSearch, setCompSearch] = useState("");
+  const [blockMatches, setBlockMatches] = useState((user?.noMatchCompetitionIds ?? []).length > 0);
+  const [noMatchIds, setNoMatchIds] = useState<string[]>(user?.noMatchCompetitionIds ?? []);
   const [requiresApproval, setRequiresApproval] = useState(user ? held.some((g) => g.requiresApproval) : true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -184,14 +221,12 @@ function AccessEditor({ user, onClose, onSaved }: { user: ManagedUser | null; on
   const chosen: GrantScope[] = level === "all" ? ["all"] : scopes;
   const needsTeam = chosen.includes("club_news");
   const toggle = (scope: GrantScope, on: boolean) => setScopes((list) => (on ? [...new Set([...list, scope])] : list.filter((item) => item !== scope)));
-  const needle = compSearch.trim().toLowerCase();
-  const compList = (comps.data ?? []).filter((c) => !needle || `${c.name} ${c.country ?? ""}`.toLowerCase().includes(needle)).slice(0, 100);
   const ready = chosen.length > 0 && (!needsTeam || !!teamId) && (!!user || /\S+@\S+\.\S+/.test(email.trim()));
 
   const submit = async () => {
     if (!ready || busy) return;
     setBusy(true); setError(null);
-    const payload = { scopes: chosen, teamId: needsTeam ? (teamId || null) : null, competitionIds: limitCompetitions ? competitionIds : [], requiresApproval };
+    const payload = { scopes: chosen, teamId: needsTeam ? (teamId || null) : null, competitionIds: limitCompetitions ? competitionIds : [], noMatchCompetitionIds: blockMatches ? noMatchIds : [], requiresApproval };
     try {
       if (user) { await save({ data: { userId: user.id, ...payload } }); toast.success("Access saved"); onSaved(null); }
       else {
@@ -250,34 +285,11 @@ function AccessEditor({ user, onClose, onSaved }: { user: ManagedUser | null; on
             <Switch on={requiresApproval} onChange={setRequiresApproval} label="Their work waits for my approval" hint="New players, teams, matches and tickets show in Admin work first" />
             <Switch on={limitCompetitions} onChange={setLimitCompetitions} label="Only certain competitions" hint={limitCompetitions ? `${competitionIds.length} chosen` : "Off — they can work on every competition"} />
           </div>
-          {limitCompetitions && (
-            <div className="mt-4">
-              <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                <span className="text-sm font-bold">Tap the competitions they may work on</span>
-                {competitionIds.length > 0 && <button type="button" onClick={() => setCompetitionIds([])} className="shrink-0 text-xs font-bold text-primary">Clear</button>}
-              </div>
-              <SearchField value={compSearch} onChange={setCompSearch} placeholder="Search competitions" />
-              <div className="grid gap-2 sm:grid-cols-2">
-                {compList.map((c) => {
-                  const on = competitionIds.includes(c.id);
-                  return (
-                    <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => setCompetitionIds((ids) => (on ? ids.filter((id) => id !== c.id) : [...ids, c.id]))}
-                      className={`grid min-h-16 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 p-3 text-start transition active:scale-[0.98] ${on ? "border-primary bg-primary/10" : "border-border bg-card"}`}>
-                      <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-xl bg-muted p-1">
-                        {c.logo_url ? <img src={c.logo_url} alt="" loading="lazy" className="h-full w-full object-contain" /> : <Trophy className="h-5 w-5 text-muted-foreground" />}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-bold">{c.name}</span>
-                        {c.country && <span className="block truncate text-xs text-muted-foreground">{c.country}</span>}
-                      </span>
-                      <span className={`grid h-7 w-7 place-items-center rounded-full transition ${on ? "bg-primary text-primary-foreground" : "border-2 border-border"}`}>{on && <Check className="h-4 w-4" />}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              {compList.length === 0 && <p className="p-3 text-center text-xs text-muted-foreground">No matching competition.</p>}
-            </div>
-          )}
+          {limitCompetitions && <CompetitionPicker all={comps.data ?? []} ids={competitionIds} setIds={setCompetitionIds} title="Tap the competitions they may work on" />}
+          <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
+            <Switch on={blockMatches} onChange={setBlockMatches} label="No matches in some competitions" hint={blockMatches ? `${noMatchIds.length} chosen` : "Off — they can open matches in every competition they have"} />
+          </div>
+          {blockMatches && <CompetitionPicker all={limitCompetitions ? (comps.data ?? []).filter((c) => competitionIds.includes(c.id)) : (comps.data ?? [])} ids={noMatchIds} setIds={setNoMatchIds} title="Tap the competitions where they cannot see, add or edit matches" />}
         </section>
 
         {error && <p className="rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">{error}</p>}

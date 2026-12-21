@@ -135,6 +135,39 @@ export type Database = {
           },
         ]
       }
+      admin_match_blocks: {
+        Row: {
+          competition_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          competition_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          competition_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_match_blocks_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_messages: {
         Row: {
           body: string
@@ -4319,6 +4352,14 @@ export type Database = {
           user_id: string
           username: string
         }[]
+      }
+      admin_match_blocked: {
+        Args: { _competition: string; _uid: string }
+        Returns: boolean
+      }
+      admin_match_blocked_for_match: {
+        Args: { _match: string; _uid: string }
+        Returns: boolean
       }
       admin_recent_pushes: {
         Args: { _limit?: number }

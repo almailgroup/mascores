@@ -254,10 +254,11 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
     { title: "Community", items: ["activity", "users", "reports", "voice", "verify", "appeals", "feedback"] },
     { title: "Tools", items: ["admin messages", "approvals", "requests", "manage", "merge", "bin", "notes", "test zone"] },
   ];
+  const noMatchIds = isOwner ? [] : (access.data?.noMatchCompetitionIds ?? []);
   const canBroadcast = isOwner || everything || scopes.has("channels") || scopes.has("matches");
 
   return (
-    <AdminAbilityProvider value={{ isOwner, needsApproval: ticketsNeedApproval, competitionIds: isOwner ? [] : (access.data?.competitionIds ?? []) }}>
+    <AdminAbilityProvider value={{ isOwner, needsApproval: ticketsNeedApproval, competitionIds: isOwner ? [] : (access.data?.competitionIds ?? []), noMatchCompetitionIds: noMatchIds }}>
     <AppShell>
         <AdminArabic />
         <div className="min-w-0">
@@ -411,14 +412,14 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             {(openComp.format === "friendly"
               ? (["overview", "teams", "matches", "media"] as const)
               : ([...(["overview", "teams", "matches", "standings"] as const), ...(openComp.has_knockout ? (["knockout"] as const) : []), ...(["awards", "media"] as const)] as const)
-            ).map((k) => (
+            ).filter((k) => k !== "matches" || !noMatchIds.includes(openComp.id)).map((k) => (
               <button key={k} onClick={() => setCompTab(k)} className={`h-9 shrink-0 rounded-full px-4 font-bold capitalize ${compTab === k ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}>{k}</button>
             ))}
           </div>
           <div className="mt-5">
-            {compTab === "overview" && <CompetitionSetup competition={openComp} season={adminSeason ?? openComp.season ?? null} onGo={setCompTab} />}
+            {compTab === "overview" && <CompetitionSetup competition={openComp} season={adminSeason ?? openComp.season ?? null} onGo={(t) => setCompTab(t === "matches" && noMatchIds.includes(openComp.id) ? "overview" : t)} />}
             {compTab === "teams" && <TeamsPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} competition={openComp} />}
-            {compTab === "matches" && <MatchesPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} friendly={openComp.format === "friendly"} />}
+            {compTab === "matches" && !noMatchIds.includes(openComp.id) && <MatchesPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} friendly={openComp.format === "friendly"} />}
             {compTab === "standings" && openComp.format !== "friendly" && <StandingsPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} />}
             {compTab === "knockout" && <KnockoutPanel competitionId={openComp.id} season={adminSeason ?? openComp.season ?? null} />}
             {compTab === "awards" && openComp.format !== "friendly" && <CompetitionAwardsManager competitionId={openComp.id} />}
