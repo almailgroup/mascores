@@ -2,14 +2,25 @@
  "description": "Khaitan SC squad photos: private originals plus face-and-shoulder crops.",
  "players": [
   {
+   "player_id": "b6880b34-8abb-5e65-afb4-67f1d43b6e71",
+   "name": "Abdulredha Shehab",
+   "source_path": "mfsoccer/khaitan-47.webp",
+   "crop": [
+    264,
+    27,
+    540,
+    303
+   ]
+  },
+  {
    "player_id": "7daf9d4d-ce4a-526e-852f-f6f25a717ed9",
    "name": "Mohammed Hadi",
    "source_path": "mfsoccer/khaitan-66.webp",
    "crop": [
-    202,
-    0,
-    588,
-    386
+    251,
+    27,
+    540,
+    316
    ]
   },
   {
@@ -17,10 +28,10 @@
    "name": "Nasser Salem",
    "source_path": "mfsoccer/khaitan-3.webp",
    "crop": [
-    218,
-    18,
-    552,
-    352
+    260,
+    43,
+    510,
+    293
    ]
   },
   {
@@ -28,10 +39,10 @@
    "name": "Khaled Al Otaibi",
    "source_path": "mfsoccer/khaitan-4.webp",
    "crop": [
-    213,
-    0,
-    593,
-    380
+    260,
+    21,
+    545,
+    306
    ]
   },
   {
@@ -39,10 +50,10 @@
    "name": "Chima Akas",
    "source_path": "mfsoccer/khaitan-11.webp",
    "crop": [
-    226,
-    11,
-    564,
-    349
+    269,
+    37,
+    522,
+    290
    ]
   },
   {
@@ -50,10 +61,10 @@
    "name": "Fawaz Al Mutairi",
    "source_path": "mfsoccer/khaitan-5.webp",
    "crop": [
-    213,
-    0,
-    583,
-    370
+    260,
+    28,
+    537,
+    305
    ]
   },
   {
@@ -61,10 +72,10 @@
    "name": "Fahad Jamal",
    "source_path": "mfsoccer/khaitan-2.webp",
    "crop": [
-    214,
-    0,
-    582,
-    368
+    260,
+    27,
+    536,
+    303
    ]
   },
   {
@@ -72,10 +83,10 @@
    "name": "Meshari Al Kandari",
    "source_path": "mfsoccer/khaitan-29.webp",
    "crop": [
-    232,
-    17,
-    572,
-    357
+    274,
+    43,
+    529,
+    298
    ]
   },
   {
@@ -83,10 +94,10 @@
    "name": "Yousef Al Namash",
    "source_path": "mfsoccer/khaitan-18.webp",
    "crop": [
-    182,
+    237,
     0,
-    616,
-    434
+    562,
+    325
    ]
   },
   {
@@ -94,10 +105,10 @@
    "name": "Turki Al Shammari",
    "source_path": "mfsoccer/khaitan-20.webp",
    "crop": [
-    210,
-    0,
-    594,
-    384
+    258,
+    27,
+    546,
+    315
    ]
   },
   {
@@ -105,10 +116,10 @@
    "name": "Mohammed Al Mousawi",
    "source_path": "mfsoccer/khaitan-12.webp",
    "crop": [
-    197,
-    0,
-    615,
-    418
+    250,
+    12,
+    563,
+    325
    ]
   },
   {
@@ -116,10 +127,10 @@
    "name": "Sang Pierre",
    "source_path": "mfsoccer/khaitan-23.webp",
    "crop": [
-    222,
-    10,
-    576,
-    364
+    267,
+    29,
+    532,
+    294
    ]
   },
   {
@@ -127,10 +138,10 @@
    "name": "Waleed Al Tawra",
    "source_path": "mfsoccer/khaitan-19.webp",
    "crop": [
-    204,
-    0,
-    592,
-    388
+    252,
+    20,
+    543,
+    311
    ]
   },
   {
@@ -138,10 +149,10 @@
    "name": "Talal Al Ansari",
    "source_path": "mfsoccer/khaitan-8.webp",
    "crop": [
-    209,
-    0,
-    589,
-    380
+    256,
+    27,
+    541,
+    312
    ]
   },
   {
@@ -149,10 +160,10 @@
    "name": "Abdullah Mawi",
    "source_path": "mfsoccer/khaitan-24.webp",
    "crop": [
-    216,
-    3,
-    584,
-    371
+    262,
+    27,
+    538,
+    303
    ]
   },
   {
@@ -160,10 +171,10 @@
    "name": "Mubarak Al Mutairi",
    "source_path": "mfsoccer/khaitan-6.webp",
    "crop": [
-    202,
-    0,
-    610,
-    408
+    253,
+    8,
+    559,
+    314
    ]
   },
   {
@@ -171,10 +182,10 @@
    "name": "Ahmad Nazzal",
    "source_path": "mfsoccer/khaitan-21.webp",
    "crop": [
-    201,
-    0,
-    593,
-    392
+    250,
+    7,
+    544,
+    301
    ]
   },
   {
@@ -182,10 +193,10 @@
    "name": "Christian Innocent",
    "source_path": "mfsoccer/khaitan-33.webp",
    "crop": [
-    232,
-    19,
-    574,
-    361
+    275,
+    42,
+    531,
+    298
    ]
   },
   {
@@ -193,10 +204,10 @@
    "name": "Dhahi Al Shammari",
    "source_path": "mfsoccer/khaitan-17.webp",
    "crop": [
-    217,
-    3,
-    577,
-    363
+    262,
+    25,
+    532,
+    295
    ]
   },
   {
@@ -204,10 +215,10 @@
    "name": "Mohammed Obaid",
    "source_path": "mfsoccer/khaitan-10.webp",
    "crop": [
-    206,
-    0,
-    598,
-    392
+    255,
+    16,
+    549,
+    310
    ]
   },
   {
@@ -215,10 +226,10 @@
    "name": "Ibrahima Gueye",
    "source_path": "mfsoccer/khaitan-99.webp",
    "crop": [
-    237,
-    22,
-    561,
-    346
+    277,
+    46,
+    520,
+    289
    ]
   },
   {
@@ -226,10 +237,10 @@
    "name": "Radhi Jamal",
    "source_path": "mfsoccer/khaitan-88.webp",
    "crop": [
-    219,
-    7,
-    577,
-    365
+    264,
+    34,
+    532,
+    302
    ]
   },
   {
@@ -237,10 +248,10 @@
    "name": "Emmanuel Mahop",
    "source_path": "mfsoccer/khaitan-9.webp",
    "crop": [
-    229,
-    0,
-    565,
-    336
+    271,
+    8,
+    523,
+    260
    ]
   },
   {
@@ -248,10 +259,10 @@
    "name": "Hameed Al Hassan",
    "source_path": "mfsoccer/khaitan-7.webp",
    "crop": [
-    221,
-    0,
-    581,
-    360
+    266,
+    10,
+    536,
+    280
    ]
   }
  ]

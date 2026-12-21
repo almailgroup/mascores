@@ -3,7 +3,7 @@
 Promotes the temporary lineup players to real squad players (same ids, so every match keeps
 its lineup and events), stores each original photo privately and writes a tight face-and-shoulder
 crop for the CDN portrait resolver. Nationalities of the five foreign players come from Al Anba
-and public player databases; the rest are locals. Amr Hamada's nationality is left empty (unverified).
+and public player databases; the rest are locals. Wingers are Forwards. Hussain Humaidi and Amr Hamada stay temporary players (owner, 2026-12-22).
 
 Usage: python3 scripts/khaitan_squad.py   # stores photos, writes crops to /tmp and prints the SQL
 Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (sandbox only), Pillow and opencv-python-headless 4.x.
@@ -21,7 +21,7 @@ H = {"apikey": KEY, "Authorization": "Bearer " + KEY, "User-Agent": "mascores-im
 OUT = "/tmp/khaitan-crops"
 # shirt, [name in the live source (its private link key), Arabic name shown when different], English name, position, country, code, born, player id, photo
 SQUAD = [
-    (47, ["عبدالرضا شهاب"], "Abdulredha Shehab", "Goalkeeper", "Kuwait", "KW", None, "b6880b34-8abb-5e65-afb4-67f1d43b6e71", False),  # keeps the admin's photo
+    (47, ["عبدالرضا شهاب"], "Abdulredha Shehab", "Goalkeeper", "Kuwait", "KW", None, "b6880b34-8abb-5e65-afb4-67f1d43b6e71", True),
     (66, ["محمد هادي"], "Mohammed Hadi", "Goalkeeper", "Kuwait", "KW", None, "7daf9d4d-ce4a-526e-852f-f6f25a717ed9", True),
     (60, ["حسين حميدي"], "Hussain Humaidi", "Goalkeeper", "Kuwait", "KW", None, "5f7c0699-81db-574b-8469-137c0c06ed15", False),
     (3, ["ناصر سالم"], "Nasser Salem", "Defender", "Kuwait", "KW", None, "162e14fb-b07f-554c-b5d5-28570da7cbf2", True),
@@ -39,11 +39,11 @@ SQUAD = [
     (24, ["عبدالله ماوي"], "Abdullah Mawi", "Midfielder", "Kuwait", "KW", None, "643067f2-4925-5bcb-bda5-6c4060b25a3b", True),
     (6, ["مبارك المطيري"], "Mubarak Al Mutairi", "Midfielder", "Kuwait", "KW", None, "340eb62f-25fe-5c23-b201-1c8cd59ed764", True),
     (21, ["أحمد نزال"], "Ahmad Nazzal", "Midfielder", "Kuwait", "KW", None, "0478fb93-0bcd-5e87-a46d-5bbc1b10613d", True),
-    (33, ["كريستنان", "كريستيان إنوسنت"], "Christian Innocent", "Midfielder", "Nigeria", "NG", None, "bb6af345-d7e9-5372-995e-d152cfe65526", True),
-    (17, ["ضاحي الشمري"], "Dhahi Al Shammari", "Midfielder", "Kuwait", "KW", None, "ddc767d4-7f6a-540b-9abf-d9ec2841d38c", True),
-    (10, ["محمد عبيد"], "Mohammed Obaid", "Midfielder", "Kuwait", "KW", "1997-12-10", "d3a76d9d-5d69-5725-b8a5-f253d934a05c", True),
-    (99, ["ابراهيم جاي", "إبراهيما جاي"], "Ibrahima Gueye", "Midfielder", "Senegal", "SN", "1994-02-27", "c1ac5ca9-ed4c-5de0-909e-70b25efebd20", True),
-    (88, ["راضي جمال"], "Radhi Jamal", "Midfielder", "Kuwait", "KW", None, "8228f579-0044-55de-8331-d028f5176e8f", True),
+    (33, ["كريستنان", "كريستيان إنوسنت"], "Christian Innocent", "Forward", "Nigeria", "NG", None, "bb6af345-d7e9-5372-995e-d152cfe65526", True),
+    (17, ["ضاحي الشمري"], "Dhahi Al Shammari", "Forward", "Kuwait", "KW", None, "ddc767d4-7f6a-540b-9abf-d9ec2841d38c", True),
+    (10, ["محمد عبيد"], "Mohammed Obaid", "Forward", "Kuwait", "KW", "1997-12-10", "d3a76d9d-5d69-5725-b8a5-f253d934a05c", True),
+    (99, ["ابراهيم جاي", "إبراهيما جاي"], "Ibrahima Gueye", "Forward", "Senegal", "SN", "1994-02-27", "c1ac5ca9-ed4c-5de0-909e-70b25efebd20", True),
+    (88, ["راضي جمال"], "Radhi Jamal", "Forward", "Kuwait", "KW", None, "8228f579-0044-55de-8331-d028f5176e8f", True),
     (9, ["ايمانويل", "إيمانويل ماهوب"], "Emmanuel Mahop", "Forward", "Cameroon", "CM", "1995-01-03", "25f12733-08cf-535f-ae33-5bce05cedbd0", True),
     (7, ["حميد الحسن"], "Hameed Al Hassan", "Forward", "Kuwait", "KW", None, "64154882-9c14-5cc9-9f92-b92ea488ce66", True),
     (78, ["عمرو حماده"], "Amr Hamada", "Forward", None, None, None, "fe50062e-179e-502d-80cf-95a533309b8d", False),
@@ -65,7 +65,7 @@ def http(method, url, body=None, headers=None):
 
 
 def crop(img, faces):
-    """Square around the face: full head, neck and a little shoulder (owner's portrait rule)."""
+    """Square on the face itself: hair to chin, no shirt (owner, 2026-12-22)."""
     alpha = np.array(img.split()[3])
     top = int(np.where(alpha.max(axis=1) > 40)[0][0])
     gray = Image.new("RGB", img.size, "white")
@@ -74,8 +74,8 @@ def crop(img, faces):
     if not found:
         raise RuntimeError("no face found")
     x, y, w, h = max(found, key=lambda f: f[2] * f[3])
-    side = int(2.0 * h)
-    t = max(0, min(int(y - 0.45 * h), max(0, top - int(0.05 * side))))
+    side = int(1.5 * h)
+    t = max(0, min(int(y - 0.3 * h), max(0, top - int(0.03 * side))))
     left = max(0, min(int(x + w / 2 - side / 2), img.width - side))
     return (left, t, left + side, t + side)
 
@@ -91,7 +91,10 @@ def main():
             img = Image.open(io.BytesIO(raw)).convert("RGBA")
             box = crop(img, faces)
             name = f"khaitan-{shirt}.webp"
-            img.crop(box).resize((480, 480), Image.LANCZOS).save(f"{OUT}/{name}", "WEBP", quality=88, method=5)
+            cut = img.crop(box).resize((480, 480), Image.LANCZOS)
+            white = Image.new("RGB", cut.size, "white")
+            white.paste(cut, mask=cut.split()[3])  # owner: white background
+            white.save(f"{OUT}/{name}", "WEBP", quality=88, method=5)
             batch.append({"file": f"{OUT}/{name}", "pointer": os.path.join(ROOT, "..", "src", "assets", "portraits", f"{name}.webp.asset.json")})
             path = f"mfsoccer/{name}"
             http("POST", f"{URL}/storage/v1/object/{BUCKET}/{path}", raw,
