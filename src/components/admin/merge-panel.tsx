@@ -1,3 +1,4 @@
+import { portraitSource } from "@/lib/portrait-source";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -136,7 +137,7 @@ function Profile({ kind, id, name }: { kind: Kind; id: string; name: string }) {
   return (
     <div className="min-w-0 rounded-xl border border-border bg-background p-2.5">
       <div className="mb-1 flex items-center gap-2">
-        {q.data?.img ? <img src={q.data.img} alt="" className="h-9 w-9 shrink-0 rounded-full bg-muted object-cover" /> : <div className="h-9 w-9 shrink-0 rounded-full bg-muted" />}
+        {q.data?.img ? <img src={portraitSource(q.data.img)} alt="" className="h-9 w-9 shrink-0 rounded-full bg-muted object-cover" /> : <div className="h-9 w-9 shrink-0 rounded-full bg-muted" />}
         <b className="min-w-0 break-words text-sm leading-tight">{name}</b>
       </div>
       <div className="space-y-0.5 text-xs text-muted-foreground">

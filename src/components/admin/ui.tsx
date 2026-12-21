@@ -1,3 +1,4 @@
+import { portraitSource } from "@/lib/portrait-source";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, X } from "lucide-react";
@@ -118,7 +119,7 @@ export function ImageInput({ value, onChange, onFile, placeholder, aspect = 1 }:
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
-        {value ? <img src={value} alt="" className="h-full w-full object-contain" /> : <span className="text-[0.6rem] text-muted-foreground">img</span>}
+        {value ? <img src={portraitSource(value)} alt="" className="h-full w-full object-contain" /> : <span className="text-[0.6rem] text-muted-foreground">img</span>}
       </div>
        <label className="inline-flex h-10 cursor-pointer items-center rounded-full border border-border bg-background px-3 text-xs font-medium">
          {uploading ? "Uploading…" : "Choose image"}

@@ -1,3 +1,4 @@
+import { portraitSource } from "@/lib/portrait-source";
 import { useCallback, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Loader2, Search, UserRound, X, type LucideIcon } from "lucide-react";
@@ -79,7 +80,7 @@ export function SearchField({ value, onChange, placeholder, className = "" }: { 
 export function Face({ src, name, className = "h-10 w-10" }: { src?: string | null | undefined; name?: string | null | undefined; className?: string }) {
   return (
     <div className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-muted-foreground ${className}`} aria-label={name ?? undefined}>
-      {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <UserRound className="h-1/2 w-1/2" />}
+      {src ? <img src={portraitSource(src)} alt="" className="h-full w-full object-cover" /> : <UserRound className="h-1/2 w-1/2" />}
     </div>
   );
 }

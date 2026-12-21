@@ -1,3 +1,4 @@
+import { portraitSource } from "@/lib/portrait-source";
 import { useState } from "react";
 import { Play } from "lucide-react";
 import { TeamCrest } from "@/components/team-crest";
@@ -23,7 +24,7 @@ export function MatchHighlightCard({ href, home, away, score, leagueLogo }: { hr
       <div className="relative h-24 w-24 rounded-full p-[3px] shadow-2xl sm:h-32 sm:w-32" style={{ background: `linear-gradient(135deg, ${accent}, var(--sports-header-foreground))` }}>
         <div className="h-full w-full overflow-hidden rounded-full bg-[var(--sports-header-foreground)]">
           {side.photo
-            ? <img src={side.photo} alt={side.name ?? ""} draggable={false} className="h-full w-full object-cover object-top" />
+            ? <img src={portraitSource(side.photo)} alt={side.name ?? ""} draggable={false} className="h-full w-full object-cover object-top" />
             : <div className="grid h-full w-full place-items-center"><TeamCrest name={side.name} logo={side.logo} className="h-14 w-14" /></div>}
         </div>
         {side.photo && <span className="absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-[var(--sports-header-foreground)] p-1 shadow-lg">
