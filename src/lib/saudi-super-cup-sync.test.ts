@@ -256,3 +256,39 @@ describe("source player ratings", () => {
     ]);
   });
 });
+
+describe("AFC Champions League Two links", () => {
+  it("picks only the competition's game with the same clubs on the same sides", async () => {
+    const { pickSourceGame } = await import("./saudi-super-cup-sync");
+    const game = (id: number, home: number, away: number, competitionId = 568) => ({ id, competitionId, homeCompetitor: { id: home }, awayCompetitor: { id: away } });
+    expect(pickSourceGame({ games: [game(1, 10, 20), game(2, 20, 10), game(3, 10, 20, 7)] }, 568, 10, 20)).toBe(1);
+    expect(pickSourceGame({ games: [game(1, 10, 20), game(4, 10, 20)] }, 568, 10, 20)).toBeNull();
+    expect(pickSourceGame(null, 568, 10, 20)).toBeNull();
+  });
+  it("ties a lineup member to the squad player he already is instead of adding him twice", async () => {
+    const { pickExistingPlayer, formatSourceName } = await import("./saudi-super-cup-sync");
+    const squad = [
+      { id: "a", name: "Mohsen Falah", shirt_number: 12 },
+      { id: "b", name: "Yousef Nasser", shirt_number: 9 },
+      { id: "c", name: "Yousef Al Khaled", shirt_number: 20 },
+    ];
+    expect(pickExistingPlayer({ name: "Yousef Nasser", jerseyNumber: null }, squad)).toBe("b");
+    expect(pickExistingPlayer({ name: "Mohsen Falah Al-Ghareeb", jerseyNumber: 12 }, squad)).toBe("a");
+    expect(pickExistingPlayer({ name: "Yousef Saleh", jerseyNumber: 7 }, squad)).toBeNull();
+    expect(pickExistingPlayer({ name: "Someone New", jerseyNumber: 12 }, squad)).toBeNull();
+    expect(formatSourceName("Saud  Al-Samhan")).toBe("Saud Al Samhan");
+  });
+});
+
+describe("source members", () => {
+  it("ignores members without a player identity instead of rejecting the whole match", async () => {
+    const { parseSourceGame } = await import("./saudi-super-cup-sync");
+    const side = (id: number) => ({ id, name: `Club ${id}`, score: 0 });
+    const game = parseSourceGame({
+      id: 1, competitionId: 568, startTime: "2026-12-09T16:00:00+00:00", statusText: "Ended",
+      homeCompetitor: side(10), awayCompetitor: side(20),
+      members: [{ competitorId: 10, id: 5, athleteId: 77, name: "Known Player" }, { competitorId: 10, id: 6, name: "Team official" }],
+    });
+    expect(game.members.map((member) => member.name)).toEqual(["Known Player"]);
+  });
+});

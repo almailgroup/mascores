@@ -229,4 +229,6 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 ## Dec 21 follow-ups
 - [x] MFSoccer extra time: follow the source when it moves a match into extra time; never guess it from minutes
 - [x] Zain Premier League team statistics from 365Scores (checked on a muted test match: possession, shots, corners, offsides, cards)
-- [ ] AFC Champions League Two on the 365Scores engine (score, events, lineups, ratings, statistics) like the Saudi Super Cup
+- [x] AFC Champions League Two on the 365Scores engine: all 32 clubs and 724 players linked from this season's 96 matches; missing ratings/statistics filled for Khaldiya–Kuwait SC and Seoul–Viettel
+- [ ] Not yet seen on a real upcoming AFC fixture (none exist in the app until the knockout round is added): a new fixture should link itself within 3 hours of kickoff
+- [ ] Publish so the schedules use the new code

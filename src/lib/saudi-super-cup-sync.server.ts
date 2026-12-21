@@ -12,12 +12,20 @@ import {
   planRatingChanges,
   scoreThroughEvent,
   shootoutScore,
+  formatSourceName,
+  pickExistingPlayer,
+  pickSourceGame,
+  unlinkedLineupMembers,
   type PlayerByMember,
   type SourceGame,
 } from "./saudi-super-cup-sync";
 
 const PROVIDER = "365scores";
-const COMPETITION_EXTERNAL_ID = 6164;
+/** Source competitions this engine follows: Saudi Super Cup and AFC Champions League Two. */
+const SOURCE_COMPETITIONS = new Set([6164, 568]);
+const AFC_SOURCE_COMPETITION = 568;
+const AFC_SLUG = "afc-champions-league-two";
+const GAMES_API = "https://webws.365scores.com/web/games/?appTypeId=5&langId=1&timezoneName=UTC&competitions=";
 const API = "https://webws.365scores.com/web/game/?appTypeId=5&langId=1&gameId=";
 const STATS_API = "https://webws.365scores.com/web/game/stats/?langId=1&games=";
 
@@ -176,11 +184,107 @@ async function syncRatings(
   return next;
 }
 
+type AthleteLink = { external_id: string; player_id: string; team_id: string };
+
+/**
+ * AFC Champions League Two only: a lineup member the app does not know yet is tied to the squad player
+ * he already is, or, for clubs outside Kuwait (whose players are temporary anyway), added as a temporary
+ * player with no public profile. Kuwaiti clubs never get new players this way.
+ */
+async function linkUnknownAfcMembers(
+  db: Db,
+  game: SourceGame,
+  teamByExternal: Map<number, string>,
+  playerByAthlete: Map<number, AthleteLink>,
+): Promise<void> {
+  const unknown = unlinkedLineupMembers(game, new Set(playerByAthlete.keys()));
+  if (!unknown.length) return;
+  const teamIds = [...teamByExternal.values()];
+  const [{ data: teams, error: teamError }, { data: squad, error: squadError }] = await Promise.all([
+    db.from("teams").select("id,country,country_code").in("id", teamIds),
+    db.from("players").select("id,team_id,name,shirt_number").in("team_id", teamIds).limit(400),
+  ]);
+  if (teamError || squadError) throw new Error("Could not read squads for new lineup players");
+  const kuwaiti = new Set((teams ?? []).filter((team) => team.country_code?.toUpperCase() === "KW" || team.country?.toLowerCase() === "kuwait").map((team) => team.id));
+  const taken = new Set([...playerByAthlete.values()].map((row) => row.player_id));
+  for (const member of unknown) {
+    const teamId = teamByExternal.get(member.competitorId);
+    if (!teamId) continue;
+    const free = (squad ?? []).filter((player) => player.team_id === teamId && !taken.has(player.id));
+    let playerId = pickExistingPlayer(member, free);
+    if (!playerId) {
+      if (kuwaiti.has(teamId)) continue;
+      const { data, error } = await db.from("players")
+        .insert({ name: formatSourceName(member.name), team_id: teamId, shirt_number: member.jerseyNumber, is_temporary: true })
+        .select("id")
+        .single();
+      if (error) throw new Error("Could not add a temporary lineup player");
+      playerId = data.id;
+    }
+    const row: AthleteLink = { external_id: String(member.athleteId), player_id: playerId, team_id: teamId };
+    const { error } = await db.from("player_sync_links").insert({ provider: PROVIDER, ...row });
+    if (error) continue;
+    taken.add(playerId);
+    playerByAthlete.set(member.athleteId, row);
+  }
+}
+
+/** Connects AFC Champions League Two fixtures added in the app to their source game shortly before kickoff. */
+async function linkNewAfcFixtures(db: Db, now: Date, force: boolean): Promise<void> {
+  const { data: competition } = await db.from("competitions").select("id").eq("slug", AFC_SLUG).maybeSingle();
+  if (!competition) return;
+  const from = new Date(now.getTime() - 6 * 3_600_000).toISOString();
+  const to = new Date(now.getTime() + (force ? 14 * 86_400_000 : 3 * 3_600_000)).toISOString();
+  const { data: matches, error } = await db.from("matches")
+    .select("id,home_team_id,away_team_id,kickoff_at")
+    .eq("competition_id", competition.id)
+    .eq("is_test", false)
+    .in("status", ["scheduled", "live", "ht"])
+    .gte("kickoff_at", from)
+    .lte("kickoff_at", to)
+    .limit(40);
+  if (error) throw new Error("Could not read upcoming AFC fixtures");
+  if (!matches?.length) return;
+  const { data: links, error: linkError } = await db.from("match_sync_links")
+    .select("match_id,home_external_id,away_external_id,matches!inner(home_team_id,away_team_id)")
+    .eq("provider", PROVIDER)
+    .eq("competition_id", competition.id)
+    .limit(1000);
+  if (linkError) throw new Error("Could not read AFC club links");
+  const linked = new Set((links ?? []).map((row) => row.match_id));
+  const clubByTeam = new Map<string, number>();
+  for (const row of links ?? []) {
+    const teams = row.matches as unknown as { home_team_id: string | null; away_team_id: string | null };
+    if (teams.home_team_id) clubByTeam.set(teams.home_team_id, Number(row.home_external_id));
+    if (teams.away_team_id) clubByTeam.set(teams.away_team_id, Number(row.away_external_id));
+  }
+  const day = (date: Date) => `${String(date.getUTCDate()).padStart(2, "0")}/${String(date.getUTCMonth() + 1).padStart(2, "0")}/${date.getUTCFullYear()}`;
+  for (const match of matches) {
+    if (linked.has(match.id) || !match.kickoff_at) continue;
+    const homeId = clubByTeam.get(match.home_team_id ?? "");
+    const awayId = clubByTeam.get(match.away_team_id ?? "");
+    if (homeId == null || awayId == null) continue;
+    const kickoff = new Date(match.kickoff_at);
+    const response = await fetch(`${GAMES_API}${AFC_SOURCE_COMPETITION}&startDate=${day(new Date(kickoff.getTime() - 86_400_000))}&endDate=${day(new Date(kickoff.getTime() + 86_400_000))}`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) continue;
+    const gameId = pickSourceGame(await response.json(), AFC_SOURCE_COMPETITION, homeId, awayId);
+    if (gameId == null) continue;
+    const { error: insertError } = await db.from("match_sync_links").insert({
+      match_id: match.id, competition_id: competition.id, provider: PROVIDER,
+      external_id: String(gameId), home_external_id: String(homeId), away_external_id: String(awayId),
+    });
+    if (insertError) console.error("[saudi-sync] Could not link an AFC fixture", insertError.message);
+  }
+}
+
 async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promise<{ updated: boolean; events: number; lineup: boolean }> {
   if (!match.home_team_id || !match.away_team_id) throw new Error("Match teams are incomplete");
   if (link.competition_id !== match.competition_id) throw new Error("Competition link mismatch");
   const game = await fetchSourceGame(link.external_id);
-  if (game.id !== Number(link.external_id) || game.competitionId !== COMPETITION_EXTERNAL_ID) throw new Error("Fixture identity mismatch");
+  if (game.id !== Number(link.external_id) || !SOURCE_COMPETITIONS.has(game.competitionId)) throw new Error("Fixture identity mismatch");
   if (game.homeCompetitor.id !== Number(link.home_external_id) || game.awayCompetitor.id !== Number(link.away_external_id)) {
     throw new Error("Fixture team mismatch");
   }
@@ -195,6 +299,14 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
     .in("team_id", [match.home_team_id, match.away_team_id]);
   if (playerError) throw new Error("Could not read player identities");
   const playerByAthlete = new Map((playerLinks ?? []).map((row) => [Number(row.external_id), row]));
+  // New identities are only needed to save a lineup; a published lineup is never a reason to add players.
+  if (game.competitionId === AFC_SOURCE_COMPETITION && !match.lineups_published) {
+    try {
+      await linkUnknownAfcMembers(db, game, teamByExternal, playerByAthlete);
+    } catch (error) {
+      console.error(`[saudi-sync] ${link.external_id}: ${error instanceof Error ? error.message : error}`);
+    }
+  }
   const players: PlayerByMember = new Map();
   for (const member of game.members) {
     if (member.id == null) continue;
@@ -234,8 +346,19 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
   if (state["final"] === true) {
     // Already imported in full: only fill in a late lineup and refresh ratings, never touch score, clock or events.
     const ratings = await syncRatings(db, match, game, players, writtenRatings(state));
+    // Final statistics often settle after the whistle: take them once more, then leave them alone.
+    let statsFinal = state["stats_final"] === true;
+    if (!statsFinal) {
+      const stats = mapSourceStats(await fetchSourceStats(link.external_id), game.homeCompetitor.id, game.awayCompetitor.id);
+      if (stats.length) {
+        const { error } = await db.rpc("sync_source_match_stats", { _match: match.id, _stats: stats as unknown as Json });
+        if (error) throw new Error("Could not save match statistics");
+        const completed = match.completed_at ? Date.parse(match.completed_at) : NaN;
+        statsFinal = !Number.isFinite(completed) || now.getTime() - completed > 30 * 60_000;
+      }
+    }
     await finishLink(db, link, now, {
-      state: { ...state, ratings, lineup_unmatched: confirmed.unmatched, lineup_skipped_bench: confirmed.skippedBench },
+      state: { ...state, ratings, stats_final: statsFinal, lineup_unmatched: confirmed.unmatched, lineup_skipped_bench: confirmed.skippedBench },
       synced: true,
     });
     return { updated: lineupSaved, events: 0, lineup: lineupSaved };
@@ -357,6 +480,11 @@ export async function runSaudiSuperCupSync(
   const now = options.now ?? new Date();
   const force = options.force ?? false;
   const summary: SaudiSyncSummary = { checked: 0, updated: 0, events: 0, lineups: 0, skipped: 0, errors: 0 };
+  try {
+    await linkNewAfcFixtures(db, now, force);
+  } catch (error) {
+    console.error("[saudi-sync] AFC fixture linking failed", error instanceof Error ? error.message : error);
+  }
   const { data: links, error } = await db.from("match_sync_links")
     .select("*")
     .eq("provider", PROVIDER)

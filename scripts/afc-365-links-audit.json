@@ -1,0 +1,46 @@
+{
+ "source": "365scores competition 568",
+ "method": "scripts/afc_365_links.py",
+ "note": "Private identity links only; never shown in the app.",
+ "paired": 96,
+ "unpaired": [],
+ "player_links": 724,
+ "unresolved": [
+  {
+   "athlete": 3973,
+   "name": "Nico Yennaris",
+   "team": "5eefabba-78c9-4f35-8826-688136003a58",
+   "why": "no lineup row with the same shirt and name"
+  },
+  {
+   "athlete": 135439,
+   "name": "Mohammad Borahma",
+   "team": "539cc6fb-d79a-449b-be23-1271355bd727",
+   "why": "player already linked"
+  },
+  {
+   "athlete": 136280,
+   "name": "Gonçalo de Oliveira",
+   "team": "b8d1a59f-91f5-4875-9429-1b9200c03dc6",
+   "why": "no lineup row with the same shirt and name"
+  },
+  {
+   "athlete": 139767,
+   "name": "Enikar Mehmud",
+   "team": "f7f0b9f8-22fd-4475-b7ea-2824ccbc05c0",
+   "why": "no lineup row with the same shirt and name"
+  },
+  {
+   "athlete": 217887,
+   "name": "Joon-seob Im",
+   "team": "f7205a93-974c-4fbe-9e32-1ba687708578",
+   "why": "no lineup row with the same shirt and name"
+  },
+  {
+   "athlete": 242447,
+   "name": "Nermin Mujkić",
+   "team": "b4f2b8a1-6992-4acc-bb81-8466d392a037",
+   "why": "no lineup row with the same shirt and name"
+  }
+ ]
+}

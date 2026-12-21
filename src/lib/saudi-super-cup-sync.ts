@@ -56,7 +56,11 @@ export const sourceGameSchema = z.object({
   gameTime: z.number().nullish(),
   homeCompetitor: competitorSchema,
   awayCompetitor: competitorSchema,
-  members: z.array(memberSchema).default([]),
+  // Some competitions list staff or unidentified people among the members: they are left out, never a reason to fail.
+  members: z.preprocess(
+    (value) => (Array.isArray(value) ? value.filter((item) => memberSchema.safeParse(item).success) : []),
+    z.array(memberSchema),
+  ),
   events: z.array(eventSchema).default([]),
 });
 
@@ -427,4 +431,68 @@ export function planRatingChanges(
     if (Number(row.rating) !== rating) changes.push({ kind: "update", id: row.id, playerId, rating });
   }
   return changes;
+}
+
+const listedGameSchema = z.object({
+  id: z.number(), competitionId: z.number(),
+  homeCompetitor: z.object({ id: z.number() }), awayCompetitor: z.object({ id: z.number() }),
+});
+
+/** The one source game of a competition with these two clubs on these sides; null when missing or ambiguous. */
+export function pickSourceGame(payload: unknown, competitionId: number, homeId: number, awayId: number): number | null {
+  const raw = (payload as { games?: unknown } | null)?.games;
+  const games = (Array.isArray(raw) ? raw : []).flatMap((item) => {
+    const parsed = listedGameSchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+  const matches = games.filter((game) => game.competitionId === competitionId && game.homeCompetitor.id === homeId && game.awayCompetitor.id === awayId);
+  return matches.length === 1 ? matches[0]?.id ?? null : null;
+}
+
+export type UnlinkedMember = { athleteId: number; name: string; jerseyNumber: number | null; competitorId: number };
+
+/** Players in a confirmed lineup (starting or on the bench) that have no identity link yet. */
+export function unlinkedLineupMembers(game: SourceGame, linkedAthletes: Set<number>): UnlinkedMember[] {
+  const result = new Map<number, UnlinkedMember>();
+  for (const competitor of [game.homeCompetitor, game.awayCompetitor]) {
+    const lineup = competitor.lineups;
+    if (lineup?.status?.toLowerCase() !== "confirmed" || lineup.isProbable) continue;
+    for (const entry of lineup.members) {
+      if (entry.status !== 1 && entry.status !== 2) continue;
+      const member = sourceMember(game, entry.id);
+      if (!member || member.competitorId !== competitor.id || linkedAthletes.has(member.athleteId)) continue;
+      result.set(member.athleteId, {
+        athleteId: member.athleteId, name: member.name, competitorId: competitor.id,
+        jerseyNumber: member.jerseyNumber == null ? null : Math.floor(member.jerseyNumber),
+      });
+    }
+  }
+  return [...result.values()];
+}
+
+function nameTokens(name: string): string[] {
+  return name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, " ").split(" ")
+    .filter((token) => token.length >= 3 && !["al-", "bin", "abu"].includes(token));
+}
+
+/**
+ * Finds the squad player a source member already is, so he is linked rather than added twice:
+ * the same name, or the same shirt number together with a shared name part. Ambiguity returns null.
+ */
+export function pickExistingPlayer(
+  member: { name: string; jerseyNumber: number | null },
+  squad: { id: string; name: string; shirt_number: number | null }[],
+): string | null {
+  const wanted = nameTokens(member.name);
+  if (!wanted.length) return null;
+  const same = squad.filter((player) => nameTokens(player.name).join(" ") === wanted.join(" "));
+  if (same.length === 1) return same[0]?.id ?? null;
+  if (same.length > 1 || member.jerseyNumber == null) return null;
+  const shirt = squad.filter((player) => player.shirt_number === member.jerseyNumber && nameTokens(player.name).some((token) => wanted.includes(token)));
+  return shirt.length === 1 ? shirt[0]?.id ?? null : null;
+}
+
+/** English names use "Al Samhan", never "Al-Samhan". */
+export function formatSourceName(name: string): string {
+  return name.replace(/\b(Al|El)-(?=\p{L})/gu, "$1 ").replace(/\s+/g, " ").trim();
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { formationSlots } from "./possible-lineup";
-import { eventFingerprint, type MappedEvent } from "./saudi-super-cup-sync";
+import { eventFingerprint, pickSourceGame, type MappedEvent } from "./saudi-super-cup-sync";
 
 /** Private source key stored on sync links; never shown in the app. */
 export const KUWAIT_PROVIDER = "mfsoccer";
@@ -455,14 +455,7 @@ export function statsClubId(nameAr: string | null | undefined): number | null {
   return STATS_CLUBS[normalizeClub(nameAr)] ?? null;
 }
 
-const statsGameSchema = z.object({
-  id: z.number(), competitionId: z.number(),
-  homeCompetitor: z.object({ id: z.number() }), awayCompetitor: z.object({ id: z.number() }),
-});
-
 /** The statistics provider's game for one of our fixtures: same competition and the same two clubs on the same sides. */
 export function pickStatsGame(payload: unknown, homeId: number, awayId: number): number | null {
-  const games = list(statsGameSchema).parse((payload as { games?: unknown } | null)?.games);
-  const matches = games.filter((game) => game.competitionId === STATS_COMPETITION && game.homeCompetitor.id === homeId && game.awayCompetitor.id === awayId);
-  return matches.length === 1 ? matches[0]?.id ?? null : null;
+  return pickSourceGame(payload, STATS_COMPETITION, homeId, awayId);
 }
