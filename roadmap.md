@@ -230,5 +230,10 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [x] MFSoccer extra time: follow the source when it moves a match into extra time; never guess it from minutes
 - [x] Zain Premier League team statistics from 365Scores (checked on a muted test match: possession, shots, corners, offsides, cards)
 - [x] AFC Champions League Two on the 365Scores engine: all 32 clubs and 724 players linked from this season's 96 matches; missing ratings/statistics filled for Khaldiya–Kuwait SC and Seoul–Viettel
-- [ ] Not yet seen on a real upcoming AFC fixture (none exist in the app until the knockout round is added): a new fixture should link itself within 3 hours of kickoff
+- [ ] Not yet seen on a real upcoming AFC fixture: the Round of 16 (from 9 Feb 2027) is the first live run
 - [ ] Publish so the schedules use the new code
+
+## Dec 21 AFC Round of 16 and Khaitan squad
+- [x] All 16 AFC Champions League Two Round of 16 matches (both legs, 9–18 Feb 2027) added and linked to the live source
+- [x] Khaitan SC: 26 temporary players promoted to real squad players (same match lineups and events), positions, nationalities, 23 cropped photos, private live-source links
+- [ ] Khaitan: no source photo for Hussain Humaidi (60) and Amr Hamada (78); Amr Hamada's nationality unverified (left empty); locals set to Kuwait by default

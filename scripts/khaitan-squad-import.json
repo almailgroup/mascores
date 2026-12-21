@@ -1,0 +1,258 @@
+{
+ "description": "Khaitan SC squad photos: private originals plus face-and-shoulder crops.",
+ "players": [
+  {
+   "player_id": "7daf9d4d-ce4a-526e-852f-f6f25a717ed9",
+   "name": "Mohammed Hadi",
+   "source_path": "mfsoccer/khaitan-66.webp",
+   "crop": [
+    202,
+    0,
+    588,
+    386
+   ]
+  },
+  {
+   "player_id": "162e14fb-b07f-554c-b5d5-28570da7cbf2",
+   "name": "Nasser Salem",
+   "source_path": "mfsoccer/khaitan-3.webp",
+   "crop": [
+    218,
+    18,
+    552,
+    352
+   ]
+  },
+  {
+   "player_id": "1176c494-2eae-5419-bd77-9dca9715a263",
+   "name": "Khaled Al Otaibi",
+   "source_path": "mfsoccer/khaitan-4.webp",
+   "crop": [
+    213,
+    0,
+    593,
+    380
+   ]
+  },
+  {
+   "player_id": "2079412f-5234-566d-939d-2ffaf551aa5f",
+   "name": "Chima Akas",
+   "source_path": "mfsoccer/khaitan-11.webp",
+   "crop": [
+    226,
+    11,
+    564,
+    349
+   ]
+  },
+  {
+   "player_id": "fd4cbbe8-e58a-528d-951b-0505e536a981",
+   "name": "Fawaz Al Mutairi",
+   "source_path": "mfsoccer/khaitan-5.webp",
+   "crop": [
+    213,
+    0,
+    583,
+    370
+   ]
+  },
+  {
+   "player_id": "aed92cf8-dc74-5bee-b60b-9ae7691031c0",
+   "name": "Fahad Jamal",
+   "source_path": "mfsoccer/khaitan-2.webp",
+   "crop": [
+    214,
+    0,
+    582,
+    368
+   ]
+  },
+  {
+   "player_id": "1b336a74-cffa-5d6c-aaa9-bda8db004845",
+   "name": "Meshari Al Kandari",
+   "source_path": "mfsoccer/khaitan-29.webp",
+   "crop": [
+    232,
+    17,
+    572,
+    357
+   ]
+  },
+  {
+   "player_id": "4dc244b9-e44b-5291-be21-96f93197d50f",
+   "name": "Yousef Al Namash",
+   "source_path": "mfsoccer/khaitan-18.webp",
+   "crop": [
+    182,
+    0,
+    616,
+    434
+   ]
+  },
+  {
+   "player_id": "9c59c39d-9024-540e-8280-e97865998167",
+   "name": "Turki Al Shammari",
+   "source_path": "mfsoccer/khaitan-20.webp",
+   "crop": [
+    210,
+    0,
+    594,
+    384
+   ]
+  },
+  {
+   "player_id": "e2c60d64-a84e-5d97-a66c-63640a34ea0c",
+   "name": "Mohammed Al Mousawi",
+   "source_path": "mfsoccer/khaitan-12.webp",
+   "crop": [
+    197,
+    0,
+    615,
+    418
+   ]
+  },
+  {
+   "player_id": "d91435a3-b3b7-5994-84ea-f56f09736325",
+   "name": "Sang Pierre",
+   "source_path": "mfsoccer/khaitan-23.webp",
+   "crop": [
+    222,
+    10,
+    576,
+    364
+   ]
+  },
+  {
+   "player_id": "d7c1d22d-d073-559e-8075-c3739776138b",
+   "name": "Waleed Al Tawra",
+   "source_path": "mfsoccer/khaitan-19.webp",
+   "crop": [
+    204,
+    0,
+    592,
+    388
+   ]
+  },
+  {
+   "player_id": "1d9807df-0318-59d6-958d-80595c088978",
+   "name": "Talal Al Ansari",
+   "source_path": "mfsoccer/khaitan-8.webp",
+   "crop": [
+    209,
+    0,
+    589,
+    380
+   ]
+  },
+  {
+   "player_id": "643067f2-4925-5bcb-bda5-6c4060b25a3b",
+   "name": "Abdullah Mawi",
+   "source_path": "mfsoccer/khaitan-24.webp",
+   "crop": [
+    216,
+    3,
+    584,
+    371
+   ]
+  },
+  {
+   "player_id": "340eb62f-25fe-5c23-b201-1c8cd59ed764",
+   "name": "Mubarak Al Mutairi",
+   "source_path": "mfsoccer/khaitan-6.webp",
+   "crop": [
+    202,
+    0,
+    610,
+    408
+   ]
+  },
+  {
+   "player_id": "0478fb93-0bcd-5e87-a46d-5bbc1b10613d",
+   "name": "Ahmad Nazzal",
+   "source_path": "mfsoccer/khaitan-21.webp",
+   "crop": [
+    201,
+    0,
+    593,
+    392
+   ]
+  },
+  {
+   "player_id": "bb6af345-d7e9-5372-995e-d152cfe65526",
+   "name": "Christian Innocent",
+   "source_path": "mfsoccer/khaitan-33.webp",
+   "crop": [
+    232,
+    19,
+    574,
+    361
+   ]
+  },
+  {
+   "player_id": "ddc767d4-7f6a-540b-9abf-d9ec2841d38c",
+   "name": "Dhahi Al Shammari",
+   "source_path": "mfsoccer/khaitan-17.webp",
+   "crop": [
+    217,
+    3,
+    577,
+    363
+   ]
+  },
+  {
+   "player_id": "d3a76d9d-5d69-5725-b8a5-f253d934a05c",
+   "name": "Mohammed Obaid",
+   "source_path": "mfsoccer/khaitan-10.webp",
+   "crop": [
+    206,
+    0,
+    598,
+    392
+   ]
+  },
+  {
+   "player_id": "c1ac5ca9-ed4c-5de0-909e-70b25efebd20",
+   "name": "Ibrahima Gueye",
+   "source_path": "mfsoccer/khaitan-99.webp",
+   "crop": [
+    237,
+    22,
+    561,
+    346
+   ]
+  },
+  {
+   "player_id": "8228f579-0044-55de-8331-d028f5176e8f",
+   "name": "Radhi Jamal",
+   "source_path": "mfsoccer/khaitan-88.webp",
+   "crop": [
+    219,
+    7,
+    577,
+    365
+   ]
+  },
+  {
+   "player_id": "25f12733-08cf-535f-ae33-5bce05cedbd0",
+   "name": "Emmanuel Mahop",
+   "source_path": "mfsoccer/khaitan-9.webp",
+   "crop": [
+    229,
+    0,
+    565,
+    336
+   ]
+  },
+  {
+   "player_id": "64154882-9c14-5cc9-9f92-b92ea488ce66",
+   "name": "Hameed Al Hassan",
+   "source_path": "mfsoccer/khaitan-7.webp",
+   "crop": [
+    221,
+    0,
+    581,
+    360
+   ]
+  }
+ ]
+}
