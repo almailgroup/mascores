@@ -299,6 +299,7 @@ public class AudioRoutePlugin: CAPPlugin, CAPBridgedPlugin {
 class MASBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(PhotoLibraryPlugin())
+        bridge?.registerPluginInstance(CameraAccessPlugin())
         bridge?.registerPluginInstance(AuthSheetPlugin())
         bridge?.registerPluginInstance(NativeTabBarPlugin())
         bridge?.registerPluginInstance(AudioRoutePlugin())

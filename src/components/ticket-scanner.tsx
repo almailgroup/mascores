@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Ban, Camera, CheckCircle2, CircleHelp, Keyboard, Loader2, QrCode, ScanLine, XCircle } from "lucide-react";
 import { useTx } from "@/lib/auto-translate";
 import { scanTicket } from "@/lib/tickets.functions";
+import { openScannerCamera } from "@/lib/scanner-camera";
 
 type ScanResult = {
   result: string;
@@ -75,11 +76,11 @@ export function TicketScanner() {
     (async () => {
       const jsQR = (await import("jsqr")).default;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        stream = await openScannerCamera();
       } catch { setCamera(false); setResult({ result: "no_camera" }); return; }
       if (stopped) { stream.getTracks().forEach((t) => t.stop()); return; }
       const video = videoRef.current;
-      if (!video) return;
+      if (!video) { stream.getTracks().forEach((t) => t.stop()); return; }
       video.srcObject = stream;
       await video.play().catch(() => {});
       const tick = () => {

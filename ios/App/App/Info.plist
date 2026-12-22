@@ -27,7 +27,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Use your camera to broadcast live matches on MaScores.</string>
+	<string>Use your camera to scan ticket QR codes and broadcast live matches on MaScores.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Talk in MaScores voice rooms and commentate live broadcasts.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
