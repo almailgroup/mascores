@@ -171,7 +171,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
     // The owner keeps people, approvals, Manage and the reporter desk to himself,
     // even for someone given "everything".
     if (key === "requests") return !isOwner;
-    if (key === "admin messages") return isOwner;
+    if (key === "admin messages") return true;
     if (key === "bin" || key === "merge" || key === "notifications" || key === "verify" || key === "test zone" || key === "activity" || key === "scanners") return isOwner;
     if (key === "users" || key === "approvals" || key === "appeals" || key === "feedback" || key === "manage" || key === "rabta") return isOwner || (key === "rabta" && scopes.has("rabta"));
     if (key === "notes") return isOwner || everything || scopes.has("notes");
@@ -388,7 +388,7 @@ export function AdminConsole({ owner = false }: { owner?: boolean }) {
             )}
             {isOwner && tab === "scanners" && <ScannersPanel />}
             {tab === "notes" && allowed("notes") && <NotesPanel canForward={!isOwner} />}
-            {isOwner && tab === "admin messages" && <AdminMessagesPanel />}
+            {tab === "admin messages" && allowed("admin messages") && <AdminMessagesPanel isOwner={isOwner} />}
             {isOwner && tab === "test zone" && <TestZonePanel />}
             {isOwner && tab === "activity" && <LastActivePanel />}
           </Modal>

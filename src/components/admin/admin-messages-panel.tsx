@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, CheckCheck, Inbox, Loader2, NotebookPen, RefreshCw, X } from "lucide-react";
+import { Check, CheckCheck, Inbox, Loader2, NotebookPen, RefreshCw, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -8,11 +8,11 @@ import { useI18n } from "@/lib/i18n";
 import { PrivatePhotos } from "@/components/private-photos";
 import { Empty, Face, PanelHead, Pill, Segmented, Spinner, actionBtn, actionDanger, actionPrimary, card } from "./kit";
 
-export function AdminMessagesPanel() {
+export function AdminMessagesPanel({ isOwner = true }: { isOwner?: boolean }) {
   const { user } = useAuth();
   const { lang } = useI18n();
   const label = (en: string, ar: string) => lang === "ar" ? ar : en;
-  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [filter, setFilter] = useState<"all" | "unread" | "chat">(isOwner ? "all" : "chat");
   const qc = useQueryClient();
   const messages = useInfiniteQuery({
     queryKey: ["admin-messages", user?.id, filter],
@@ -20,7 +20,9 @@ export function AdminMessagesPanel() {
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       if (!user) throw new Error("Sign in again");
-      let query = supabase.from("admin_messages").select("*").eq("recipient_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(pageParam, pageParam + 29);
+      let query = supabase.from("admin_messages").select("*").eq("message_kind", filter === "chat" ? "chat" : "note").order("created_at", { ascending: false }).order("id", { ascending: false }).range(pageParam, pageParam + 29);
+      if (filter === "chat") query = query.or(`recipient_id.eq.${user.id},sender_id.eq.${user.id}`);
+      else query = query.eq("recipient_id", user.id);
       if (filter === "unread") query = query.is("read_at", null);
       const { data, error } = await query;
       if (error) throw error;
@@ -52,24 +54,32 @@ export function AdminMessagesPanel() {
     },
     onError: () => toast.error(label("Could not send the answer", "تعذر إرسال الرد")),
   });
+  const [recipient, setRecipient] = useState<{ id: string; name: string } | null>(null);
+  const refresh = async () => {
+    await Promise.all([qc.invalidateQueries({ queryKey: ["admin-messages"] }), qc.invalidateQueries({ queryKey: ["admin", "notes"] }), qc.invalidateQueries({ queryKey: ["admin", "note-replies"] }), qc.invalidateQueries({ queryKey: ["admin", "pending-counts"] })]);
+  };
   const rows = messages.data?.pages.flat() ?? [];
   return <div className="mx-auto max-w-2xl">
-    <PanelHead icon={Inbox} title={label("Admin messages", "رسائل الإدارة")} subtitle={label("Notes sent to you by your admins. Private to the main admin — separate from Voice.", "ملاحظات أرسلها إليك المشرفون. خاصة بالمشرف الرئيسي ومنفصلة عن فويس.")} action={<button type="button" className={actionBtn} disabled={messages.isFetching} onClick={() => void messages.refetch()}><RefreshCw className={`h-4 w-4 ${messages.isFetching ? "animate-spin" : ""}`} />{label("Refresh", "تحديث")}</button>} />
-    <Segmented value={filter} onChange={setFilter} options={[{ key: "all", label: label("All messages", "كل الرسائل") }, { key: "unread", label: label("Unread", "غير مقروءة") }]} />
+    <PanelHead icon={Inbox} title={label("Admin messages", "رسائل الإدارة")} subtitle={label("Private notes and conversations with the main admin — separate from Voice.", "ملاحظات ومحادثات خاصة مع المشرف الرئيسي — منفصلة عن فويس.")} action={<button type="button" className={actionBtn} disabled={messages.isFetching} onClick={() => void messages.refetch()}><RefreshCw className={`h-4 w-4 ${messages.isFetching ? "animate-spin" : ""}`} />{label("Refresh", "تحديث")}</button>} />
+    <Segmented value={filter} onChange={setFilter} options={isOwner ? [{ key: "all", label: label("From notes", "من الملاحظات") }, { key: "unread", label: label("Unread", "غير مقروءة") }, { key: "chat", label: label("Messages", "الرسائل") }] : [{ key: "chat", label: label("Messages", "الرسائل") }]} />
+    {filter === "chat" && <div className={`${card} mb-3`}>
+      <p className="mb-2 text-sm font-semibold">{isOwner ? recipient ? `${label("Reply to", "الرد على")} ${recipient.name}` : label("Choose Reply on a message below to start your answer.", "اختر الرد على رسالة أدناه لكتابة ردك.") : label("Message the main admin", "راسل المشرف الرئيسي")}</p>
+      {(!isOwner || recipient) && <AdminMessageComposer mode="chat" recipientId={recipient?.id} onSent={refresh} />}
+    </div>}
     {messages.isLoading && <Spinner />}
     {messages.isError && <Empty icon={Inbox} title={label("Could not load messages", "تعذر تحميل الرسائل")} hint={label("Tap Refresh to try again.", "اضغط تحديث للمحاولة مجدداً.")} />}
     <div className="space-y-3">{rows.map((message) => <article key={message.id} className={`${card} ${!message.read_at ? "border-primary/35" : ""}`}>
       <header className="flex items-center gap-3">
         <Face src={message.sender_avatar} name={message.sender_name} />
-        <div className="min-w-0 flex-1"><h3 className="truncate text-sm font-bold">{message.sender_name}</h3>{message.sender_username && <p className="truncate text-xs text-muted-foreground" dir="ltr">@{message.sender_username}</p>}</div>
+        <div className="min-w-0 flex-1"><h3 className="truncate text-sm font-bold">{message.sender_id === user?.id ? label("You", "أنت") : message.sender_name}</h3>{message.sender_username && <p className="truncate text-xs text-muted-foreground" dir="ltr">@{message.sender_username}</p>}</div>
         {!message.read_at && <Pill tone="primary">{label("New", "جديدة")}</Pill>}
       </header>
       <div className="mt-3 rounded-2xl border border-primary/15 border-s-4 border-s-primary bg-primary/5 p-3">
-        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary"><NotebookPen className="h-4 w-4" />{label("From notes", "من الملاحظات")}</div>
+        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary"><NotebookPen className="h-4 w-4" />{label(message.message_kind === "chat" ? "Message" : "From notes", message.message_kind === "chat" ? "رسالة" : "من الملاحظات")}</div>
         {message.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.body}</p>}
         <PrivatePhotos bucket="admin-notes" paths={message.photo_paths} className="mt-3" />
       </div>
-      <div className="mt-3 rounded-2xl bg-muted/50 p-2.5">
+      {message.message_kind === "note" && isOwner && <div className="mt-3 rounded-2xl bg-muted/50 p-2.5">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-0.5">
           <span className="text-xs font-bold">{label("Send back an answer", "أرسل رداً")}</span>
           {message.response === "completed" && <Pill tone="success"><Check className="h-3 w-3" />{label("Request complete", "تم تنفيذ الطلب")}</Pill>}
@@ -83,13 +93,40 @@ export function AdminMessagesPanel() {
             {answer.isPending && answer.variables?.id === message.id && answer.variables.response === "declined" ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <X className="h-4 w-4 shrink-0" />}<span className="truncate">{label("Declined", "مرفوض")}</span>
           </button>
         </div>
-      </div>
+      {message.reply_text && <p className="mt-3 whitespace-pre-wrap break-words text-sm">{message.reply_text}</p>}
+        <AdminMessageComposer mode="note" messageId={message.id} onSent={refresh} />
+      </div>}
+      {message.message_kind === "chat" && isOwner && <button type="button" className={`${actionBtn} mt-3`} onClick={() => setRecipient({ id: message.sender_id === user?.id ? message.recipient_id : message.sender_id, name: message.sender_id === user?.id ? label("Admin", "مشرف") : message.sender_name })}>{label("Reply", "رد")}</button>}
       <footer className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <time dateTime={message.created_at} className="text-xs text-muted-foreground">{new Date(message.created_at).toLocaleString(lang === "ar" ? "ar" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
-        {message.read_at ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCheck className="h-4 w-4" />{label("Read", "مقروءة")}</span> : <button type="button" className={actionBtn} disabled={read.isPending} onClick={() => read.mutate(message.id)}>{read.isPending && read.variables === message.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}{label("Mark as read", "تحديد كمقروءة")}</button>}
+        {message.sender_id === user?.id ? <span className="text-xs text-muted-foreground">{label("Sent", "تم الإرسال")}</span> : message.read_at ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCheck className="h-4 w-4" />{label("Read", "مقروءة")}</span> : <button type="button" className={actionBtn} disabled={read.isPending} onClick={() => read.mutate(message.id)}>{read.isPending && read.variables === message.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}{label("Mark as read", "تحديد كمقروءة")}</button>}
       </footer>
     </article>)}</div>
-    {!messages.isLoading && !messages.isError && rows.length === 0 && <Empty icon={Inbox} title={label(filter === "unread" ? "No unread messages" : "No admin messages yet", filter === "unread" ? "لا توجد رسائل غير مقروءة" : "لا توجد رسائل إدارة بعد")} hint={label("Forwarded notes will appear here with their photos.", "ستظهر الملاحظات المرسلة هنا مع صورها.")} />}
+    {!messages.isLoading && !messages.isError && rows.length === 0 && <Empty icon={Inbox} title={label(filter === "unread" ? "No unread messages" : "No admin messages yet", filter === "unread" ? "لا توجد رسائل غير مقروءة" : "لا توجد رسائل إدارة بعد")} hint={label(filter === "chat" ? "Your private conversation appears here." : "Forwarded notes will appear here with their photos.", filter === "chat" ? "تظهر محادثتك الخاصة هنا." : "ستظهر الملاحظات المرسلة هنا مع صورها.")} />}
     {messages.hasNextPage && <button type="button" className={`${actionBtn} mt-4 w-full`} disabled={messages.isFetchingNextPage} onClick={() => void messages.fetchNextPage()}>{label("Load more", "عرض المزيد")}</button>}
   </div>;
+}
+
+function AdminMessageComposer({ mode, messageId, recipientId, onSent }: { mode: "note" | "chat"; messageId?: string; recipientId?: string; onSent: () => Promise<void> }) {
+  const { lang } = useI18n();
+  const label = (en: string, ar: string) => lang === "ar" ? ar : en;
+  const [text, setText] = useState("");
+  const send = useMutation({
+    mutationFn: async () => {
+      if (mode === "note") {
+        if (!messageId) throw new Error("Choose a note");
+        const { error } = await supabase.rpc("reply_admin_note", { _message: messageId, _body: text.trim() });
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.rpc("send_admin_chat", { _body: text.trim(), ...(recipientId ? { _recipient: recipientId } : {}) });
+        if (error) throw error;
+      }
+    },
+    onSuccess: async () => { setText(""); toast.success(label("Reply sent", "تم إرسال الرد")); await onSent(); },
+    onError: () => toast.error(label("Could not send the reply", "تعذر إرسال الرد")),
+  });
+  return <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); if (text.trim() && !send.isPending) send.mutate(); }}>
+    <textarea aria-label={label(mode === "note" ? "Reply to note" : "Message text", mode === "note" ? "الرد على الملاحظة" : "نص الرسالة")} placeholder={label(mode === "note" ? "Write a reply — it appears on their note…" : "Write a message…", mode === "note" ? "اكتب رداً — يظهر على ملاحظته…" : "اكتب رسالة…")} className="min-h-20 w-full rounded-xl border border-border bg-background p-3 text-base" maxLength={10000} value={text} onChange={(event) => setText(event.target.value)} disabled={send.isPending} />
+    <button type="submit" className={actionPrimary} disabled={!text.trim() || send.isPending}>{send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{label(mode === "note" ? "Send reply to Notes" : "Send message", mode === "note" ? "إرسال الرد إلى الملاحظات" : "إرسال الرسالة")}</button>
+  </form>;
 }

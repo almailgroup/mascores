@@ -173,10 +173,13 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          message_kind: string
           note_id: string | null
           photo_paths: string[]
           read_at: string | null
           recipient_id: string
+          replied_at: string | null
+          reply_text: string | null
           responded_at: string | null
           response: string | null
           sender_avatar: string | null
@@ -190,10 +193,13 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          message_kind?: string
           note_id?: string | null
           photo_paths?: string[]
           read_at?: string | null
           recipient_id: string
+          replied_at?: string | null
+          reply_text?: string | null
           responded_at?: string | null
           response?: string | null
           sender_avatar?: string | null
@@ -206,10 +212,13 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          message_kind?: string
           note_id?: string | null
           photo_paths?: string[]
           read_at?: string | null
           recipient_id?: string
+          replied_at?: string | null
+          reply_text?: string | null
           responded_at?: string | null
           response?: string | null
           sender_avatar?: string | null
@@ -4553,6 +4562,10 @@ export type Database = {
         Args: { _ids: string[]; _kind: string }
         Returns: undefined
       }
+      reply_admin_note: {
+        Args: { _body: string; _message: string }
+        Returns: undefined
+      }
       reply_verification: {
         Args: { _message: string; _request: string }
         Returns: string
@@ -4587,6 +4600,10 @@ export type Database = {
           id: string
           score: number
         }[]
+      }
+      send_admin_chat: {
+        Args: { _body: string; _recipient?: string }
+        Returns: undefined
       }
       send_highlights_push: { Args: { _match_id: string }; Returns: undefined }
       send_transfer_push: { Args: { _transfer_id: string }; Returns: undefined }

@@ -3,6 +3,8 @@
  * Generated from the admin screens' own text; add a line when a new label is written.
  */
 export const ADMIN_AR: Record<string, string> = {
+ "Load more replies": "عرض المزيد من الردود",
+ "Main admin reply": "رد المشرف الرئيسي",
  "LIVE": "مباشر",
  "HT": "استراحة",
  "FT": "نهاية",

@@ -237,3 +237,9 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [x] All 16 AFC Champions League Two Round of 16 matches (both legs, 9–18 Feb 2027) added and linked to the live source
 - [x] Khaitan SC: 26 temporary players promoted to real squad players (same match lineups and events), positions, nationalities, 23 cropped photos, private live-source links
 - [x] Dec 22: Khaitan photos re-cropped to the face on white, wingers as Forwards, Shehab's photo from the source, Hussain Humaidi and Amr Hamada back to temporary
+
+## Dec 23 admin conversations
+- [x] Main-admin written replies visible on the sender's note
+- [x] Third Messages section for private helper/main-admin conversations
+- [x] Access contracts: seven tests pass; three sections and reply controls checked at phone size; build clean
+- [ ] Real two-account note-reply and chat delivery: owner to confirm; no messages sent to real helpers during checks
