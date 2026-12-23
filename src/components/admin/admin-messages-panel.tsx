@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { listChatAdmins } from "@/lib/owner.functions";
 import { PrivatePhotos } from "@/components/private-photos";
-import { Empty, Face, PanelHead, Pill, Spinner, actionBtn } from "./kit";
+import { Empty, Face, PanelHead, Pill, Segmented, Spinner, actionBtn, actionDanger, actionPrimary, card } from "./kit";
 
 type Peer = { id: string; name: string; avatar: string | null };
 
@@ -21,8 +21,105 @@ export function AdminMessagesPanel({ isOwner = true }: { isOwner?: boolean }) {
   const { lang } = useI18n();
   const label = (en: string, ar: string) => lang === "ar" ? ar : en;
   const [peer, setPeer] = useState<Peer | null>(null);
-  if (isOwner && !peer) return <Conversations onOpen={setPeer} />;
-  return <Thread peer={peer ?? { id: "", name: label("Main admin", "المشرف الرئيسي"), avatar: null }} isOwner={isOwner} onBack={isOwner ? () => setPeer(null) : undefined} />;
+  const [filter, setFilter] = useState<"all" | "unread" | "chat">(isOwner ? "all" : "chat");
+  // A helper only has the one chat with the main admin; the main admin also keeps the notes inbox.
+  if (!isOwner) return <Thread peer={{ id: "", name: label("Main admin", "المشرف الرئيسي"), avatar: null }} isOwner={false} />;
+  return <div className="mx-auto max-w-2xl">
+    <PanelHead icon={Inbox} title={label("Admin messages", "رسائل الإدارة")} subtitle={label("Notes from admins and your private chats with them.", "ملاحظات المشرفين ومحادثاتك الخاصة معهم.")} />
+    <Segmented value={filter} onChange={setFilter} options={[{ key: "all", label: label("From notes", "من الملاحظات") }, { key: "unread", label: label("Unread", "غير مقروءة") }, { key: "chat", label: label("Messages", "الرسائل") }]} />
+    {filter !== "chat" ? <NoteInbox unreadOnly={filter === "unread"} /> : peer ? <Thread peer={peer} isOwner onBack={() => setPeer(null)} /> : <Conversations onOpen={setPeer} />}
+  </div>;
+}
+
+/** Forwarded notes as cards. A written reply leaves here and lands in that admin's Messages chat. */
+function NoteInbox({ unreadOnly }: { unreadOnly: boolean }) {
+  const { user } = useAuth();
+  const { lang } = useI18n();
+  const label = (en: string, ar: string) => lang === "ar" ? ar : en;
+  const qc = useQueryClient();
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const notes = useInfiniteQuery({
+    queryKey: ["admin-messages", user?.id, "notes", unreadOnly],
+    enabled: !!user,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      let query = supabase.from("admin_messages").select("*").eq("message_kind", "note").eq("recipient_id", user!.id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(pageParam, pageParam + 29);
+      if (unreadOnly) query = query.is("read_at", null);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data ?? [];
+    },
+    getNextPageParam: (last, pages) => last.length === 30 ? pages.reduce((total, page) => total + page.length, 0) : undefined,
+  });
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["admin-messages"] }), qc.invalidateQueries({ queryKey: ["admin", "notes"] }), qc.invalidateQueries({ queryKey: ["admin", "pending-counts"] })]);
+  const read = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("admin_messages").update({ read_at: new Date().toISOString() }).eq("id", id).eq("recipient_id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError: () => toast.error(label("Could not mark the message read", "تعذر تحديد الرسالة كمقروءة")),
+  });
+  // The answer goes back to the admin who sent the note: he sees it on his note and gets a phone alert.
+  const answer = useMutation({
+    mutationFn: async (input: { id: string; response: "completed" | "declined" }) => {
+      const { error } = await supabase.rpc("respond_admin_message", { _message: input.id, _response: input.response });
+      if (error) throw error;
+      return input.response;
+    },
+    onSuccess: async (response) => { toast.success(response === "completed" ? label("Sent back: request complete", "تم الإرسال: تم تنفيذ الطلب") : label("Sent back: request declined", "تم الإرسال: تم رفض الطلب")); await refresh(); },
+    onError: () => toast.error(label("Could not send the answer", "تعذر إرسال الرد")),
+  });
+  const reply = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("reply_admin_note", { _message: id, _body: (drafts[id] ?? "").trim() });
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: async (id) => { setDrafts((all) => ({ ...all, [id]: "" })); toast.success(label("Reply sent — it is in Messages", "تم إرسال الرد — تجده في الرسائل")); await refresh(); },
+    onError: () => toast.error(label("Could not send the reply", "تعذر إرسال الرد")),
+  });
+  const rows = notes.data?.pages.flat() ?? [];
+  return <>
+    {notes.isLoading && <Spinner />}
+    {notes.isError && <Empty icon={Inbox} title={label("Could not load messages", "تعذر تحميل الرسائل")} />}
+    {!notes.isLoading && !notes.isError && rows.length === 0 && <Empty icon={Inbox} title={unreadOnly ? label("No unread messages", "لا توجد رسائل غير مقروءة") : label("No admin messages yet", "لا توجد رسائل إدارة بعد")} hint={label("Forwarded notes will appear here with their photos.", "ستظهر الملاحظات المرسلة هنا مع صورها.")} />}
+    <div className="space-y-3">{rows.map((message) => <article key={message.id} className={`${card} ${!message.read_at ? "border-primary/35" : ""}`}>
+      <header className="flex items-center gap-3">
+        <Face src={message.sender_avatar} name={message.sender_name} />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-sm font-bold">{message.sender_name}</h3>
+          {message.sender_username && <p className="truncate text-xs text-muted-foreground" dir="ltr">@{message.sender_username}</p>}
+        </div>
+        {!message.read_at && <Pill tone="primary">{label("New", "جديدة")}</Pill>}
+      </header>
+      <div className="mt-3 rounded-2xl border border-primary/15 border-s-4 border-s-primary bg-primary/5 p-3">
+        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-primary"><NotebookPen className="h-4 w-4" />{label("From notes", "من الملاحظات")}</div>
+        {message.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.body}</p>}
+        <PrivatePhotos bucket="admin-notes" paths={message.photo_paths} className="mt-3" />
+      </div>
+      <div className="mt-3 rounded-2xl bg-muted/50 p-2.5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <span className="text-xs font-bold">{label("Send back an answer", "أرسل رداً")}</span>
+          {message.response === "completed" && <Pill tone="success"><Check className="h-3 w-3" />{label("Request complete", "تم تنفيذ الطلب")}</Pill>}
+          {message.response === "declined" && <Pill tone="danger"><X className="h-3 w-3" />{label("Declined", "مرفوض")}</Pill>}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className={`${actionPrimary} min-w-0 ${message.response === "completed" ? "opacity-60" : ""}`} disabled={answer.isPending || message.response === "completed"} onClick={() => answer.mutate({ id: message.id, response: "completed" })}><Check className="h-4 w-4 shrink-0" /><span className="truncate">{label("Request complete", "تم تنفيذ الطلب")}</span></button>
+          <button type="button" className={`${actionDanger} min-w-0 ${message.response === "declined" ? "opacity-60" : ""}`} disabled={answer.isPending || message.response === "declined"} onClick={() => answer.mutate({ id: message.id, response: "declined" })}><X className="h-4 w-4 shrink-0" /><span className="truncate">{label("Declined", "مرفوض")}</span></button>
+        </div>
+        <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); if ((drafts[message.id] ?? "").trim() && !reply.isPending) reply.mutate(message.id); }}>
+          <textarea aria-label={label("Reply to note", "الرد على الملاحظة")} placeholder={label("Write a reply — it goes to their Messages…", "اكتب رداً — يصله في الرسائل…")} className="min-h-20 w-full rounded-xl border border-border bg-background p-3 text-base" maxLength={10000} value={drafts[message.id] ?? ""} onChange={(event) => setDrafts((all) => ({ ...all, [message.id]: event.target.value }))} disabled={reply.isPending} />
+          <button type="submit" className={actionPrimary} disabled={!(drafts[message.id] ?? "").trim() || reply.isPending}>{reply.isPending && reply.variables === message.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{label("Send reply to Messages", "إرسال الرد إلى الرسائل")}</button>
+        </form>
+      </div>
+      <footer className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <time dateTime={message.created_at} className="text-xs text-muted-foreground">{new Date(message.created_at).toLocaleString(lang === "ar" ? "ar" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
+        {message.read_at ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCheck className="h-4 w-4" />{label("Read", "مقروءة")}</span> : <button type="button" className={actionBtn} disabled={read.isPending} onClick={() => read.mutate(message.id)}><CheckCheck className="h-4 w-4" />{label("Mark as read", "تحديد كمقروءة")}</button>}
+      </footer>
+    </article>)}</div>
+    {notes.hasNextPage && <button type="button" className={`${actionBtn} mt-4 w-full`} disabled={notes.isFetchingNextPage} onClick={() => void notes.fetchNextPage()}>{label("Load more", "عرض المزيد")}</button>}
+  </>;
 }
 
 function shortTime(value: string, lang: string) {
@@ -54,15 +151,14 @@ function Conversations({ onOpen }: { onOpen: (peer: Peer) => void }) {
       const mine = row.sender_id === user?.id;
       const id = mine ? row.recipient_id : row.sender_id;
       const entry = byPeer.get(id) ?? { peer: { id, name: label("Admin", "مشرف"), avatar: null }, last: null, unread: 0 };
-      if (!mine) { entry.peer = { ...entry.peer, name: byPeer.has(id) ? entry.peer.name : row.sender_name, avatar: entry.peer.avatar ?? row.sender_avatar }; if (!row.read_at) entry.unread += 1; }
+      if (!mine) { entry.peer = { ...entry.peer, name: byPeer.has(id) ? entry.peer.name : row.sender_name, avatar: entry.peer.avatar ?? row.sender_avatar }; if (!row.read_at && row.message_kind === "chat") entry.unread += 1; }
       entry.last ??= row;
       byPeer.set(id, entry);
     }
     return [...byPeer.values()].sort((a, b) => (b.last?.created_at ?? "").localeCompare(a.last?.created_at ?? "") || a.peer.name.localeCompare(b.peer.name));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [admins.data, recent.data, user?.id, lang]);
-  return <div className="mx-auto max-w-2xl">
-    <PanelHead icon={Inbox} title={label("Admin messages", "رسائل الإدارة")} subtitle={label("Your private chats with admins. Their notes arrive here too.", "محادثاتك الخاصة مع المشرفين. ملاحظاتهم تصل هنا أيضاً.")} />
+  return <div>
     {(admins.isLoading || recent.isLoading) && <Spinner />}
     {recent.isError && <Empty icon={Inbox} title={label("Could not load messages", "تعذر تحميل الرسائل")} />}
     {!admins.isLoading && !recent.isLoading && list.length === 0 && <Empty icon={Inbox} title={label("No admins to message yet", "لا يوجد مشرفون للمراسلة بعد")} />}
@@ -114,7 +210,7 @@ function Thread({ peer, isOwner, onBack }: { peer: Peer; isOwner: boolean; onBac
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["admin-messages"] }), qc.invalidateQueries({ queryKey: ["admin", "notes"] }), qc.invalidateQueries({ queryKey: ["admin", "pending-counts"] })]);
 
   // Opening the chat reads it, like any chat app.
-  const unreadIds = rows.filter((row) => row.recipient_id === user?.id && !row.read_at).map((row) => row.id).join(",");
+  const unreadIds = rows.filter((row) => row.recipient_id === user?.id && !row.read_at && (row.message_kind === "chat" || !isOwner)).map((row) => row.id).join(",");
   useEffect(() => {
     if (!unreadIds || !user) return;
     void supabase.from("admin_messages").update({ read_at: new Date().toISOString() }).in("id", unreadIds.split(",")).eq("recipient_id", user.id)
