@@ -242,7 +242,9 @@ export function mapSourceEvents(
     if (secondaryMember && !secondary) unmatched.push(secondaryMember.name);
     const shootout = type === "shootout_goal" || type === "shootout_miss";
     return [{
-      key: String(event.order),
+      // The source renumbers order when it inserts an earlier event. Its num is stable
+      // within each event type, but different types can reuse the same num.
+      key: event.num == null ? `o:${event.eventType.id}:${event.order}` : `n:${event.eventType.id}:${event.num}`,
       order: event.order,
       team_id: teamId,
       player_id: primary?.playerId ?? null,

@@ -115,6 +115,37 @@ describe("Saudi Super Cup source mapping", () => {
     expect(scoreThroughEvent(events, 3, HOME, AWAY)).toEqual({ home: 2, away: 0 });
   });
 
+  it("keeps the same goal key when the source inserts an earlier event", () => {
+    const penalty = (order: number) => ({
+      order, num: 3, competitorId: 2, gameTime: 72, addedTime: 0, playerId: 20,
+      eventType: { id: 1, name: "Goal", subTypeName: "Penalty" },
+    });
+    const before = game({ members: [{ id: 20, athleteId: 200, competitorId: 2, name: "Ronaldo" }], events: [penalty(8)] });
+    const after = game({
+      members: [{ id: 20, athleteId: 200, competitorId: 2, name: "Ronaldo" }],
+      events: [
+        { order: 8, num: 3, competitorId: 1, gameTime: 72, playerId: 10, eventType: { id: 1000, name: "Substitution" } },
+        penalty(9),
+      ],
+    });
+    const teams = new Map([[1, HOME], [2, AWAY]]);
+    const players = identities([[20, "ronaldo", AWAY]]);
+    expect(mapSourceEvents(before, teams, players)[0]?.key).toBe("n:1:3");
+    expect(mapSourceEvents(after, teams, players).find((event) => event.type === "penalty_goal")?.key).toBe("n:1:3");
+    expect(mapSourceEvents(after, teams, players).find((event) => event.type === "substitution")?.key).toBe("n:1000:3");
+  });
+
+  it("does not merge two genuinely separate events with identical details", () => {
+    const source = game({
+      members: [{ id: 20, athleteId: 200, competitorId: 2, name: "Ronaldo" }],
+      events: [
+        { order: 8, num: 3, competitorId: 2, gameTime: 72, playerId: 20, eventType: { id: 1, name: "Goal", subTypeName: "Penalty" } },
+        { order: 9, num: 4, competitorId: 2, gameTime: 72, playerId: 20, eventType: { id: 1, name: "Goal", subTypeName: "Penalty" } },
+      ],
+    });
+    expect(mapSourceEvents(source, new Map([[2, AWAY]]), identities([[20, "ronaldo", AWAY]])).map((event) => event.key)).toEqual(["n:1:3", "n:1:4"]);
+  });
+
   it("separates shootout kicks from regulation penalties and derives their score", () => {
     const source = game({
       statusText: "After Penalties",

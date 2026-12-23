@@ -382,22 +382,42 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
     .eq("match_id", match.id);
   if (existingError) throw new Error("Could not read existing match events");
   const existingByFingerprint = new Map<string, string[]>();
+  const fingerprintById = new Map<string, string>();
   for (const row of existingRows ?? []) {
     const fingerprint = eventFingerprint(row);
     existingByFingerprint.set(fingerprint, [...existingByFingerprint.get(fingerprint) ?? [], row.id]);
+    fingerprintById.set(row.id, fingerprint);
   }
-  const linkedEventIds = new Set(Object.values(syncedEvents));
+  // Claim rows during this pass, not from every historical key: order-based keys from older
+  // syncs may still point at the same row after the source inserts an earlier event.
+  const claimedEventIds = new Set<string>();
 
   let inserted = 0;
   const unmatchedEventPlayers = new Set<string>();
   for (const event of events) {
     event.unmatched.forEach((name) => unmatchedEventPlayers.add(name));
-    if (syncedEvents[event.key]) continue;
+    const linkedId = syncedEvents[event.key];
+    if (linkedId) {
+      claimedEventIds.add(linkedId);
+      continue;
+    }
     const fingerprint = eventFingerprint(event);
-    const existingId = existingByFingerprint.get(fingerprint)?.find((id) => !linkedEventIds.has(id));
+    const legacyId = syncedEvents[String(event.order)];
+    if (legacyId && fingerprintById.get(legacyId) === fingerprint) {
+      syncedEvents[event.key] = legacyId;
+      claimedEventIds.add(legacyId);
+      continue;
+    }
+    const existingId = existingByFingerprint.get(fingerprint)?.find((id) => !claimedEventIds.has(id));
     if (existingId) {
       syncedEvents[event.key] = existingId;
-      linkedEventIds.add(existingId);
+      claimedEventIds.add(existingId);
+      continue;
+    }
+    // A missing row under the old order key is an administrator's deletion. Carry that
+    // decision to the stable key, but only after looking for another copy of the same event.
+    if (legacyId && !fingerprintById.has(legacyId)) {
+      syncedEvents[event.key] = legacyId;
       continue;
     }
     if (["goal", "penalty_goal", "own_goal"].includes(event.type)) {
@@ -411,7 +431,7 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
       .single();
     if (error) throw new Error("Could not save a match event");
     syncedEvents[event.key] = data.id;
-    linkedEventIds.add(data.id);
+    claimedEventIds.add(data.id);
     existingByFingerprint.set(fingerprint, [...existingByFingerprint.get(fingerprint) ?? [], data.id]);
     inserted += 1;
   }
