@@ -13,9 +13,7 @@ describe("message phone alerts", () => {
   it("never lets an alert problem stop the message", () => {
     expect(direct).toMatch(/EXCEPTION WHEN others THEN[\s\S]*RETURN NEW;/);
   });
-  it("alerts about admin messages only when the recipient is a main admin", () => {
+  it("hooks admin messages to an alert (who is alerted: admin-messages.test.ts)", () => {
     expect(migration).toContain("AFTER INSERT ON public.admin_messages");
-    expect(admin.indexOf("IF NOT public.is_main_admin(NEW.recipient_id) THEN RETURN NEW;")).toBeGreaterThan(-1);
-    expect(admin.indexOf("IF NOT public.is_main_admin(NEW.recipient_id) THEN RETURN NEW;")).toBeLessThan(admin.indexOf("INSERT INTO public.push_broadcasts"));
   });
 });

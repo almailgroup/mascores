@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ImagePlus, Loader2, Pencil, Plus, Send, StickyNote, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/db";
@@ -44,17 +44,6 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
   const notes = useQuery({
     queryKey: key,
     queryFn: async () => ((await supabase.from("admin_notes").select("id,body,photo_paths,done,created_at,forwarded_at,request_status,request_answered_at").order("done").order("created_at", { ascending: false })).data ?? []) as Note[],
-  });
-  const replies = useInfiniteQuery({
-    queryKey: ["admin", "note-replies"],
-    enabled: canForward,
-    initialPageParam: 0,
-    queryFn: async ({ pageParam }) => {
-      const { data, error } = await supabase.from("admin_messages").select("id,note_id,reply_text,replied_at").eq("message_kind", "note").not("reply_text", "is", null).order("replied_at", { ascending: false }).order("id", { ascending: false }).range(pageParam, pageParam + 29);
-      if (error) throw error;
-      return data ?? [];
-    },
-    getNextPageParam: (last, pages) => last.length ? pages.reduce((total, page) => total + page.length, 0) : undefined,
   });
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -157,11 +146,6 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
           className={`min-w-0 flex-1 resize-none whitespace-pre-wrap break-words bg-transparent pt-1 text-base outline-hidden ${note.done ? "text-muted-foreground line-through" : ""}`} aria-label="Note text" />
         <button type="button" aria-label="Delete note" onClick={() => void askRemove(note)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
       </div>
-      {replies.data?.pages.flat().filter((reply) => reply.note_id === note.id).map((reply) => <div key={reply.id} className="mt-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
-        <p className="text-xs font-bold text-primary">Main admin reply</p>
-        <p className="mt-1 whitespace-pre-wrap break-words text-sm">{reply.reply_text}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{when(reply.replied_at)}</p>
-      </div>)}
       <PrivatePhotos bucket="admin-notes" paths={note.photo_paths} className="mt-2 ps-11" />
       <div className="mt-2 flex flex-wrap items-center gap-2 ps-11">
         <button type="button" className={actionBtn} onClick={() => document.getElementById(`note-${note.id}`)?.focus()}><Pencil className="h-3.5 w-3.5" /> Edit text</button>
@@ -211,7 +195,6 @@ export function NotesPanel({ canForward = false }: { canForward?: boolean }) {
       {notes.isLoading && <Spinner />}
       <div className="space-y-2.5">{list.map(row)}</div>
       {!notes.isLoading && list.length === 0 && <Empty icon={StickyNote} title={showDone ? "Nothing done yet" : total ? "Everything is done" : "No notes yet"} hint={showDone ? undefined : "Write your first note above."} />}
-      {canForward && replies.hasNextPage && <button type="button" className={`${actionBtn} mt-3 w-full`} disabled={replies.isFetchingNextPage} onClick={() => void replies.fetchNextPage()}>Load more replies</button>}
       {confirmDialog}
     </div>
   );

@@ -128,7 +128,6 @@ export function AdminMessagesPanel({ isOwner = true }: { isOwner?: boolean }) {
             {answer.isPending && answer.variables?.id === message.id && answer.variables.response === "declined" ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <X className="h-4 w-4 shrink-0" />}<span className="truncate">{label("Declined", "مرفوض")}</span>
           </button>
         </div>
-      {message.reply_text && <p className="mt-3 whitespace-pre-wrap break-words text-sm">{message.reply_text}</p>}
         <AdminMessageComposer mode="note" messageId={message.id} onSent={refresh} />
       </div>}
       {message.message_kind === "chat" && isOwner && <button type="button" className={`${actionBtn} mt-3`} onClick={() => { const id = message.sender_id === user?.id ? message.recipient_id : message.sender_id; setRecipient({ id, name: message.sender_id === user?.id ? (adminName.get(id) ?? label("Admin", "مشرف")) : message.sender_name }); }}>{label("Reply", "رد")}</button>}
@@ -161,7 +160,7 @@ function AdminMessageComposer({ mode, messageId, recipientId, onSent }: { mode: 
     onError: () => toast.error(mode === "chat" ? label("Could not send the message", "تعذر إرسال الرسالة") : label("Could not send the reply", "تعذر إرسال الرد")),
   });
   return <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); if (text.trim() && !send.isPending) send.mutate(); }}>
-    <textarea aria-label={label(mode === "note" ? "Reply to note" : "Message text", mode === "note" ? "الرد على الملاحظة" : "نص الرسالة")} placeholder={label(mode === "note" ? "Write a reply — it appears on their note…" : "Write a message…", mode === "note" ? "اكتب رداً — يظهر على ملاحظته…" : "اكتب رسالة…")} className="min-h-20 w-full rounded-xl border border-border bg-background p-3 text-base" maxLength={10000} value={text} onChange={(event) => setText(event.target.value)} disabled={send.isPending} />
-    <button type="submit" className={actionPrimary} disabled={!text.trim() || send.isPending}>{send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{label(mode === "note" ? "Send reply to Notes" : "Send message", mode === "note" ? "إرسال الرد إلى الملاحظات" : "إرسال الرسالة")}</button>
+    <textarea aria-label={label(mode === "note" ? "Reply to note" : "Message text", mode === "note" ? "الرد على الملاحظة" : "نص الرسالة")} placeholder={label(mode === "note" ? "Write a reply — it goes to their Messages…" : "Write a message…", mode === "note" ? "اكتب رداً — يصله في الرسائل…" : "اكتب رسالة…")} className="min-h-20 w-full rounded-xl border border-border bg-background p-3 text-base" maxLength={10000} value={text} onChange={(event) => setText(event.target.value)} disabled={send.isPending} />
+    <button type="submit" className={actionPrimary} disabled={!text.trim() || send.isPending}>{send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{label(mode === "note" ? "Send reply to Messages" : "Send message", mode === "note" ? "إرسال الرد إلى الرسائل" : "إرسال الرسالة")}</button>
   </form>;
 }
