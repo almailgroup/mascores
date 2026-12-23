@@ -589,3 +589,26 @@ export const removeTicketingStaff = createServerFn({ method: "POST" })
     await syncAdminEntry(admin, row.user_id);
     return { ok: true as const };
   });
+
+export type ChatAdmin = { id: string; name: string; username: string | null };
+
+/** Admins the main admin can message privately in Admin messages → Messages. */
+export const listChatAdmins = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ChatAdmin[]> => {
+    const admin = await ownerAdmin(context.claims as Record<string, unknown>);
+    const [{ data: admins }, { data: noteGrants }] = await Promise.all([
+      admin.from("admins").select("user_id"),
+      admin.from("admin_grants").select("user_id").eq("scope", "notes"),
+    ]);
+    const ids = [...new Set([...(admins ?? []), ...(noteGrants ?? [])].map((r) => r.user_id))].filter((id) => id !== context.userId);
+    if (ids.length === 0) return [];
+    const { data: profiles } = await admin.from("profiles").select("id,display_name,username").in("id", ids);
+    const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+    return ids
+      .map((id) => {
+        const p = byId.get(id);
+        return { id, name: p?.display_name?.trim() || p?.username?.trim() || "Admin", username: p?.username ?? null };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });

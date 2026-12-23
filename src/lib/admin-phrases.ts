@@ -1636,5 +1636,13 @@ export const ADMIN_AR: Record<string, string> = {
  "Every change to stadiums, sections, tickets, staff and permissions, with who made it.": "كل تغيير على الملاعب والأقسام والتذاكر والموظفين والصلاحيات، مع من قام به.",
  "Nothing recorded yet": "لا يوجد شيء مسجل بعد",
  "Changed": "تغيّر",
- "Removed": "حُذف"
+ "Removed": "حُذف",
+ "Search clubs…": "ابحث عن نادٍ…",
+ "Search competitions…": "ابحث عن بطولة…",
+ "Search players…": "ابحث عن لاعب…",
+ "No matches": "لا توجد نتائج",
+ "Message an admin": "راسل مشرفاً",
+ "Choose an admin…": "اختر مشرفاً…",
+ "Message sent": "تم إرسال الرسالة",
+ "Could not send the message": "تعذر إرسال الرسالة"
 };
