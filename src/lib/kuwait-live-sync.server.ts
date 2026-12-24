@@ -134,7 +134,32 @@ async function syncOne(ctx: Context, link: LinkRow, match: MatchRow, located: No
   if (playerError) throw new Error("Could not read player identities");
   const playerByKey = new Map((playerLinks ?? []).map((row) => [row.external_id, row.player_id]));
   const resolve = (teamId: string, name: string) => playerByKey.get(playerLinkKey(teamId, name)) ?? null;
-  const lineup = buildFeedLineup(feed, fixture, [{ club: homeClub, teamId: homeTeamId }, { club: awayClub, teamId: awayTeamId }], resolve);
+  const sides = [{ club: homeClub, teamId: homeTeamId }, { club: awayClub, teamId: awayTeamId }];
+  let lineup = buildFeedLineup(feed, fixture, sides, resolve);
+  // A lineup is never held back for a name we do not know yet (a new signing): that player joins as a
+  // temporary player, so the eleven still appears; an admin can merge or complete the profile later.
+  if (!match.lineups_published && lineup.announced && lineup.unknown.length) {
+    let added = false;
+    for (const member of lineup.unknown) {
+      const key = playerLinkKey(member.teamId, member.name);
+      if (playerByKey.has(key)) continue;
+      const { data: created, error: createError } = await db.from("players")
+        .insert({ name: member.name, name_ar: member.name, team_id: member.teamId, shirt_number: member.shirt, is_temporary: true })
+        .select("id")
+        .single();
+      if (createError) throw new Error("Could not add a temporary lineup player");
+      const { error: linkError } = await db.from("player_sync_links")
+        .insert({ provider: KUWAIT_PROVIDER, external_id: key, player_id: created.id, team_id: member.teamId });
+      if (linkError) {
+        // Another run linked this name first: drop our copy and use theirs on the next pass.
+        await db.from("players").delete().eq("id", created.id);
+        continue;
+      }
+      playerByKey.set(key, created.id);
+      added = true;
+    }
+    if (added) lineup = buildFeedLineup(feed, fixture, sides, resolve);
+  }
   const lineupState = { lineup_unmatched: lineup.unmatched, lineup_skipped_bench: lineup.skippedBench };
 
   const mapped = mapFeedState(fixture, { period: match.period, halfMinutes: match.half_minutes, swapped, now });
@@ -383,6 +408,21 @@ export async function runKuwaitLiveSync(db: Db, options: { now?: Date; force?: b
         if (error) throw new Error("Could not create the automatic match link");
         link = data;
       } else if (link.external_id !== external.external_id && located) {
+        // The source can renumber or swap fixtures: free the number from whichever link still holds it,
+        // so that link finds its own fixture again by clubs and date on its next pass.
+        const { data: holders, error: holderError } = await db.from("match_sync_links")
+          .select("match_id")
+          .eq("provider", KUWAIT_PROVIDER)
+          .eq("external_id", external.external_id)
+          .neq("match_id", match.id);
+        if (holderError) throw new Error("Could not check the automatic match link");
+        for (const holder of holders ?? []) {
+          const freed = `unlinked:${holder.match_id}`;
+          const { error: freeError } = await db.from("match_sync_links").update({ external_id: freed }).eq("match_id", holder.match_id);
+          if (freeError) throw new Error("Could not free the automatic match link");
+          const held = linkByMatch.get(holder.match_id);
+          if (held) linkByMatch.set(holder.match_id, { ...held, external_id: freed });
+        }
         const { error } = await db.from("match_sync_links").update(external).eq("match_id", match.id);
         if (error) throw new Error("Could not update the automatic match link");
         link = { ...link, ...external };

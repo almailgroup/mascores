@@ -386,6 +386,8 @@ export type FeedLineup = {
   awayFormation: string | null;
   unmatched: string[];
   skippedBench: string[];
+  /** Lineup members with no identity yet, so the caller can add them as temporary players. */
+  unknown: { teamId: string; name: string; shirt: number | null; starting: boolean }[];
 };
 
 export function buildFeedLineup(
@@ -394,7 +396,7 @@ export function buildFeedLineup(
   sides: { club: string; teamId: string }[],
   resolve: ResolvePlayer,
 ): FeedLineup {
-  const result: FeedLineup = { announced: true, positioned: true, rows: [], homeFormation: null, awayFormation: null, unmatched: [], skippedBench: [] };
+  const result: FeedLineup = { announced: true, positioned: true, rows: [], homeFormation: null, awayFormation: null, unmatched: [], skippedBench: [], unknown: [] };
   sides.forEach((side, sideIndex) => {
     const club = normalizeClub(side.club);
     const here = (item: { comp: string; r: number; club: string }) => item.comp === fixture.comp && item.r === fixture.round && normalizeClub(item.club) === club;
@@ -428,7 +430,11 @@ export function buildFeedLineup(
     const used = new Set<string>();
     const push = (name: string, starting: boolean) => {
       const playerId = resolve(side.teamId, name);
-      if (!playerId) { (starting ? result.unmatched : result.skippedBench).push(name); return; }
+      if (!playerId) {
+        (starting ? result.unmatched : result.skippedBench).push(name);
+        result.unknown.push({ teamId: side.teamId, name, shirt: shirts.get(normalizeFeedName(name)) ?? null, starting });
+        return;
+      }
       if (used.has(playerId)) return;
       used.add(playerId);
       result.rows.push({

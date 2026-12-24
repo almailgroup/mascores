@@ -144,6 +144,13 @@ describe("lineups", () => {
     expect(bench.skippedBench).toEqual(["غريب"]);
     expect(bench.rows.filter((row) => !row.is_starting).map((row) => row.player_id)).toEqual(["sub-known"]);
   });
+  it("names every unknown lineup member with club and shirt so each can join as a temporary player", () => {
+    expect(build(["ك1"], ["غريب"]).unknown).toEqual([
+      { teamId: HOME, name: "ك1", shirt: 22, starting: true },
+      { teamId: HOME, name: "غريب", shirt: null, starting: false },
+    ]);
+    expect(build().unknown).toEqual([]);
+  });
 });
 
 describe("league statistics fixture", () => {

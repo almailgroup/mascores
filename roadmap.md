@@ -243,3 +243,4 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [x] Third Messages section for private helper/main-admin conversations
 - [x] Access contracts: seven tests pass; three sections and reply controls checked at phone size; build clean
 - [ ] Real two-account note-reply and chat delivery: owner to confirm; no messages sent to real helpers during checks
+
