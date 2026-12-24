@@ -799,6 +799,13 @@
       "when": 1798031824204,
       "tag": "0113_note_replies_to_messages_and_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1798122915067,
+      "tag": "0114_automatic_lineup_notifications",
+      "breakpoints": true
     }
   ]
 }

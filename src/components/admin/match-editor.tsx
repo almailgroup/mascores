@@ -1141,11 +1141,11 @@ function LineupsTab({ match, teams, onSaved }: { match: Match; teams: Team[]; on
       <section className={`${sectionCard} grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center`}>
         <div className="flex min-w-0 items-center gap-2.5">
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${match.lineups_published ? "bg-success" : "bg-warning"}`} />
-          <span className="min-w-0 text-xs font-semibold">{match.lineups_published ? "Lineups are live on the match page." : "Lineups stay hidden until you confirm them."}</span>
+          <span className="min-w-0 text-xs font-semibold">{match.lineups_published ? "Lineups are live. Notification sent automatically." : "Lineups stay hidden until you confirm them."}</span>
         </div>
         {match.lineups_published
-          ? <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><button className={tilePrimary} onClick={async () => { const { error } = await supabase.rpc("admin_send_lineups_push", { _match: match.id }); if (error) toast.error(error.message); else toast.success("Confirmed lineups notification sent"); }}><span className="truncate">Send lineups notification</span></button><button className={`${tileBtn} w-auto`} onClick={() => publish(false)}>Unpublish</button></div>
-          : <button className={tilePrimary} onClick={() => publish(true)}><Check className="h-4 w-4" /> Confirm lineups</button>}
+          ? <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><button className={tilePrimary} onClick={async () => { const { error } = await supabase.rpc("admin_send_lineups_push", { _match: match.id }); if (error) toast.error(error.message); else toast.success("Confirmed lineups notification sent"); }}><span className="truncate">Resend lineups notification</span></button><button className={`${tileBtn} w-auto`} onClick={() => publish(false)}>Unpublish</button></div>
+          : <button className={tilePrimary} onClick={() => publish(true)}><Check className="h-4 w-4" /> Confirm lineups & notify</button>}
       </section>
     </div>
   );
