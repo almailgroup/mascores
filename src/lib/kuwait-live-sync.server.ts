@@ -7,6 +7,7 @@ import {
   KUWAIT_COMPETITIONS,
   KUWAIT_PROVIDER,
   buildFeedLineup,
+  missingBenchRows,
   eventSignature,
   feedScore,
   findFeedFixture,
@@ -95,7 +96,18 @@ function eventColumns(event: FeedEvent) {
 type Context = { db: Db; feed: Feed; now: Date; slug: string; clubs: Map<string, string | null> };
 
 async function saveLineup(ctx: Context, match: MatchRow, lineup: ReturnType<typeof buildFeedLineup>, allowUnpositioned: boolean): Promise<boolean> {
-  if (match.lineups_published || !lineup.announced || lineup.unmatched.length) return false;
+  if (!lineup.announced || lineup.unmatched.length) return false;
+  if (match.lineups_published) {
+    const { data: existing, error: readError } = await ctx.db.from("match_lineups")
+      .select("team_id,player_id").eq("match_id", match.id);
+    if (readError) throw new Error("Could not check the current lineup");
+    const additions = missingBenchRows(lineup.rows, existing ?? []);
+    if (!additions.length) return false;
+    const { error } = await ctx.db.from("match_lineups")
+      .insert(additions.map((row) => ({ ...row, match_id: match.id })));
+    if (error) throw new Error("Could not update the bench");
+    return true;
+  }
   if (!lineup.positioned && !allowUnpositioned) return false;
   if (lineup.rows.filter((row) => row.is_starting).length !== 22) return false;
   const { count, error: countError } = await ctx.db.from("match_lineups")
@@ -139,7 +151,7 @@ async function syncOne(ctx: Context, link: LinkRow, match: MatchRow, located: No
   let lineup = buildFeedLineup(feed, fixture, sides, resolve);
   // A lineup is never held back for a name we do not know yet (a new signing): that player joins as a
   // temporary player, so the eleven still appears; an admin can merge or complete the profile later.
-  if (!match.lineups_published && lineup.announced && lineup.unknown.length) {
+  if (lineup.announced && lineup.unknown.length) {
     let added = false;
     for (const member of lineup.unknown) {
       const key = playerLinkKey(member.teamId, member.name);

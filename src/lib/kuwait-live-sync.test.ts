@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildFeedLineup, eventSignature, findFeedFixture, mapFeedEvents, mapFeedState, matchRank, normalizeClub,
+  buildFeedLineup, missingBenchRows, eventSignature, findFeedFixture, mapFeedEvents, mapFeedState, matchRank, normalizeClub,
   parseFeed, pickStatsGame, planEventChanges, playerLinkKey, statsClubId, statsCompetitionId, type EventRow, type SyncedEvents,
 } from "./kuwait-live-sync";
 
@@ -11,6 +11,20 @@ const teams = new Map([["الكويت", HOME], ["العربي", AWAY]]);
 const known = new Map([[playerLinkKey(HOME, "يوسف ناصر"), "p-yousef"], [playerLinkKey(AWAY, "بندر السلامة"), "p-bandar"], [playerLinkKey(HOME, "عموري"), "p-amoory"]]);
 const resolve = (teamId: string, name: string) => known.get(playerLinkKey(teamId, name)) ?? null;
 const now = new Date("2026-12-20T16:30:00Z");
+
+describe("late bench updates", () => {
+  const starter = { team_id: HOME, player_id: "starter", is_starting: true };
+  const bench = { team_id: HOME, player_id: "bench", is_starting: false };
+  it("adds a later bench member after the starting lineup is published", () => {
+    expect(missingBenchRows([starter, bench], [starter])).toEqual([bench]);
+  });
+  it("does not duplicate a bench member on repeated source checks", () => {
+    expect(missingBenchRows([starter, bench], [starter, bench])).toEqual([]);
+  });
+  it("never overwrites an existing manually selected player", () => {
+    expect(missingBenchRows([{ ...starter, is_starting: false }, bench], [starter])).toEqual([bench]);
+  });
+});
 
 describe("source fixture lookup", () => {
   const feed = parseFeed({ matches: [fixture({ n: 7, status: "ft" }), fixture({ n: 90, round: 14, home: "العربي", away: "الكويت", date: "2027-02-01", status: "" })] });

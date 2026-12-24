@@ -390,6 +390,14 @@ export type FeedLineup = {
   unknown: { teamId: string; name: string; shirt: number | null; starting: boolean }[];
 };
 
+/** Late source bench additions must not replace an administrator's existing selections. */
+export function missingBenchRows<T extends { team_id: string; player_id: string; is_starting: boolean }>(
+  incoming: T[], existing: { team_id: string; player_id: string }[],
+): T[] {
+  const keys = new Set(existing.map((row) => `${row.team_id}:${row.player_id}`));
+  return incoming.filter((row) => !row.is_starting && !keys.has(`${row.team_id}:${row.player_id}`));
+}
+
 export function buildFeedLineup(
   feed: Feed,
   fixture: FeedFixture,
