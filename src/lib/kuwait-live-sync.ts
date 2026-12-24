@@ -450,18 +450,26 @@ export function buildFeedLineup(
   return result;
 }
 
-/** 365Scores club numbers for the Zain Premier League, keyed by the club name the app stores (statistics only). */
+/** 365Scores club numbers, keyed by the club name the app stores (statistics only). Clubs the source does not list get no statistics. */
 const STATS_CLUBS: Record<string, number> = {
   "الكويت": 10290, "كاظمة": 10293, "القادسية": 10292, "الساحل": 10833, "العربي": 10297, "السالمية": 10291,
   "الجهراء": 10294, "الفحيحيل": 10552, "النصر": 10296, "الصليبخات": 10295, "التضامن": 14242, "الشباب": 10835,
+  "خيطان": 10834, "اليرموك": 10836, "الجزيرة": 87125, "برقان": 24013,
 };
-export const STATS_COMPETITION = 5473;
+/** The 365Scores competition that carries statistics for each competition the live source feeds. */
+const STATS_COMPETITIONS: Record<string, number> = {
+  "zain-premier-league": 5473, "emir-cup": 6344, "crown-prince-cup": 6005,
+};
+
+export function statsCompetitionId(slug: string | null | undefined): number | null {
+  return STATS_COMPETITIONS[slug ?? ""] ?? null;
+}
 
 export function statsClubId(nameAr: string | null | undefined): number | null {
   return STATS_CLUBS[normalizeClub(nameAr)] ?? null;
 }
 
 /** The statistics provider's game for one of our fixtures: same competition and the same two clubs on the same sides. */
-export function pickStatsGame(payload: unknown, homeId: number, awayId: number): number | null {
-  return pickSourceGame(payload, STATS_COMPETITION, homeId, awayId);
+export function pickStatsGame(payload: unknown, competitionId: number, homeId: number, awayId: number): number | null {
+  return pickSourceGame(payload, competitionId, homeId, awayId);
 }

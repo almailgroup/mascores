@@ -19,6 +19,7 @@ import {
   planEventChanges,
   playerLinkKey,
   statsClubId,
+  statsCompetitionId,
   type EventRow,
   type Feed,
   type FeedEvent,
@@ -278,10 +279,10 @@ function ddmmyyyy(day: string): string {
 }
 
 /**
- * Team statistics for a Zain Premier League match come from 365Scores (the live source has none).
+ * Team statistics for every competition the live source feeds come from 365Scores (the live source has none).
  * They change every minute, so this runs on its own, whether or not the live source changed.
  */
-async function syncLeagueStats(db: Db, match: MatchRow, homeAr: string | null, awayAr: string | null, now: Date): Promise<boolean> {
+async function syncLeagueStats(db: Db, match: MatchRow, competitionId: number, homeAr: string | null, awayAr: string | null): Promise<boolean> {
   const homeId = statsClubId(homeAr);
   const awayId = statsClubId(awayAr);
   if (homeId == null || awayId == null) return false;
@@ -291,12 +292,12 @@ async function syncLeagueStats(db: Db, match: MatchRow, homeAr: string | null, a
   if (gameId == null) {
     const day = match.kickoff_at ? kuwaitDay(new Date(match.kickoff_at)) : match.kickoff_date;
     if (!day) return false;
-    const response = await fetch(`https://webws.365scores.com/web/games/?appTypeId=5&langId=1&timezoneName=Asia/Kuwait&competitions=5473&startDate=${ddmmyyyy(day)}&endDate=${ddmmyyyy(day)}`, {
+    const response = await fetch(`https://webws.365scores.com/web/games/?appTypeId=5&langId=1&timezoneName=Asia/Kuwait&competitions=${competitionId}&startDate=${ddmmyyyy(day)}&endDate=${ddmmyyyy(day)}`, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(12_000),
     });
     if (!response.ok) throw new Error(`Statistics fixture request failed (${response.status})`);
-    gameId = pickStatsGame(await response.json(), homeId, awayId);
+    gameId = pickStatsGame(await response.json(), competitionId, homeId, awayId);
     if (gameId == null) return false;
     // Re-read so a state saved by the live pass in the meantime is not overwritten.
     const { data: fresh } = await db.from("match_sync_links").select("state").eq("match_id", match.id).maybeSingle();
@@ -366,12 +367,13 @@ export async function runKuwaitLiveSync(db: Db, options: { now?: Date; force?: b
   const arabic = new Map((teams ?? []).map((team) => [team.id, team.name_ar]));
   const statsPass = async () => {
     for (const match of ours) {
-      if (slugById.get(match.competition_id ?? "") !== "zain-premier-league") continue;
+      const competitionId = statsCompetitionId(slugById.get(match.competition_id ?? ""));
+      if (competitionId == null) continue;
       const playing = ["live", "ht", "etwait"].includes(match.status);
       const settling = match.completed_at != null && now.getTime() - Date.parse(match.completed_at) <= LINEUP_AFTER_FINAL_MS;
       if (!playing && !settling && !(options.matchId && force)) continue;
       try {
-        if (await syncLeagueStats(db, match, arabic.get(match.home_team_id ?? "") ?? null, arabic.get(match.away_team_id ?? "") ?? null, now)) summary.stats += 1;
+        if (await syncLeagueStats(db, match, competitionId, arabic.get(match.home_team_id ?? "") ?? null, arabic.get(match.away_team_id ?? "") ?? null)) summary.stats += 1;
       } catch (error) {
         // Statistics are an extra: a failure there never holds back goals or the score.
         console.error(`[kuwait-sync] statistics ${match.id}: ${error instanceof Error ? error.message : error}`);

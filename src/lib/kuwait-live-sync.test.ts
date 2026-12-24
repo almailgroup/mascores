@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildFeedLineup, eventSignature, findFeedFixture, mapFeedEvents, mapFeedState, matchRank, normalizeClub,
-  parseFeed, pickStatsGame, planEventChanges, playerLinkKey, statsClubId, type EventRow, type SyncedEvents,
+  parseFeed, pickStatsGame, planEventChanges, playerLinkKey, statsClubId, statsCompetitionId, type EventRow, type SyncedEvents,
 } from "./kuwait-live-sync";
 
 const HOME = "team-kuwait";
@@ -155,14 +155,20 @@ describe("lineups", () => {
 
 describe("league statistics fixture", () => {
   const game = (id: number, home: number, away: number, competitionId = 5473) => ({ id, competitionId, homeCompetitor: { id: home }, awayCompetitor: { id: away } });
-  it("finds the same two clubs on the same sides in the Premier League only", () => {
+  it("finds the same two clubs on the same sides in the matching competition only", () => {
     expect(statsClubId("نادي الكويت")).toBe(10290);
     expect(statsClubId("نادي الصليبيخات")).toBe(10295);
-    expect(statsClubId("نادي خيطان")).toBeNull();
+    expect(statsClubId("نادي خيطان")).toBe(10834);
+    expect(statsClubId("نادي الشامية")).toBeNull();
+    expect(statsCompetitionId("zain-premier-league")).toBe(5473);
+    expect(statsCompetitionId("emir-cup")).toBe(6344);
+    expect(statsCompetitionId("crown-prince-cup")).toBe(6005);
+    expect(statsCompetitionId("kuwait-first-division")).toBeNull();
     const payload = { games: [game(1, 10290, 10552), game(2, 10552, 10290), game(3, 10290, 10552, 6344)] };
-    expect(pickStatsGame(payload, 10290, 10552)).toBe(1);
-    expect(pickStatsGame(payload, 10293, 10552)).toBeNull();
-    expect(pickStatsGame({ games: [game(1, 10290, 10552), game(4, 10290, 10552)] }, 10290, 10552)).toBeNull();
-    expect(pickStatsGame({}, 10290, 10552)).toBeNull();
+    expect(pickStatsGame(payload, 5473, 10290, 10552)).toBe(1);
+    expect(pickStatsGame(payload, 5473, 10293, 10552)).toBeNull();
+    expect(pickStatsGame({ games: [game(1, 10290, 10552), game(4, 10290, 10552)] }, 5473, 10290, 10552)).toBeNull();
+    expect(pickStatsGame(payload, 6344, 10290, 10552)).toBe(3);
+    expect(pickStatsGame({}, 5473, 10290, 10552)).toBeNull();
   });
 });
