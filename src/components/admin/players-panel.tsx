@@ -104,7 +104,7 @@ export function PlayersPanel() {
   return (
     <div className="mx-auto max-w-3xl">
       {reviewNote && <div className="mb-3 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm font-semibold text-warning">{reviewNote}</div>}
-      <PlayerBatchImport open={batchOpen} onClose={() => setBatchOpen(false)} teamId={teamFilter?.id ?? null} onSaved={invalidate} />
+      {isOwner && <PlayerBatchImport open={batchOpen} onClose={() => setBatchOpen(false)} teamId={teamFilter?.id ?? null} onSaved={invalidate} />}
       <PanelHead icon={Users} title="Players" subtitle="Search anyone, then tap the player to edit."
         action={<>
           <button className={actionPrimary} onClick={() => setEditing(teamFilter ? { team_id: teamFilter.id } : {})}><Plus className="h-4 w-4" /> New player</button>

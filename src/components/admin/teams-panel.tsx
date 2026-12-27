@@ -356,6 +356,7 @@ export function TeamsPanel({ competitionId, season = null, competition = null, l
 
 function SquadModal({ team, onClose }: { team: Team; onClose: () => void }) {
   const qc = useQueryClient();
+  const { isOwner } = useAdminAbility();
   const [editing, setEditing] = useState<Partial<Player> | null>(null);
   const [addExisting, setAddExisting] = useState(false);
   const [batchOpen, setBatchOpen] = useState(false);
@@ -389,9 +390,9 @@ function SquadModal({ team, onClose }: { team: Team; onClose: () => void }) {
       <div className="mb-4 flex flex-wrap gap-2">
         <button className={btnPrimary} onClick={() => setEditing({ team_id: team.id })}><Plus className="h-3.5 w-3.5" /> Add player</button>
         <button className={btnGhost} onClick={() => setAddExisting(true)}><Library className="h-3.5 w-3.5" /> Add existing player</button>
-        <button className={btnGhost} onClick={() => setBatchOpen(true)}><Sparkles className="h-3.5 w-3.5" /> Add many with Almail AI</button>
-        <button className={btnGhost} onClick={() => setPhotoAiOpen(true)}><ImagePlus className="h-3.5 w-3.5" /> AI photo request</button>
-        <Button variant="outline" size="sm" onClick={() => setSocialAiOpen(true)}><Sparkles className="h-3.5 w-3.5" /> Social links with AI</Button>
+        {isOwner && <button className={btnGhost} onClick={() => setBatchOpen(true)}><Sparkles className="h-3.5 w-3.5" /> Add many with Almail AI</button>}
+        {isOwner && <button className={btnGhost} onClick={() => setPhotoAiOpen(true)}><ImagePlus className="h-3.5 w-3.5" /> AI photo request</button>}
+        {isOwner && <Button variant="outline" size="sm" onClick={() => setSocialAiOpen(true)}><Sparkles className="h-3.5 w-3.5" /> Social links with AI</Button>}
       </div>
 
       {addExisting && (
@@ -458,9 +459,9 @@ function SquadModal({ team, onClose }: { team: Team; onClose: () => void }) {
 
       <p className="mt-4 text-[0.65rem] text-muted-foreground">Releasing a player keeps him in the database as a free agent. To delete a player for good, use the Players section.</p>
 
-      <PlayerBatchImport open={batchOpen} onClose={() => setBatchOpen(false)} teamId={team.id} onSaved={invalidate} />
-      {photoAiOpen && <AiPhotoRequest open onClose={() => setPhotoAiOpen(false)} players={q.data ?? []} onSaved={invalidate} />}
-      {socialAiOpen && <SocialLinkBatch teamId={team.id} players={q.data ?? []} onClose={() => setSocialAiOpen(false)} onSaved={invalidate} />}
+      {isOwner && <PlayerBatchImport open={batchOpen} onClose={() => setBatchOpen(false)} teamId={team.id} onSaved={invalidate} />}
+      {isOwner && photoAiOpen && <AiPhotoRequest open onClose={() => setPhotoAiOpen(false)} players={q.data ?? []} onSaved={invalidate} />}
+      {isOwner && socialAiOpen && <SocialLinkBatch teamId={team.id} players={q.data ?? []} onClose={() => setSocialAiOpen(false)} onSaved={invalidate} />}
       {editing && <PlayerEditor player={editing} teamId={team.id} teamName={team.name} onClose={() => { setEditing(null); invalidate(); }} />}
 
     </Modal>

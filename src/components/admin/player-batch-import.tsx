@@ -7,12 +7,19 @@ import { CountrySelect } from "@/components/country-select";
 import { DateWheel } from "@/components/date-wheel";
 import { readAiImages, type AiImageInput } from "@/lib/image-files";
 import { createPlayerDraftsWithAlmail } from "@/lib/almail-ai.functions";
+import { useAdminAbility } from "@/lib/admin-ability";
 import { Check, ImagePlus, Loader2, Sparkles, SkipForward, X } from "lucide-react";
 
 type Draft = Partial<Player>;
 
 /** Attach many photos, let Almail AI read every player in them, then approve one player at a time. */
 export function PlayerBatchImport({ open, onClose, teamId = null, onSaved }: { open: boolean; onClose: () => void; teamId?: string | null; onSaved?: () => void }) {
+  const { isOwner } = useAdminAbility();
+  if (!isOwner || !open) return null;
+  return <OwnerPlayerBatchImport open={open} onClose={onClose} teamId={teamId} {...(onSaved ? { onSaved } : {})} />;
+}
+
+function OwnerPlayerBatchImport({ open, onClose, teamId, onSaved }: { open: boolean; onClose: () => void; teamId: string | null; onSaved?: () => void }) {
   const run = useServerFn(createPlayerDraftsWithAlmail);
   const [notes, setNotes] = useState("");
   const [images, setImages] = useState<AiImageInput[]>([]);

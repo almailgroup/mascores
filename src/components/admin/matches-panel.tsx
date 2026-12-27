@@ -160,7 +160,7 @@ export function MatchesPanel({ competitionId, season = null, friendly = false }:
         ))}
       </div>
       <AlmailFixtureImporter
-        open={aiOpen}
+        open={isOwner && aiOpen}
         onClose={() => setAiOpen(false)}
         competitionId={competitionId}
         season={season}
