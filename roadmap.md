@@ -244,3 +244,12 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [x] Access contracts: seven tests pass; three sections and reply controls checked at phone size; build clean
 - [ ] Real two-account note-reply and chat delivery: owner to confirm; no messages sent to real helpers during checks
 
+
+## Dec 27 browsing animations
+- [x] Lightweight detail-page forward/back transitions without moving fixed navigation
+- [x] Score/event feedback, press feedback, snappier sheets/dialogs, shimmer and Home/Standings list motion
+- [x] Browser checks at desktop and phone size, including reduced motion; simulated score/event changes verified without writing match data
+
+- [x] Animate the competition link above Home matches and verify opening its competition page (including after loading) and returning Home
+
+- [x] Fast, distinctive mini animation when opening Voice: five blue waveform bars, once in 400ms; reduced motion verified

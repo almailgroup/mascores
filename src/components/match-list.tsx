@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Trophy } from "lucide-react";
 import { TeamCrest } from "@/components/team-crest";
+import { AnimatedScore, useListMotion } from "@/components/browse-motion";
+import { useRef } from "react";
 import { FlagIcon } from "@/components/flag";
 import { MatchNotificationButton } from "@/hooks/use-favorites";
 import { useDates, useNum, useTx } from "@/lib/auto-translate";
@@ -66,8 +68,10 @@ function runs(data: MatchWithTeams[]) {
 
 /** Sofascore-style grouped list: one card per competition run, compact rows inside. */
 export function MatchGroups({ data, highlightTeamId }: { data: MatchWithTeams[]; highlightTeamId?: string }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useListMotion(listRef, "[data-motion-id]", data.map((m) => m.id).join("|"));
   return (
-    <div className="space-y-3">
+    <div ref={listRef} className="mas-list-change space-y-3">
       {runs(data).map((run) => (
         <div key={run.key} className="overflow-hidden rounded-2xl border border-border bg-card">
           <CompHeader m={run.matches[0]} />
@@ -100,7 +104,7 @@ export function CompHeader({ m, group }: { m: MatchWithTeams; group?: string | n
   );
   if (!c) return <div className="flex items-center gap-2 px-3.5 py-2">{inner}</div>;
   return (
-    <Link to="/competitions/$slug" params={{ slug: c.slug }} className="flex items-center gap-2 px-3.5 py-2 hover:bg-accent">{inner}</Link>
+    <Link to="/competitions/$slug" params={{ slug: c.slug }} className="mas-press-row flex items-center gap-2 px-3.5 py-2 hover:bg-accent">{inner}</Link>
   );
 }
 
@@ -120,7 +124,7 @@ export function MatchRow({ m, fixtures = [m], highlightTeamId }: { m: MatchWithT
     <div className="flex min-w-0 items-center gap-1.5">
       <TeamCrest name={team?.name} logo={team?.logo_url} className="h-4.5 w-4.5 shrink-0" />
       <span className={`min-w-0 flex-1 truncate text-[0.8rem] ${highlightTeamId && team?.id === highlightTeamId ? "font-bold" : "font-medium"}`}>{tx(team?.name) ?? "TBD"}</span>
-      {started && <span className="shrink-0 text-[0.8rem] font-bold tabular-nums">{num(score ?? 0)}{m.status === "pen" && pens != null && <span className="ms-1 text-[0.7rem] text-muted-foreground">({num(pens)})</span>}</span>}
+      {started && <span className="shrink-0 text-[0.8rem] font-bold tabular-nums"><AnimatedScore value={score ?? 0} text={num(score ?? 0)} />{m.status === "pen" && pens != null && <span className="ms-1 text-[0.7rem] text-muted-foreground">({num(pens)})</span>}</span>}
     </div>
   );
   const estimatedDate = estimatedFixtureDate(fixtures, m);
@@ -130,7 +134,7 @@ export function MatchRow({ m, fixtures = [m], highlightTeamId }: { m: MatchWithT
     : displayDate ? `${estimatedDate ? "~" : ""}${num(dates.date(`${displayDate}T12:00:00`, { day: "2-digit", month: "2-digit", year: "2-digit" }))}` : tx("Estimated");
   const timeOnly = m.kickoff_at ? num(dates.time(m.kickoff_at)) : num(dates.time(`${displayDate ?? "2000-01-01"}T12:00:00`));
   return (
-    <Link data-fixture-id={m.id} to="/matches/$id" params={{ id: m.id }} className="flex items-center gap-2.5 px-3.5 py-2 hover:bg-accent">
+    <Link data-fixture-id={m.id} data-motion-id={m.id} to="/matches/$id" params={{ id: m.id }} className="mas-press-row flex items-center gap-2.5 px-3.5 py-2 hover:bg-accent">
       <div className="w-[3.6rem] shrink-0 text-center text-[0.65rem] leading-tight text-muted-foreground">
         {isLive ? (
           <span className="font-bold text-primary">{m.status === "live" ? "LIVE" : "HT"}</span>

@@ -933,11 +933,41 @@ a, button, [role="button"] {
 @keyframes calendar-sheet-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: none; } }
 .calendar-sheet-backdrop { background: color-mix(in oklab, var(--background) 45%, transparent); backdrop-filter: blur(6px); animation: calendar-backdrop-in 180ms ease-out both; }
 .calendar-sheet-backdrop.is-closing { opacity: 0; transition: opacity 170ms ease-in; }
-.calendar-sheet { animation: calendar-sheet-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.calendar-sheet { animation: calendar-sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes filter-sheet-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 .filter-sheet { animation: filter-sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .filter-sheet { animation: none; } }
 .calendar-sheet.is-closing { opacity: 0; transform: translateY(20px) scale(0.97); transition: opacity 170ms ease-in, transform 170ms ease-in; }
+
+/* Lightweight browsing polish: no layout animation or permanent GPU layers. */
+.mas-press, .mas-press-row {
+  transition: transform 120ms ease-out, background-color 140ms ease-out, color 140ms ease-out, opacity 120ms ease-out;
+}
+.mas-press:not(:disabled):active { transform: scale(0.97); filter: none; }
+.mas-press-row:active { transform: scale(0.99); filter: none; background-color: var(--accent); }
+.mas-skeleton { position: relative; overflow: hidden; isolation: isolate; }
+.mas-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--foreground) 6%, transparent) 50%, transparent 80%);
+  animation: mas-shimmer 1.7s ease-in-out infinite;
+}
+@keyframes mas-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.mas-list-change { animation: mas-list-in 180ms ease-out; }
+@keyframes mas-list-in { from { opacity: 0.65; } to { opacity: 1; } }
+.mas-voice-title { animation: mas-list-in 200ms ease-out; }
+.mas-voice-wave > span { animation: mas-voice-wave-in 320ms cubic-bezier(.22,1,.36,1) both; transform-origin: center; }
+@keyframes mas-voice-wave-in {
+  0% { opacity: 0; transform: scaleY(0.2); }
+  60% { opacity: 1; transform: scaleY(1.2); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mas-skeleton::after, .mas-list-change, .mas-voice-title, .mas-voice-wave > span { animation: none; }
+  .mas-skeleton::after { display: none; }
+  .mas-press:not(:disabled):active, .mas-press-row:active { transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .calendar-sheet-backdrop, .calendar-sheet { animation: none; transition: none; }
 }

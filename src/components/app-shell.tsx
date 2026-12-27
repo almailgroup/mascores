@@ -1,12 +1,13 @@
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { Home, Search, Star, Newspaper, ArrowLeftRight, Ticket, Settings, LogIn, ArrowLeft, Mic, UserRound, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/lib/i18n";
 import { initTimeFormat } from "@/lib/time-format";
 import { BrandLogo } from "@/components/brand-logo";
+import { usePageMotion } from "@/components/browse-motion";
 import { LiveVoiceAlert } from "@/components/live-voice-alert";
 import { PrivateCallAlerts } from "@/components/private-calls";
 import { FeedbackReplyNotice } from "@/components/feedback-reply-notice";
@@ -143,6 +144,7 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
   const location = useLocation();
   const router = useRouter();
   const hideHeader = bare || location.pathname !== "/";
+  const contentMotion = usePageMotion(location.state.__TSR_index, location.pathname, fullScreen || (isValidElement(children) && children.type === LoadingSkeleton));
   useEffect(() => { void user; }, [user]);
   useEffect(() => { initTimeFormat(); }, []);
   // Cached after the first mount so page changes never re-hide the bottom bar for a frame.
@@ -186,26 +188,6 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
   useLiveEventAlerts();
   useAskForAlerts();
 
-  // Short slide-fade when moving between the bottom tab pages (Home, News, …).
-  const lastTabPath = useRef(location.pathname);
-  useEffect(() => {
-    const from = lastTabPath.current;
-    lastTabPath.current = location.pathname;
-    if (from === location.pathname) return;
-    const tabIndex = (path: string) => PRIMARY_NAV.findIndex((item) => item.exact ? path === item.to : path.startsWith(item.to));
-    const fromIndex = tabIndex(from);
-    const toIndex = tabIndex(location.pathname);
-    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const node = document.querySelector<HTMLElement>("[data-browse-page]");
-    if (!node) return;
-    const dir = (toIndex > fromIndex ? 1 : -1) * (lang === "ar" ? -1 : 1);
-    node.animate(
-      [{ transform: `translateX(${dir * 18}px)`, opacity: 0.4 }, { transform: "translateX(0)", opacity: 1 }],
-      { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" },
-    );
-  }, [location.pathname, lang]);
-
   const profile = useQuery({
     enabled: !!user,
     queryKey: ["shell-profile", user?.id],
@@ -231,7 +213,7 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
             {user && profile.data?.avatar_url ? <img src={profile.data.avatar_url} alt="" className="h-full w-full object-cover" /> : user ? <span>{initials}</span> : <UserRound className="h-[1.2rem] w-[1.2rem]" strokeWidth={2.2} />}
           </Link></div>
           <Link to="/" aria-label="MaScores" className="col-start-1 row-start-1 shrink-0"><BrandLogo showWordmark={false} className="h-10 w-10 object-contain" /></Link>
-          <Link to="/search" onClick={(event) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) { event.preventDefault(); document.startViewTransition(() => router.navigate({ to: "/search" })); } }} className="mas-search-field flex h-11 min-w-0 items-center gap-2 rounded-full border border-border bg-card px-4 text-muted-foreground" aria-label="Search MaScores"><Search className="h-5 w-5 shrink-0" /><span className="truncate text-sm">Search MaScores</span></Link>
+          <Link to="/search" onClick={(event) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) { event.preventDefault(); const transition = document.startViewTransition(() => router.navigate({ to: "/search" })); void transition.ready.catch(() => { /* Rapid back navigation can cancel the visual snapshot. */ }); void transition.finished.catch(() => {}); } }} className="mas-search-field flex h-11 min-w-0 items-center gap-2 rounded-full border border-border bg-card px-4 text-muted-foreground" aria-label="Search MaScores"><Search className="h-5 w-5 shrink-0" /><span className="truncate text-sm">Search MaScores</span></Link>
         </div>
         <nav className="mx-auto hidden max-w-7xl items-center gap-1 px-6 pb-2 md:flex">
           {NAV.map((item) => <Link key={item.to} to={item.to} onClick={(event) => scrollToNavTop(item, location.pathname, event)} className={`inline-flex h-8 items-center gap-2 rounded-full px-3 text-xs font-medium ${location.pathname.startsWith(item.to) && (item.to !== "/" || location.pathname === "/") ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-accent"}`}><item.icon className="h-4 w-4" />{t(item.labelKey)}</Link>)}
@@ -244,6 +226,7 @@ export function AppShell({ children, bare = false, fullScreen = false, suppressN
 
       {/* Extra bottom room so the iPhone home bar never covers page actions. */}
       <main
+        ref={contentMotion}
         data-browse-content
         className={
           fullScreen
@@ -404,7 +387,7 @@ export function LoadingSkeleton({ count = 4, className = "h-24" }: { count?: num
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className={`${className} animate-pulse rounded-2xl border border-border bg-card/50`} />
+        <div key={i} className={`${className} mas-skeleton rounded-2xl border border-border bg-card/50`} />
       ))}
     </div>
   );

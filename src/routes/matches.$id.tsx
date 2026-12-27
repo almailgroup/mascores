@@ -7,6 +7,7 @@ import { hasStandings, headToHeadSummary, matchWinner } from "@/lib/match-result
 import { eventPlayers } from "@/lib/event-players";
 import { eventOrdinal, eventPosition, matchEventOrder, resultScorers } from "@/lib/match-event-order";
 import { MatchMissingPlayers } from "@/components/match-missing-players";
+import { AnimatedScore, useListMotion } from "@/components/browse-motion";
 import { TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { LineupPortraits, PlayerAvatar } from "@/components/player-avatar";
 import { TeamCrest } from "@/components/team-crest";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppShell, BackButton, EmptyState, LoadingSkeleton, SwipeTabGroup, SwipeTabPanels, SwipeTabs } from "@/components/app-shell";
 import { supabase, STATUS_LABELS, roundLabel, matchClockSeconds, formatClock, formatLiveClock, eventLabel, ratingClass, formatRating, type Match, type Team, type MatchEvent, type Lineup, type Player, type StandingRow } from "@/lib/db";
 import { useRealtime } from "@/lib/realtime";
@@ -228,6 +229,8 @@ function MatchPage() {
   const awayAccent = useLogoAccent(m.data?.away?.logo_url ?? null);
   const { add: addFavorite } = useFavorites();
   const [, tickClock] = useState(0);
+  const timelineRef = useRef<HTMLUListElement>(null);
+  useListMotion(timelineRef, "[data-motion-id]", (events.data ?? []).map((event) => event.id).join("|"), true);
   useEffect(() => {
     if (!m.data?.timer_running) return;
     const interval = window.setInterval(() => tickClock((value) => value + 1), 1000);
@@ -340,7 +343,7 @@ function MatchPage() {
               : <>
                 {/* live matches show score and clock in red, like a broadcast ticker */}
                 <div className={`match-score font-black tabular-nums leading-none ${isLive ? "text-match-live" : ""}`}>
-                  {num(match.home_score ?? 0)} <span className={isLive ? "text-match-live/70" : "text-match-foreground/60"}>-</span> {num(match.away_score ?? 0)}
+                  <AnimatedScore value={match.home_score ?? 0} text={num(match.home_score ?? 0)} /> <span className={isLive ? "text-match-live/70" : "text-match-foreground/60"}>-</span> <AnimatedScore value={match.away_score ?? 0} text={num(match.away_score ?? 0)} />
                 </div>
                 {(match.status === "pen" || match.status === "live") && match.home_pen != null && match.away_pen != null && (
                   <div className="text-xs text-match-foreground/70">({num(match.home_pen)}–{num(match.away_pen)} {tx("pens")})</div>
@@ -453,7 +456,7 @@ function MatchPage() {
                 )}
               </div>
               {activeEvents.length > 0 ? (
-                <ul className="divide-y divide-border">
+                <ul ref={timelineRef} className="divide-y divide-border">
                   {timelineWithBreaks(activeEvents, match.status, match.home_team_id, match.half_minutes ?? 45).slice().reverse().map((entry) => entry.kind === "divider" ? (
                     <li key={entry.key} className="flex items-center justify-center gap-2 bg-muted/40 px-4 py-1.5 text-[0.6rem] font-bold uppercase tracking-widest text-muted-foreground">
                       {tx(entry.label)}{entry.score ? <span className="tabular-nums">{num(entry.score)}</span> : null}
@@ -492,7 +495,7 @@ function MatchPage() {
                           ? "bg-warning"
                           : "";
                     return (
-                      <li key={entry.event.id} className={`relative min-w-0 ${toneSurface}`}>
+                      <li key={entry.event.id} data-motion-id={entry.event.id} className={`relative min-w-0 ${toneSurface}`}>
                         {accentRail && (
                           <span
                             aria-hidden="true"

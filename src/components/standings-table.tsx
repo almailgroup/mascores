@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { TeamCrest } from "@/components/team-crest";
+import { useListMotion } from "@/components/browse-motion";
 import { supabase } from "@/integrations/supabase/client";
 import type { Team, StandingRow } from "@/lib/db";
 import type { Database } from "@/integrations/supabase/types";
@@ -134,6 +135,7 @@ export function StandingsTable({ rows: savedRows, labels, highlightTeamId, highl
   liveTeamIds = [...new Set([...(liveTeamIds ?? []), ...liveIds])];
   const [view, setView] = useState<View>("short");
   const shotRef = useRef<HTMLDivElement>(null);
+  useListMotion(shotRef, "[data-motion-id]", `${view}|${rows.map((row) => row.id).join("|")}`);
   const form = useForm(rows, view === "form");
   // The shared picture carries the league name, so it makes sense on its own.
   const competitionId = rows[0]?.competition_id ?? null;
@@ -217,7 +219,7 @@ export function StandingsTable({ rows: savedRows, labels, highlightTeamId, highl
             {view === "form" && <span className="text-end">{tx("Last 5")}</span>}
             {view === "short" && <><span className="text-center">P</span><span className="text-center">GD</span><span className="text-center">PTS</span></>}
           </div>
-          <div className="divide-y divide-border">
+          <div key={view} className="mas-list-change divide-y divide-border">
             {groupRows.map((row, index) => {
               const label = rowLabel(row, index);
               const live = row.team_id ? (liveTeamIds ?? []).includes(row.team_id) : false;
@@ -250,10 +252,10 @@ export function StandingsTable({ rows: savedRows, labels, highlightTeamId, highl
                   <span className="text-center text-xs font-black tabular-nums text-primary">{num(row.points + row.points_adjust)}</span>
                 </>}
               </>;
-              const cls = `grid ${cols} items-center gap-1 px-3 ${modern ? "py-2" : "py-2.5"} active:bg-muted/60 ${selected ? "font-semibold" : ""}`;
+              const cls = `mas-press-row grid ${cols} items-center gap-1 px-3 ${modern ? "py-2" : "py-2.5"} active:bg-muted/60 ${selected ? "font-semibold" : ""}`;
               return row.team
-                ? <Link key={row.id} to="/teams/$id" params={{ id: row.team.id }} className={cls}>{inner}</Link>
-                : <div key={row.id} className={cls}>{inner}</div>;
+                ? <Link key={row.id} data-motion-id={row.id} to="/teams/$id" params={{ id: row.team.id }} className={cls}>{inner}</Link>
+                : <div key={row.id} data-motion-id={row.id} className={cls}>{inner}</div>;
             })}
           </div>
         </div>
