@@ -6,6 +6,8 @@ import { claimLink, fetchSourceStats, finishLink, stateObject, updateMatch } fro
 import {
   KUWAIT_COMPETITIONS,
   KUWAIT_PROVIDER,
+  announcedFeedFixtures,
+  sameAnnouncedFixture,
   buildFeedLineup,
   missingBenchRows,
   eventSignature,
@@ -42,6 +44,7 @@ type MatchRow = Pick<Database["public"]["Tables"]["matches"]["Row"],
 >;
 
 export type KuwaitSyncSummary = {
+  fixtures: number;
   candidates: number;
   checked: number;
   updated: number;
@@ -324,10 +327,56 @@ async function syncLeagueStats(db: Db, match: MatchRow, competitionId: number, h
   return true;
 }
 
+async function discoverFixtures(db: Db, competitions: { id: string; slug: string }[], feed: Feed, today: string) {
+  const clubs = new Map<string, string>();
+  for (let offset = 0; ; ) {
+    const { data, error } = await db.from("teams").select("id,name_ar").not("name_ar", "is", null).order("id").range(offset, offset + 249);
+    if (error) throw new Error("Could not read fixture clubs");
+    if (!data.length) break;
+    for (const team of data) {
+      const name = normalizeClub(team.name_ar);
+      // Ambiguous identities are not guessed.
+      clubs.set(name, clubs.has(name) ? "" : team.id);
+    }
+    offset += data.length;
+  }
+  let added = 0;
+  for (const competition of competitions) {
+    const incoming = announcedFeedFixtures(feed, competition.slug, SEASON_DOC.replace("-", "/"), today, clubs);
+    if (!incoming.length) continue;
+    const existing: { id: string; season: string | null; home_team_id: string | null; away_team_id: string | null; kickoff_at: string | null; kickoff_date: string | null; round: string | null }[] = [];
+    for (let offset = 0; ; ) {
+      const { data, error } = await db.from("matches").select("id,season,home_team_id,away_team_id,kickoff_at,kickoff_date,round")
+        .eq("competition_id", competition.id).eq("is_test", false).in("season", [...new Set(incoming.map((row) => row.season))])
+        .order("id").range(offset, offset + 249);
+      if (error) throw new Error("Could not check announced fixtures");
+      if (!data.length) break;
+      existing.push(...data);
+      offset += data.length;
+    }
+    for (const row of incoming) {
+      if (existing.some((match) => sameAnnouncedFixture(match, row))) continue;
+      const key = [competition.id, row.season, row.home_team_id, row.away_team_id, row.round, row.kickoff_date].join(":");
+      const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-5${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+      const { error } = await db.from("matches").upsert({ id, competition_id: competition.id,
+        season: row.season, home_team_id: row.home_team_id, away_team_id: row.away_team_id,
+        kickoff_date: row.kickoff_date, kickoff_at: row.kickoff_at, round: row.round, round_number: row.round_number,
+        venue: row.fixture.venue || null, status: "scheduled", lineup_mode: "formation",
+      }, { onConflict: "id", ignoreDuplicates: true });
+      if (error) throw new Error("Could not add the announced fixture");
+      existing.push({ id, ...row });
+      added += 1;
+      // The live pass links it by competition, clubs and date when its update window opens.
+    }
+  }
+  return added;
+}
+
 export async function runKuwaitLiveSync(db: Db, options: { now?: Date; force?: boolean; matchId?: string } = {}): Promise<KuwaitSyncSummary> {
   const now = options.now ?? new Date();
   const force = options.force ?? false;
-  const summary: KuwaitSyncSummary = { candidates: 0, checked: 0, updated: 0, events: 0, lineups: 0, stats: 0, unlinked: 0, skipped: 0, errors: 0 };
+  const summary: KuwaitSyncSummary = { fixtures: 0, candidates: 0, checked: 0, updated: 0, events: 0, lineups: 0, stats: 0, unlinked: 0, skipped: 0, errors: 0 };
 
   const { data: competitions, error: competitionError } = await db.from("competitions")
     .select("id,slug")
@@ -335,6 +384,28 @@ export async function runKuwaitLiveSync(db: Db, options: { now?: Date; force?: b
   if (competitionError) throw new Error("Could not read the linked competitions");
   const slugById = new Map((competitions ?? []).map((row) => [row.id, row.slug]));
   if (!slugById.size) return summary;
+
+  // Discovery happens before the live-match window, even on days with no existing candidates.
+  const stamp = await fetchJson(STAMP_URL, now) as { updated?: unknown };
+  const stampUpdated = typeof stamp?.updated === "string" ? stamp.updated : "";
+  let feed: Feed | undefined;
+  if (!options.matchId) {
+    const { data: anchor, error: anchorError } = await db.from("match_sync_links").select("match_id,state")
+      .eq("provider", KUWAIT_PROVIDER).order("match_id").limit(1).maybeSingle();
+    if (anchorError) throw new Error("Could not check the fixture discovery stamp");
+    const anchorState = anchor?.state && typeof anchor.state === "object" && !Array.isArray(anchor.state) ? anchor.state : {};
+    if (force || !stampUpdated || anchorState["fixtures_updated"] !== stampUpdated) {
+      feed = parseFeed(await fetchJson(FEED_URL, now));
+      summary.fixtures = await discoverFixtures(db, competitions ?? [], feed, kuwaitDay(now));
+      if (anchor && stampUpdated) {
+        const { data: fresh, error: freshError } = await db.from("match_sync_links").select("state").eq("match_id", anchor.match_id).single();
+        if (freshError) throw new Error("Could not read the fixture discovery stamp");
+        const state = fresh.state && typeof fresh.state === "object" && !Array.isArray(fresh.state) ? fresh.state : {};
+        const { error } = await db.from("match_sync_links").update({ state: { ...state, fixtures_updated: stampUpdated } }).eq("match_id", anchor.match_id);
+        if (error) throw new Error("Could not save the fixture discovery stamp");
+      }
+    }
+  }
 
   // Live now, kicking off within 90 minutes (or today when only the date is known), or finished in the last three hours.
   const iso = (ms: number) => `"${new Date(now.getTime() + ms).toISOString()}"`;
@@ -365,8 +436,6 @@ export async function runKuwaitLiveSync(db: Db, options: { now?: Date; force?: b
   if (!ours.length) return summary;
 
   // A tiny stamp says whether the source changed at all since each fixture was last read.
-  const stamp = await fetchJson(STAMP_URL, now) as { updated?: unknown };
-  const stampUpdated = typeof stamp?.updated === "string" ? stamp.updated : "";
   const due = ours.filter((match) => {
     const link = linkByMatch.get(match.id);
     return force || options.matchId != null || !link || !stampUpdated || stateObject(link)["feed_updated"] !== stampUpdated;
@@ -394,7 +463,7 @@ export async function runKuwaitLiveSync(db: Db, options: { now?: Date; force?: b
   };
   if (!due.length) { await statsPass(); return summary; }
 
-  const feed = parseFeed(await fetchJson(FEED_URL, now));
+  feed ??= parseFeed(await fetchJson(FEED_URL, now));
 
 
   for (const match of due) {

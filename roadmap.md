@@ -277,3 +277,8 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [ ] Publish so live updates use the new code; Nations League semi-finals/final are not in the source yet and need adding when announced
 - Note: 1,397 new call-ups have no club in the app (shown as Free agent) because their clubs are not in MaScores; 160 have no photo at the source
 - [x] Admin: switch to hide a tournament (competition) from the public app
+
+## Kuwait automatic fixtures
+- [x] Add Emir Cup final: 5 January 2027, 7:15 PM Kuwait time, linked to the source
+- [x] Import newly announced source fixtures automatically, without duplicates or invented clubs/times; actual discovery added six, repeat added zero
+- [x] Verify fixture rules and final display: 24 tests pass, final and 7:15 PM verified in browser

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildFeedLineup, missingBenchRows, eventSignature, findFeedFixture, mapFeedEvents, mapFeedState, matchRank, normalizeClub,
-  parseFeed, pickStatsGame, planEventChanges, playerLinkKey, statsClubId, statsCompetitionId, type EventRow, type SyncedEvents,
+  parseFeed, announcedFeedFixtures, sameAnnouncedFixture, pickStatsGame, planEventChanges, playerLinkKey, statsClubId, statsCompetitionId, type EventRow, type SyncedEvents,
 } from "./kuwait-live-sync";
 
 const HOME = "team-kuwait";
@@ -11,6 +11,28 @@ const teams = new Map([["الكويت", HOME], ["العربي", AWAY]]);
 const known = new Map([[playerLinkKey(HOME, "يوسف ناصر"), "p-yousef"], [playerLinkKey(AWAY, "بندر السلامة"), "p-bandar"], [playerLinkKey(HOME, "عموري"), "p-amoory"]]);
 const resolve = (teamId: string, name: string) => known.get(playerLinkKey(teamId, name)) ?? null;
 const now = new Date("2026-12-20T16:30:00Z");
+
+describe("announced fixtures", () => {
+  const plan = (extra: Record<string, unknown> = {}) => announcedFeedFixtures(parseFeed({ matches: [fixture({ comp: "كأس الأمير 2025/2026", stage: "النهائي", date: "2027-01-05", time: "19:15", ...extra })] }), "emir-cup", "2026/2027", "2026-12-27", teams);
+  it("keeps the interrupted cup season and converts 7:15 PM Kuwait correctly", () => {
+    expect(plan()[0]).toMatchObject({ season: "2025/2026", round: "Final", round_number: null, kickoff_at: "2027-01-05T16:15:00.000Z" });
+  });
+  it("keeps unannounced times date-only", () => {
+    expect(plan({ time: "" })[0]).toMatchObject({ kickoff_date: "2027-01-05", kickoff_at: null });
+  });
+  it("never creates clubs for unresolved knockout placeholders", () => {
+    expect(plan({ away: "الفائز من المباراة 10" })).toEqual([]);
+  });
+  it("does not replay old fixtures", () => {
+    expect(plan({ date: "2026-12-24" })).toEqual([]);
+  });
+  it("avoids duplicates after source numbers change or an admin supplies the time", () => {
+    const row = plan()[0]!;
+    expect(sameAnnouncedFixture({ ...row, kickoff_at: "2027-01-05T16:15:00Z" }, plan({ n: 99, time: "" })[0]!)).toBe(true);
+    expect(sameAnnouncedFixture({ ...row, season: "2026/2027" }, row)).toBe(false);
+    expect(sameAnnouncedFixture({ ...row, kickoff_date: "2027-02-05", kickoff_at: null }, row)).toBe(false);
+  });
+});
 
 describe("late bench updates", () => {
   const starter = { team_id: HOME, player_id: "starter", is_starting: true };

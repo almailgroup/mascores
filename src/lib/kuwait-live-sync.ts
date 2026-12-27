@@ -31,7 +31,7 @@ function list<T extends z.ZodTypeAny>(schema: T) {
 
 const fixtureSchema = z.object({
   n: num, comp: text, round: num, home: text, away: text, date: text, time: text, status: text,
-  hg: num, ag: num, pst: num,
+  hg: num, ag: num, pst: num, stage: text, venue: text,
   et: z.unknown().optional(),
   pso: z.object({ h: num, a: num }).nullish().catch(null),
 });
@@ -84,6 +84,36 @@ export function playerLinkKey(teamId: string, name: string): string {
 
 function inCompetition(slug: string, comp: string): boolean {
   return (KUWAIT_COMPETITIONS[slug] ?? []).some((label) => comp === label || comp.startsWith(`${label} `));
+}
+
+/** Only announced future fixtures with two known clubs; never invent placeholder clubs or times. */
+export function announcedFeedFixtures(feed: Feed, slug: string, season: string, today: string, clubs: Map<string, string>) {
+  const stages: Record<string, string> = {
+    "النهائي": "Final", "نصف النهائي": "Semi-finals", "ربع النهائي": "Quarter-finals",
+    "دور الـ16": "Round of 16",
+  };
+  return feed.matches.flatMap((fixture) => {
+    if (!inCompetition(slug, fixture.comp) || !/^\d{4}-\d{2}-\d{2}$/.test(fixture.date) || fixture.date < today) return [];
+    const home = clubs.get(normalizeClub(fixture.home));
+    const away = clubs.get(normalizeClub(fixture.away));
+    if (!home || !away || home === away) return [];
+    const sourceSeason = fixture.comp.match(/(\d{4}\/\d{4})$/)?.[1] ?? season;
+    const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(fixture.time) ? fixture.time : null;
+    const kickoff = time ? new Date(`${fixture.date}T${time}:00+03:00`).toISOString() : null;
+    if (!Number.isFinite(Date.parse(`${fixture.date}T00:00:00Z`))) return [];
+    const league = slug === "zain-premier-league";
+    return [{ fixture, season: sourceSeason, home_team_id: home, away_team_id: away,
+      kickoff_date: fixture.date, kickoff_at: kickoff,
+      round: stages[fixture.stage] ?? (league ? `Round ${fixture.round}` : fixture.stage || `Round ${fixture.round}`),
+      round_number: league ? fixture.round : null,
+    }];
+  });
+}
+
+export function sameAnnouncedFixture(existing: { season: string | null; home_team_id: string | null; away_team_id: string | null; kickoff_at: string | null; kickoff_date: string | null; round: string | null }, incoming: ReturnType<typeof announcedFeedFixtures>[number]) {
+  if (existing.season !== incoming.season || existing.home_team_id !== incoming.home_team_id || existing.away_team_id !== incoming.away_team_id) return false;
+  const day = existing.kickoff_at ? new Date(Date.parse(existing.kickoff_at) + 3 * 3_600_000).toISOString().slice(0, 10) : existing.kickoff_date;
+  return day ? Math.abs(Date.parse(day) - Date.parse(incoming.kickoff_date)) <= 3 * 86_400_000 : existing.round === incoming.round;
 }
 
 export type FixtureQuery = {
