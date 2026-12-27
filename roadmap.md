@@ -267,7 +267,11 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - Not available free: videos/highlights and news
 
 ## UEFA Nations League + flags (2026-12-28)
-- [ ] UEFA Nations League 2026/27 from the same free source as LaLiga (teams, squads, fixtures, groups, tables, live engine)
-- [ ] National team flags back to the original flags; Jewish Occupied Territories keeps the owner's flag in the same plain style
-- [ ] Only the main admin can change a national team's logo (enforced in the database)
-- [ ] LaLiga: round 23 must not appear between rounds 17 and 18
+- [x] UEFA Nations League 2026/27 from the same free source as LaLiga (teams, squads, fixtures, groups, tables, live engine)
+- [x] National team flags back to the original flags; Jewish Occupied Territories keeps the owner's flag in the same plain style
+- [x] Only the main admin can change a national team's logo (enforced in the database)
+- [x] LaLiga: round 23 must not appear between rounds 17 and 18
+- [x] Player pages: Israel nationality shows the Jewish Occupied Territories name and the national team's flag in both places (owner screenshot)
+- [ ] Nations League played-match fill (156 matches, alerts muted) running; check results when it ends
+- [ ] Publish so live updates use the new code; Nations League semi-finals/final are not in the source yet and need adding when announced
+- Note: 1,397 new call-ups have no club in the app (shown as Free agent) because their clubs are not in MaScores; 160 have no photo at the source

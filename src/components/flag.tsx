@@ -7,6 +7,10 @@ const FLAG_ASSETS = import.meta.glob<string>("../../node_modules/flag-icons/flag
   query: "?url",
   import: "default",
 });
+import occupiedFlag from "@/assets/flags/occupied-territories.svg?url";
+
+// The owner's own flag for this code, the same design as its national team.
+const OWNER_FLAGS: Record<string, string> = { IL: occupiedFlag };
 const FLAG_CODES: Record<string, string> = { AC: "sh-ac", TA: "sh-ta", EA: "es", EZ: "eu" };
 
 const SIZES = { xs: "h-3 w-[1.125rem]", sm: "h-3.5 w-[1.3rem]", md: "h-4 w-6", lg: "h-5 w-7" } as const;
@@ -37,7 +41,7 @@ export function FlagIcon({
     );
   }
   const code = FLAG_CODES[c.code] ?? c.code.toLowerCase();
-  const src = FLAG_ASSETS[`../../node_modules/flag-icons/flags/4x3/${code}.svg`];
+  const src = OWNER_FLAGS[c.code] ?? FLAG_ASSETS[`../../node_modules/flag-icons/flags/4x3/${code}.svg`];
   if (!src) return <Globe role="img" aria-label={c.name} className={`${SIZES[size]} shrink-0 text-muted-foreground ${className}`} />;
   return (
     <img

@@ -122,7 +122,7 @@ export const COUNTRIES: Country[] = [
   { code: "IC", name: "Canary Islands", nameAr: "جزر الكناري", flag: "🇮🇨" },
   { code: "ID", name: "Indonesia", nameAr: "إندونيسيا", flag: "🇮🇩" },
   { code: "IE", name: "Ireland", nameAr: "أيرلندا", flag: "🇮🇪" },
-  { code: "IL", name: "Israel", nameAr: "إسرائيل", flag: "🇮🇱" },
+  { code: "IL", name: "Jewish Occupied Territories", nameAr: "إسرائيل", flag: "✡" },
   { code: "IM", name: "Isle of Man", nameAr: "جزيرة مان", flag: "🇮🇲" },
   { code: "IN", name: "India", nameAr: "الهند", flag: "🇮🇳" },
   { code: "IO", name: "British Indian Ocean Territory", nameAr: "الإقليم البريطاني في المحيط الهندي", flag: "🇮🇴" },
@@ -304,7 +304,8 @@ const CURRENT_CODES: Record<string, string> = {
 export function findCountry(v: string | null | undefined): Country | null {
   if (!v) return null;
   const s = v.trim();
-  const country = byCode.get(s.toUpperCase()) ?? byName.get(s.toLowerCase()) ?? byNameAr.get(s);
+  // Owner's rule: sources say "Israel"; the app shows the owner's name and flag for it everywhere.
+  const country = byCode.get(s.toUpperCase()) ?? byName.get(s.toLowerCase()) ?? byNameAr.get(s) ?? (s.toLowerCase() === "israel" ? byCode.get("IL") : undefined);
   if (!country) return null;
   return byCode.get(CURRENT_CODES[country.code] ?? country.code) ?? country;
 }

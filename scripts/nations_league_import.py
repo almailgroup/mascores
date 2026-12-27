@@ -40,6 +40,14 @@ def round_label(g):
 
 def main():
     games = la.season_games()
+    # The source's paged list can skip a match day; the table's recent form names those games.
+    listed = {g["id"] for g in games}
+    form = get(f"{API}/standings/?appTypeId=5&langId=1&competitions={SOURCE_COMPETITION}")["standings"][0]
+    for gid in sorted({g["id"] for r in form["rows"] for g in r.get("detailedRecentForm") or []} - listed):
+        g = get(f"{API}/game/?appTypeId=5&langId=1&gameId={gid}")["game"]
+        if g.get("competitionId") == SOURCE_COMPETITION and g.get("seasonNum") == SOURCE_SEASON:
+            games.append(g)
+    games.sort(key=lambda g: (g["startTime"], g["id"]))
     source_ids = sorted({g[s]["id"] for g in games for s in ("homeCompetitor", "awayCompetitor")})
     names = {g[s]["id"]: g[s]["name"] for g in games for s in ("homeCompetitor", "awayCompetitor")}
     national = {t["name"].strip(): t["id"] for t in json.loads(base.rest("GET", "teams?select=id,name&is_national=eq.true&limit=1000", prefer="count=none"))}
