@@ -259,6 +259,7 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 ## Dec 27 LaLiga 2026/27 (free source, like the Super Cup)
 - [x] Competition, 20 clubs with crests and home grounds, 521 players (516 photos, face crop), 20 coaches, all 380 fixtures, table (matches the source exactly)
 - [x] Live engine follows LaLiga: lineups, events, ratings, statistics, kick-off changes; unknown lineup players become temporary
-- [ ] Played matches filled with lineups, goals, ratings and statistics
+- [x] Played-match history fill finished: all 172 have events and statistics, 168 have lineups and ratings; historical push queue remains empty
+- [ ] Four historical lineups remain blocked by source identity/formation gaps (three Elche player identities and one invalid Alaves formation); do not invent them
 - [ ] Publish so the per-minute schedule uses the new code; first live round is 2 Jan 2027
 - Not available free: videos/highlights and news
