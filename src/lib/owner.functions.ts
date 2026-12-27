@@ -599,9 +599,11 @@ export const listChatAdmins = createServerFn({ method: "GET" })
     const admin = await ownerAdmin(context.claims as Record<string, unknown>);
     const [{ data: admins }, { data: noteGrants }] = await Promise.all([
       admin.from("admins").select("user_id"),
-      admin.from("admin_grants").select("user_id").eq("scope", "notes"),
+      admin.from("admin_grants").select("user_id"),
     ]);
-    const ids = [...new Set([...(admins ?? []), ...(noteGrants ?? [])].map((r) => r.user_id))].filter((id) => id !== context.userId);
+    // Only people who hold access in Manage access; a leftover admin entry alone is not an admin.
+    const holders = new Set((noteGrants ?? []).map((r) => r.user_id));
+    const ids = [...new Set((admins ?? []).map((r) => r.user_id))].filter((id) => holders.has(id) && id !== context.userId);
     if (ids.length === 0) return [];
     const { data: profiles } = await admin.from("profiles").select("id,display_name,username").in("id", ids);
     const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
