@@ -253,3 +253,5 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [x] Animate the competition link above Home matches and verify opening its competition page (including after loading) and returning Home
 
 - [x] Fast, distinctive mini animation when opening Voice: five blue waveform bars, once in 400ms; reduced motion verified
+
+- [x] Competition pages: full horizontal 320ms slide verified from the Home competition heading at phone size; back navigation and standings preserved

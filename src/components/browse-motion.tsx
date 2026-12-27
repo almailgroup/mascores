@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 
 const ease = "cubic-bezier(.22,1,.36,1)";
 let lastPageIndex: number | null = null;
+let lastPagePath: string | null = null;
 
 /** Animate content only: the fixed navigation and gesture surface stay still. */
 export function usePageMotion(index: number, path: string, disabled: boolean) {
@@ -9,11 +10,19 @@ export function usePageMotion(index: number, path: string, disabled: boolean) {
   useEffect(() => {
     if (disabled) return;
     const previous = lastPageIndex;
+    const previousPath = lastPagePath;
     lastPageIndex = index;
-    if (previous === null || previous === index || path === "/search" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    lastPagePath = path;
+    const competition = path.startsWith("/competitions/");
+    if ((previous === index && previousPath === path) || (!competition && previous === null) || path === "/search" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const back = previous !== null && index < previous;
+    const rtl = document.documentElement.dir === "rtl";
+    const direction = (back ? -1 : 1) * (rtl ? -1 : 1);
     const animation = ref.current?.animate(
-      [{ opacity: 0.6, transform: `translateY(${index < previous ? -6 : 10}px)` }, { opacity: 1, transform: "none" }],
-      { duration: 200, easing: ease },
+      competition
+        ? [{ opacity: 1, transform: `translateX(${direction * 100}%)` }, { opacity: 1, transform: "translateX(0)" }]
+        : [{ opacity: 0.6, transform: `translateY(${back ? -6 : 10}px)` }, { opacity: 1, transform: "none" }],
+      { duration: competition ? 320 : 200, easing: ease },
     );
     return () => animation?.cancel();
   }, [index, path, disabled]);
