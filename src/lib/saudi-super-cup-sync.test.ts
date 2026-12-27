@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildConfirmedLineup,
+  isNamelessAthlete,
+  pickExistingPlayer,
   mapSourceRatings,
   planRatingChanges,
   eventFingerprint,
@@ -312,15 +314,16 @@ describe("AFC Champions League Two links", () => {
 });
 
 describe("source members", () => {
-  it("ignores members without a player identity instead of rejecting the whole match", async () => {
+  it("never rejects the whole match over members without a player identity", async () => {
     const { parseSourceGame } = await import("./saudi-super-cup-sync");
     const side = (id: number) => ({ id, name: `Club ${id}`, score: 0 });
     const game = parseSourceGame({
       id: 1, competitionId: 568, startTime: "2026-12-09T16:00:00+00:00", statusText: "Ended",
       homeCompetitor: side(10), awayCompetitor: side(20),
-      members: [{ competitorId: 10, id: 5, athleteId: 77, name: "Known Player" }, { competitorId: 10, id: 6, name: "Team official" }],
+      members: [{ competitorId: 10, id: 5, athleteId: 77, name: "Known Player" }, { competitorId: 10, id: 6, name: "Team official" }, { competitorId: 10, name: "No entry number" }],
     });
-    expect(game.members.map((member) => member.name)).toEqual(["Known Player"]);
+    // A named entry without a profile is kept under a negative number: it only matters if it is in a lineup.
+    expect(game.members.map((member) => [member.name, member.athleteId])).toEqual([["Known Player", 77], ["Team official", -6]]);
   });
 });
 
@@ -344,5 +347,49 @@ describe("LaLiga kick-off changes", () => {
     ];
     expect(plannedKickoffChanges(payload, 11, linked)).toEqual([{ matchId: "b", kickoffAt: "2027-01-11T15:15:00.000Z" }]);
     expect(plannedKickoffChanges(null, 11, linked)).toEqual([]);
+  });
+});
+
+describe("source lineup quirks", () => {
+  // Luxembourg v Iceland, 16 Nov 2026: a 3-1-4-2 whose source lines are 3, 3, 2, 2.
+  const shape: [line: number, fieldPosition: number, fieldSide: number][] = [
+    [1, 1, 50], [2, 2, 25], [2, 3, 50], [2, 4, 75], [3, 5, 50], [3, 6, 0], [3, 7, 100], [4, 8, 20], [4, 9, 80], [5, 10, 25], [5, 11, 75],
+  ];
+  const side = (competitorId: number, base: number, formation: string) => ({
+    members: shape.map((_, i) => ({ id: base + i, athleteId: base + i + 1000, competitorId, name: `Player ${base + i}` })),
+    lineups: { status: "Confirmed", formation, members: shape.map(([line, fieldPosition, fieldSide], i) => ({ id: base + i, status: 1, yardFormation: { line, fieldPosition, fieldSide } })) },
+  });
+
+  it("places a formation whose source lines disagree with it by its 1–11 numbering, left to right", () => {
+    const home = side(1, 100, "3-1-4-2");
+    const away = side(2, 200, "3-1-4-2");
+    const source = game({
+      homeCompetitor: { id: 1, name: "Home", score: -1, lineups: home.lineups },
+      awayCompetitor: { id: 2, name: "Away", score: -1, lineups: away.lineups },
+      members: [...home.members, ...away.members],
+    });
+    const known = [...home.members.map((m): [number, string, string] => [m.id, `p${m.id}`, HOME]), ...away.members.map((m): [number, string, string] => [m.id, `p${m.id}`, AWAY])];
+    const result = buildConfirmedLineup(source, HOME, AWAY, identities(known));
+    expect(result.unmatched).toEqual([]);
+    const code = (id: number) => result.rows.find((row) => row.player_id === `p${id}`)?.position_code;
+    expect([100, 101, 102, 103, 104].map(code)).toEqual(["GK", "L1-1", "L1-2", "L1-3", "L2-1"]);
+    // The wide players are numbered 6 and 7 but stand at the two ends of the line of four.
+    expect([105, 107, 108, 106].map(code)).toEqual(["L3-1", "L3-2", "L3-3", "L3-4"]);
+    expect([109, 110].map(code)).toEqual(["L4-1", "L4-2"]);
+  });
+
+  it("keeps a lineup player the source lists by name and shirt only", () => {
+    const source = game({ members: [
+      { id: 81606970, competitorId: 2, name: "D. Ballard", jerseyNumber: 4 },
+      { competitorId: 2, name: "No number at all" },
+      { id: 5, competitorId: 2, name: " " },
+    ] });
+    expect(source.members.map((member) => [member.name, member.athleteId])).toEqual([["D. Ballard", -81606970]]);
+    expect(isNamelessAthlete(source.members[0]!.athleteId)).toBe(true);
+    expect(isNamelessAthlete(65720)).toBe(false);
+    expect(pickExistingPlayer({ name: "D. Ballard", jerseyNumber: 4 }, [
+      { id: "ballard", name: "Daniel Ballard", shirt_number: 4 },
+      { id: "other", name: "Shea Charles", shirt_number: 19 },
+    ])).toBe("ballard");
   });
 });

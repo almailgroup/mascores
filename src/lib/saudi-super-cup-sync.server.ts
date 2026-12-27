@@ -13,6 +13,7 @@ import {
   scoreThroughEvent,
   shootoutScore,
   formatSourceName,
+  isNamelessAthlete,
   pickExistingPlayer,
   pickSourceGame,
   plannedKickoffChanges,
@@ -248,7 +249,10 @@ async function linkUnknownMembers(
   for (const member of unknown) {
     const teamId = teamByExternal.get(member.competitorId);
     if (!teamId) continue;
-    const free = squad.filter((player) => player.team_id === teamId && !taken.has(player.id));
+    // A player the source lists by name and shirt only has no number to link: he is found in the squad again
+    // on every pass (even when his profile is linked through another entry), so no link is stored for him.
+    const nameless = isNamelessAthlete(member.athleteId);
+    const free = squad.filter((player) => player.team_id === teamId && (nameless || !taken.has(player.id)));
     let playerId = pickExistingPlayer(member, free);
     if (!playerId) {
       if (kuwaiti.has(teamId)) continue;
@@ -261,6 +265,11 @@ async function linkUnknownMembers(
       if (national) await db.from("national_team_players").insert({ team_id: teamId, player_id: playerId, shirt_number: member.jerseyNumber });
     }
     const row: AthleteLink = { external_id: String(member.athleteId), player_id: playerId, team_id: teamId };
+    if (nameless) {
+      squad.push({ id: playerId, team_id: teamId, name: formatSourceName(member.name), shirt_number: member.jerseyNumber });
+      playerByAthlete.set(member.athleteId, row);
+      continue;
+    }
     const { error } = await db.from("player_sync_links").insert({ provider: PROVIDER, ...row });
     if (error) continue;
     taken.add(playerId);

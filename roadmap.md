@@ -273,6 +273,7 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [x] LaLiga: round 23 must not appear between rounds 17 and 18
 - [x] Player pages: Israel nationality shows the Jewish Occupied Territories name and the national team's flag in both places (owner screenshot)
 - [x] Nations League played-match fill finished: all 156 have events and statistics, 147 have lineups and ratings, no alerts queued
-- [ ] Nine Nations League lineups are blocked by source gaps (nameless starters or invalid formation slots); do not invent them
+- [x] The nine blocked Nations League lineups are filled (five players identified from other sources, formations placed from the source's pitch numbering)
 - [ ] Publish so live updates use the new code; Nations League semi-finals/final are not in the source yet and need adding when announced
 - Note: 1,397 new call-ups have no club in the app (shown as Free agent) because their clubs are not in MaScores; 160 have no photo at the source
+- [x] Admin: switch to hide a tournament (competition) from the public app

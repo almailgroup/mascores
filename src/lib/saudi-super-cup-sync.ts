@@ -9,6 +9,19 @@ const memberSchema = z.object({
   shortName: z.string().nullish(),
   jerseyNumber: z.number().nullish(),
 });
+/**
+ * The source sometimes lists a lineup player by name and shirt only, with no player profile. He keeps a
+ * negative number of his own for that game, so the lineup can still resolve him against the squad.
+ */
+export function isNamelessAthlete(athleteId: number): boolean {
+  return athleteId < 0;
+}
+function namelessMember(item: unknown): unknown {
+  if (!item || typeof item !== "object") return item;
+  const member = item as { id?: unknown; athleteId?: unknown; name?: unknown };
+  if (member.athleteId != null || typeof member.id !== "number" || typeof member.name !== "string" || !member.name.trim()) return item;
+  return { ...member, athleteId: -member.id };
+}
 const lineupMemberSchema = z.object({
   id: z.number(),
   status: z.number(),
@@ -17,6 +30,7 @@ const lineupMemberSchema = z.object({
   yardFormation: z.object({
     line: z.number().nullish(),
     fieldPosition: z.number().nullish(),
+    fieldSide: z.number().nullish(),
   }).nullish(),
 });
 const lineupSchema = z.object({
@@ -58,7 +72,7 @@ export const sourceGameSchema = z.object({
   awayCompetitor: competitorSchema,
   // Some competitions list staff or unidentified people among the members: they are left out, never a reason to fail.
   members: z.preprocess(
-    (value) => (Array.isArray(value) ? value.filter((item) => memberSchema.safeParse(item).success) : []),
+    (value) => (Array.isArray(value) ? value.map(namelessMember).filter((item) => memberSchema.safeParse(item).success) : []),
     z.array(memberSchema),
   ),
   events: z.array(eventSchema).default([]),
@@ -357,14 +371,28 @@ export function buildConfirmedLineup(
       byLine.set(line, group);
     }
     const positionByMember = new Map<number, string>();
-    for (const [line, group] of byLine) {
-      group.sort((a, b) => (a.yardFormation?.fieldPosition ?? 0) - (b.yardFormation?.fieldPosition ?? 0));
-      const lineSlots = slots[line - 1] ?? [];
-      group.forEach((member, index) => {
-        const slot = lineSlots[index];
-        if (slot) positionByMember.set(member.id, slot);
-        else result.unmatched.push(`${side.competitor.name}: invalid formation slot`);
-      });
+    const byNumber = [...starters].sort((a, b) => (a.yardFormation?.fieldPosition ?? 0) - (b.yardFormation?.fieldPosition ?? 0));
+    const linesAgree = [...byLine].every(([line, group]) => group.length === (slots[line - 1]?.length ?? 0));
+    if (!linesAgree && slots.flat().length === 11 && byNumber.every((member, index) => member.yardFormation?.fieldPosition === index + 1)) {
+      // The source sometimes splits a line differently from its own formation (4-1-2-1-2, 3-1-4-2).
+      // Its 1–11 numbering still follows the formation, and each line reads left to right by pitch side.
+      let at = 0;
+      for (const lineSlots of slots) {
+        const group = byNumber.slice(at, at + lineSlots.length)
+          .sort((a, b) => (a.yardFormation?.fieldSide ?? 0) - (b.yardFormation?.fieldSide ?? 0));
+        group.forEach((member, index) => positionByMember.set(member.id, lineSlots[index] as string));
+        at += lineSlots.length;
+      }
+    } else {
+      for (const [line, group] of byLine) {
+        group.sort((a, b) => (a.yardFormation?.fieldPosition ?? 0) - (b.yardFormation?.fieldPosition ?? 0));
+        const lineSlots = slots[line - 1] ?? [];
+        group.forEach((member, index) => {
+          const slot = lineSlots[index];
+          if (slot) positionByMember.set(member.id, slot);
+          else result.unmatched.push(`${side.competitor.name}: invalid formation slot`);
+        });
+      }
     }
     for (const participant of participants) {
       const member = sourceMember(game, participant.id);

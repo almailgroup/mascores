@@ -20,7 +20,7 @@ const SECTION_META: { key: Exclude<EditorPage, "root">; label: string; title: st
   { key: "identity", label: "Identity", title: "Identity", hint: "Name, Arabic name, season, format and logo", icon: Trophy },
   { key: "country", label: "Country & type", title: "Country & type", hint: "Where it is played, category and national teams", icon: Globe2 },
   { key: "seasons", label: "Seasons & dates", title: "Seasons & dates", hint: "Past seasons, start and end dates, order in lists", icon: CalendarDays },
-  { key: "public", label: "Public page", title: "Public page", hint: "Hide sections, standings style, knockout, featured", icon: Eye },
+  { key: "public", label: "Public page", title: "Public page", hint: "Hide tournament or sections, standings style, knockout, featured", icon: Eye },
   { key: "related", label: "Related competitions & titles", title: "Related competitions & titles", hint: "Divisions, title holder and all-time title totals", icon: Link2 },
   { key: "media", label: "Media & description", title: "Media & description", hint: "Dark logo, video thumbnail, description, link name", icon: ImageIcon },
 ];
@@ -296,6 +296,10 @@ export function CompetitionsPanel({ onOpen }: { onOpen: (c: Competition) => void
                 <input type="checkbox" className="mt-0.5 h-4 w-4" checked={form.has_knockout ?? false} onChange={(e) => setForm({ ...form, has_knockout: e.target.checked })} />
                 <span><strong className="block">Has knockout rounds</strong>Adds a Knockout section next to the table, where the ties can be set even before the clubs are known.</span>
               </label>
+              <label className="flex items-start gap-2 rounded-xl border border-border bg-card p-3 text-xs sm:col-span-2">
+                <input type="checkbox" className="mt-0.5 h-4 w-4" checked={form.is_hidden ?? false} onChange={(e) => setForm({ ...form, is_hidden: e.target.checked })} />
+                <span><strong className="block">Hide this tournament</strong>Only admins see it and its matches. Nothing shows in the app and no notifications are sent until you turn this off.</span>
+              </label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.featured ?? false} onChange={(e) => setForm({ ...form, featured: e.target.checked })} /> Featured</label>
               {isOwner && (
                 <Field label="Followers shown (leave empty for the real count)">
@@ -392,7 +396,7 @@ export function CompetitionsPanel({ onOpen }: { onOpen: (c: Competition) => void
                 {c.logo_url ? <img src={c.logo_url} className="h-full w-full object-contain" alt="" loading="lazy" /> : <Trophy className="h-6 w-6 text-muted-foreground" />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold">{c.name}</span>
+                <span className="flex min-w-0 items-center gap-1.5 text-sm font-bold"><span className="truncate">{c.name}</span>{c.is_hidden && <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-semibold text-muted-foreground">Hidden</span>}</span>
                 <span className="block truncate text-xs text-muted-foreground">{c.scope && c.scope !== "national" ? c.region ?? c.scope : c.country}</span>
                 <span className="mt-1.5 flex flex-wrap gap-1">
                   {c.season && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-bold text-primary">{c.season}</span>}

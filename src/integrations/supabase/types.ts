@@ -671,6 +671,7 @@ export type Database = {
           hidden_tabs: string[]
           higher_division_id: string | null
           id: string
+          is_hidden: boolean
           is_national: boolean
           logo_url: string | null
           logo_url_dark: string | null
@@ -712,6 +713,7 @@ export type Database = {
           hidden_tabs?: string[]
           higher_division_id?: string | null
           id?: string
+          is_hidden?: boolean
           is_national?: boolean
           logo_url?: string | null
           logo_url_dark?: string | null
@@ -752,6 +754,7 @@ export type Database = {
           hidden_tabs?: string[]
           higher_division_id?: string | null
           id?: string
+          is_hidden?: boolean
           is_national?: boolean
           logo_url?: string | null
           logo_url_dark?: string | null
@@ -4466,6 +4469,10 @@ export type Database = {
       has_ticketing_permission: {
         Args: { _permission: string; _uid: string }
         Returns: boolean
+      }
+      hidden_competition_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       hidden_test_match_ids: {
         Args: Record<PropertyKey, never>
