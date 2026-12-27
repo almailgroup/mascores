@@ -47,7 +47,7 @@ export function TeamsPanel({ competitionId, season = null, competition = null, l
   const [unlinkTeam, setUnlinkTeam] = useState<Team | null>(null);
   const [librarySearch, setLibrarySearch] = useState("");
   const [libraryCountry, setLibraryCountry] = useState("");
-  const { needsApproval, competitionIds } = useAdminAbility();
+  const { needsApproval, competitionIds, isOwner } = useAdminAbility();
   const [reviewNote, setReviewNote] = useState<string | null>(null);
   /** A past season keeps its own frozen squad instead of the club's live squad. */
   const pastSeason = !!(season && competition?.season && season !== competition.season) ? season : null;
@@ -266,9 +266,11 @@ export function TeamsPanel({ competitionId, season = null, competition = null, l
           )}
 
 
-          <div className="sm:col-span-2"><Field label="Team logo">
+          <div className="sm:col-span-2">{form.is_national && !isOwner
+            ? <p className="rounded-xl border border-border bg-background/50 p-3 text-xs text-muted-foreground">Only the main admin can change a national team&apos;s flag.</p>
+            : <Field label="Team logo">
             <ImageInput value={form.logo_url ?? null} onChange={(v) => setForm({ ...form, logo_url: v })} onFile={async (f) => { const url = await uploadMedia("team-logos", f); if (url) setForm({ ...form, logo_url: url }); }} />
-          </Field></div>
+          </Field>}</div>
           <div className="sm:col-span-2"><Field label="Media gallery">
             <MediaUrls urls={form.media_urls ?? []} onChange={(v) => setForm({ ...form, media_urls: v })} bucket="team-logos" />
           </Field></div>
@@ -281,7 +283,7 @@ export function TeamsPanel({ competitionId, season = null, competition = null, l
           <span><strong className="block">Temporary club</strong>A placeholder only: no club information is kept and visitors cannot open its page.</span>
         </label>
         <label className="mt-2 flex items-start gap-2 rounded-xl border border-border bg-background/50 p-3 text-xs">
-          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={!!form.is_national} onChange={(e) => setForm({ ...form, is_national: e.target.checked })} />
+          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={!!form.is_national} disabled={!!form.id && !isOwner} onChange={(e) => setForm({ ...form, is_national: e.target.checked })} />
           <span><strong className="block">National team</strong>Players are called up instead of transferred, so their club never changes.</span>
         </label>
         <p className="mt-3 text-[0.65rem] text-muted-foreground">Groups are managed from the Standings tab. Coaches and staff are added from the Coaches &amp; staff button.</p>

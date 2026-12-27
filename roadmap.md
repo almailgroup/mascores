@@ -265,3 +265,9 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [ ] Four historical lineups remain blocked by source identity/formation gaps (three Elche player identities and one invalid Alaves formation); do not invent them
 - [ ] Publish so the per-minute schedule uses the new code; first live round is 2 Jan 2027
 - Not available free: videos/highlights and news
+
+## UEFA Nations League + flags (2026-12-28)
+- [ ] UEFA Nations League 2026/27 from the same free source as LaLiga (teams, squads, fixtures, groups, tables, live engine)
+- [ ] National team flags back to the original flags; Jewish Occupied Territories keeps the owner's flag in the same plain style
+- [ ] Only the main admin can change a national team's logo (enforced in the database)
+- [ ] LaLiga: round 23 must not appear between rounds 17 and 18

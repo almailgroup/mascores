@@ -20,3 +20,10 @@ export function currentRoundTeamOption(fixtures: Fixture[], season: string | nul
   return { key: `${season ?? ""}:${current.key}`, round_number: current.number, round_label: current.label,
     available_at: null, ready: false, formation: null, players: [] };
 }
+
+/** A later round with a few early-played fixtures stays out of the picker until the season reaches it. */
+export function roundTeamHistory<T extends { round_number: number | null }>(history: T[], current: { round_number: number | null } | null): T[] {
+  const limit = current?.round_number;
+  if (limit == null) return history;
+  return history.filter((round) => round.round_number == null || round.round_number <= limit);
+}

@@ -806,6 +806,13 @@
       "when": 1798122915067,
       "tag": "0114_automatic_lineup_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1798405197998,
+      "tag": "0115_national_team_logo_main_admin_only",
+      "breakpoints": true
     }
   ]
 }

@@ -10,7 +10,7 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamCrest } from "@/components/team-crest";
 import { SeasonMenu } from "@/components/season-menu";
 import { TemporaryPlayerDialog, type TemporaryPlayerInfo } from "@/components/temporary-player-dialog";
-import { currentRoundTeamOption } from "@/lib/round-team-current";
+import { currentRoundTeamOption, roundTeamHistory } from "@/lib/round-team-current";
 
 type RoundPlayer = { id: string; name: string; photo_url: string | null; rating: number; position: string; team_id: string; team_name: string; team_logo: string | null };
 type RoundTeam = { key: string; round_number: number | null; round_label: string | null; available_at: string | null; ready: boolean; formation: string | null; players: RoundPlayer[] };
@@ -62,7 +62,7 @@ export function CompetitionRoundTeam({ competitionId, season, competition, match
   // Rounds come first so the newest round opens by default; the season team is one more choice in the same menu.
   const seasonEntry: RoundTeam[] = showSeason ? [seasonTeam.data ?? { key: SEASON_KEY, round_number: null, round_label: null, available_at: null, ready: !seasonTeam.isLoading, formation: null, players: [] }] : [];
   const current = showRounds ? currentRoundTeamOption(matches, season) : null;
-  const history = rounds.data ?? [];
+  const history = roundTeamHistory(rounds.data ?? [], current);
   const available: RoundTeam[] = [...(showRounds ? current && !history.some(r => r.key === current.key) ? [current, ...history] : history : []), ...seasonEntry];
   const round = available.find(r => r.key === selected) ?? available.find(r => r.key === current?.key) ?? available[0];
   const isSeason = round?.key === SEASON_KEY;

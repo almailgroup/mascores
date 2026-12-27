@@ -1,0 +1,155 @@
+{
+ "note": "National team flags returned to the standard rectangle flags on 2026-12-28 at the owner's request. The rounded flags he uploaded in August 2026 stay in storage (bucket team-logos) at previous_storage_path.",
+ "teams": [
+  {
+   "team_id": "b9d04729-0dc6-4b1a-8346-0a225c69972f",
+   "name": "Japan",
+   "previous_storage_path": "8b567999-766d-40c2-9dcd-d9905ae1bfd1.png",
+   "now": "https://flagcdn.com/w160/jp.png"
+  },
+  {
+   "team_id": "91a3d70a-4152-44f2-bd21-54c94698e9ca",
+   "name": "Bahrain",
+   "previous_storage_path": "b85588c5-4025-4c27-bb38-9188d39919af.png",
+   "now": "https://flagcdn.com/w160/bh.png"
+  },
+  {
+   "team_id": "c924f997-11c5-48d7-a905-bd1a45b269a2",
+   "name": "Iraq",
+   "previous_storage_path": "4cb0a0ca-c27a-40b5-83ef-9a4d420d3351.png",
+   "now": "https://flagcdn.com/w160/iq.png"
+  },
+  {
+   "team_id": "6f00c72c-872a-4b4e-a5bf-8b89c053ef6d",
+   "name": "Australia",
+   "previous_storage_path": "1dccf295-97a8-4795-a04a-2fc1a21c28a7.png",
+   "now": "https://flagcdn.com/w160/au.png"
+  },
+  {
+   "team_id": "b7695ca6-410f-4746-b57e-f5e0281f65f7",
+   "name": "Indonesia",
+   "previous_storage_path": "efe0c77f-6bc0-4b33-81ac-e7b0cbb9743d.png",
+   "now": "https://flagcdn.com/w160/id.png"
+  },
+  {
+   "team_id": "671a9c22-d2d0-4d0c-8d30-c9bc538ddf73",
+   "name": "North Korea",
+   "previous_storage_path": "8de005d1-4f0d-4079-bb39-fe47444e87bf.png",
+   "now": "https://flagcdn.com/w160/kp.png"
+  },
+  {
+   "team_id": "ec191643-1e8f-48a8-b42e-acd1c81ef4d4",
+   "name": "Singapore",
+   "previous_storage_path": "1a229d6d-e177-47eb-8dd0-eb05c1444d27.png",
+   "now": "https://flagcdn.com/w160/sg.png"
+  },
+  {
+   "team_id": "957e46d2-0f17-4b26-9a99-80e816ff1ac7",
+   "name": "Thailand",
+   "previous_storage_path": "915baaf7-08a6-4d79-a025-1cc4f8e1c13f.png",
+   "now": "https://flagcdn.com/w160/th.png"
+  },
+  {
+   "team_id": "e06e9326-d05d-49f5-870e-8904723d885d",
+   "name": "United Arab Emirates",
+   "previous_storage_path": "ba0e2dfb-ac93-4f6a-8308-9596d6058ebf.png",
+   "now": "https://flagcdn.com/w160/ae.png"
+  },
+  {
+   "team_id": "5087f15f-2ab8-4f32-9d52-cdec449664b1",
+   "name": "Kuwait",
+   "previous_storage_path": "cc43ec9b-4b16-4dfe-8866-142c32c85024.png",
+   "now": "https://flagcdn.com/w160/kw.png"
+  },
+  {
+   "team_id": "c6c817b2-8f2c-499c-b02a-34f7736579df",
+   "name": "Qatar",
+   "previous_storage_path": "01906d02-17de-498b-a129-40ea1e41e91e.png",
+   "now": "https://flagcdn.com/w160/qa.png"
+  },
+  {
+   "team_id": "3b45a06c-8ce8-4e41-9f5a-7c0a53b0fdd8",
+   "name": "Jewish Occupied Territories",
+   "previous_storage_path": "af04bc06-ee40-4c74-8971-9a428e711959.png",
+   "now": "owner's design redrawn as a plain rectangle (team-logos/flags/occupied-territories.png)"
+  },
+  {
+   "team_id": "ab43f408-402a-4bf2-8ee9-79adbc9291ce",
+   "name": "Jordan",
+   "previous_storage_path": "76c4e3a7-ba47-4aec-ab18-5d9d51dbb1ab.png",
+   "now": "https://flagcdn.com/w160/jo.png"
+  },
+  {
+   "team_id": "44887540-58a4-40e1-b34d-48460b3aa821",
+   "name": "Oman",
+   "previous_storage_path": "152d81f8-d1b9-468c-a9b3-ea25b137dc6b.png",
+   "now": "https://flagcdn.com/w160/om.png"
+  },
+  {
+   "team_id": "30d428e9-3d5a-4ce6-8908-b227f9cf119c",
+   "name": "Yemen",
+   "previous_storage_path": "8c17d43b-70ef-4a3a-bb60-4187affe1076.png",
+   "now": "https://flagcdn.com/w160/ye.png"
+  },
+  {
+   "team_id": "69b125f2-97ec-4e36-8a06-ac1442626d52",
+   "name": "China",
+   "previous_storage_path": "f649d022-926c-431e-ad4d-0c81d50ac350.png",
+   "now": "https://flagcdn.com/w160/cn.png"
+  },
+  {
+   "team_id": "9bbcd6b5-6ac3-44ae-9e14-af2c46d6cf83",
+   "name": "Iran",
+   "previous_storage_path": "f44ea15d-2013-40ad-8011-6c1f331c5c07.png",
+   "now": "https://flagcdn.com/w160/ir.png"
+  },
+  {
+   "team_id": "5c5709e7-061c-4f11-9857-872324416325",
+   "name": "Kyrgyzstan",
+   "previous_storage_path": "a98c4a7b-cc25-45b6-831b-2ffbe691aae4.png",
+   "now": "https://flagcdn.com/w160/kg.png"
+  },
+  {
+   "team_id": "0846ef4a-eb32-4306-8d76-d0982acbdff0",
+   "name": "Palestine",
+   "previous_storage_path": "78fc5284-7c7d-4cbb-902f-b578b8ad918e.png",
+   "now": "https://flagcdn.com/w160/ps.png"
+  },
+  {
+   "team_id": "a7b33657-3d26-4bb5-8a93-a319b7d7ba0e",
+   "name": "South Korea",
+   "previous_storage_path": "8e3bd5cb-7339-4c1d-8891-6d77a533b3b6.png",
+   "now": "https://flagcdn.com/w160/kr.png"
+  },
+  {
+   "team_id": "1d85c594-7743-4837-af55-ef9d04a547dc",
+   "name": "Syria",
+   "previous_storage_path": "91873693-7a43-4928-ab57-fc63369c51fd.png",
+   "now": "https://flagcdn.com/w160/sy.png"
+  },
+  {
+   "team_id": "25a03a61-0aad-4ddb-ad65-95e1e87c24b3",
+   "name": "Tajikistan",
+   "previous_storage_path": "81309f17-3ccf-44d7-a105-f1a64fd9fb75.png",
+   "now": "https://flagcdn.com/w160/tj.png"
+  },
+  {
+   "team_id": "6525d35a-4fa8-4532-b127-886269435c7a",
+   "name": "Uzbekistan",
+   "previous_storage_path": "84b29dba-b1b3-48b2-a2c8-c2f9f7631525.png",
+   "now": "https://flagcdn.com/w160/uz.png"
+  },
+  {
+   "team_id": "bff23f77-8621-4e2d-b9c2-cb62a0444bb4",
+   "name": "Vietnam",
+   "previous_storage_path": "51c09a91-91fe-4567-9b19-d1f6e9db06a7.png",
+   "now": "https://flagcdn.com/w160/vn.png"
+  },
+  {
+   "team_id": "18da094d-7bfa-4077-932c-28123cfd0912",
+   "name": "Saudi Arabia",
+   "previous_storage_path": "0bb33f87-400b-45cc-b03d-c7a4289ec51b.png",
+   "now": "https://flagcdn.com/w160/sa.png"
+  }
+ ]
+}
