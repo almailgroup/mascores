@@ -257,6 +257,8 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [x] Competition pages: full horizontal 320ms slide verified from the Home competition heading at phone size; back navigation and standings preserved
 
 ## Dec 27 LaLiga 2026/27 (free source, like the Super Cup)
+- [x] Title history: 95 sourced seasons, Barcelona defending champion, Real Madrid 36 titles; existing club profiles reused
+- [x] Team of the Round defaults to current round 18, not early-played round 23; history remains selectable and 19 round tests pass
 - [x] Competition, 20 clubs with crests and home grounds, 521 players (516 photos, face crop), 20 coaches, all 380 fixtures, table (matches the source exactly)
 - [x] Live engine follows LaLiga: lineups, events, ratings, statistics, kick-off changes; unknown lineup players become temporary
 - [x] Played-match history fill finished: all 172 have events and statistics, 168 have lineups and ratings; historical push queue remains empty
