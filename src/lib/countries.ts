@@ -122,7 +122,7 @@ export const COUNTRIES: Country[] = [
   { code: "IC", name: "Canary Islands", nameAr: "جزر الكناري", flag: "🇮🇨" },
   { code: "ID", name: "Indonesia", nameAr: "إندونيسيا", flag: "🇮🇩" },
   { code: "IE", name: "Ireland", nameAr: "أيرلندا", flag: "🇮🇪" },
-  { code: "IL", name: "Jewish Occupied Territories", nameAr: "إسرائيل", flag: "✡" },
+  { code: "IL", name: "Jewish Occupied Territories", nameAr: "فلسطين المحتلة", flag: "✡" },
   { code: "IM", name: "Isle of Man", nameAr: "جزيرة مان", flag: "🇮🇲" },
   { code: "IN", name: "India", nameAr: "الهند", flag: "🇮🇳" },
   { code: "IO", name: "British Indian Ocean Territory", nameAr: "الإقليم البريطاني في المحيط الهندي", flag: "🇮🇴" },
