@@ -323,3 +323,26 @@ describe("source members", () => {
     expect(game.members.map((member) => member.name)).toEqual(["Known Player"]);
   });
 });
+
+describe("LaLiga kick-off changes", () => {
+  it("moves only linked, still-scheduled fixtures the source still lists as scheduled", async () => {
+    const { plannedKickoffChanges } = await import("./saudi-super-cup-sync");
+    const game = (id: number, startTime: string, statusText = "Scheduled", competitionId = 11) => ({ id, competitionId, startTime, statusText });
+    const payload = { games: [
+      game(1, "2027-01-10T20:00:00+00:00"),
+      game(2, "2027-01-11T15:15:00+00:00"),
+      game(3, "2027-01-12T20:00:00+00:00", "Postponed"),
+      game(4, "2027-01-12T20:00:00+00:00", "Scheduled", 568),
+      game(5, "2027-01-13T20:00:00+00:00"),
+    ] };
+    const linked = [
+      { matchId: "a", externalId: "1", status: "scheduled", kickoffAt: "2027-01-10T20:00:00.000Z" },
+      { matchId: "b", externalId: "2", status: "scheduled", kickoffAt: "2027-01-10T17:00:00+00:00" },
+      { matchId: "c", externalId: "3", status: "scheduled", kickoffAt: "2027-01-10T17:00:00+00:00" },
+      { matchId: "d", externalId: "4", status: "scheduled", kickoffAt: "2027-01-10T17:00:00+00:00" },
+      { matchId: "e", externalId: "5", status: "live", kickoffAt: "2027-01-10T17:00:00+00:00" },
+    ];
+    expect(plannedKickoffChanges(payload, 11, linked)).toEqual([{ matchId: "b", kickoffAt: "2027-01-11T15:15:00.000Z" }]);
+    expect(plannedKickoffChanges(null, 11, linked)).toEqual([]);
+  });
+});

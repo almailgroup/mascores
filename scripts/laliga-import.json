@@ -1,0 +1,4311 @@
+{
+ "source": "365scores.com competition 11, season 2026/2027",
+ "method": "scripts/laliga_import.py",
+ "note": "Private identity links only; never shown in the app.",
+ "competition_id": "cd033726-d727-5c60-ac18-cf6f6c3b8a80",
+ "clubs": {
+  "131": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+  "132": "234f8fce-6b71-5815-9278-81222f4db8d1",
+  "133": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+  "134": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+  "135": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+  "136": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+  "137": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+  "139": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+  "140": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+  "143": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+  "144": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+  "146": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+  "148": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+  "150": "0262e4e0-4753-531f-9b6c-5887d512871c",
+  "152": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+  "154": "c907aee3-827a-5fb5-b14d-614d06fae892",
+  "156": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+  "158": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+  "168": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+  "174": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c"
+ },
+ "matches": 380,
+ "players": [
+  {
+   "athlete_id": 826,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Thibaut Courtois",
+   "action": "insert",
+   "player_id": "11b37284-7f87-561c-949a-ab8806e2420e",
+   "photo": true
+  },
+  {
+   "athlete_id": 4461,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Bernardo Silva",
+   "action": "insert",
+   "player_id": "b76f0417-e308-595e-9140-3bdf8e6f448f",
+   "photo": true
+  },
+  {
+   "athlete_id": 5542,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Antonio Rüdiger",
+   "action": "insert",
+   "player_id": "7a128878-1c18-5335-9752-dda8b2b86639",
+   "photo": true
+  },
+  {
+   "athlete_id": 39820,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Kylian Mbappe",
+   "action": "insert",
+   "player_id": "f3a93fa6-e934-5100-9a53-588e34affb4e",
+   "photo": true
+  },
+  {
+   "athlete_id": 41053,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Federico Valverde",
+   "action": "insert",
+   "player_id": "e46fcc75-1bfe-51e6-bf85-a64d07f10cfe",
+   "photo": true
+  },
+  {
+   "athlete_id": 42691,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Denzel Dumfries",
+   "action": "insert",
+   "player_id": "dd380358-5051-5cec-8836-2e7960f5f74e",
+   "photo": true
+  },
+  {
+   "athlete_id": 45861,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Trent Alexander-Arnold",
+   "action": "insert",
+   "player_id": "92ae6cac-b85b-53e3-8989-cfb52bf6c2f3",
+   "photo": true
+  },
+  {
+   "athlete_id": 48298,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Vinicius Júnior",
+   "action": "insert",
+   "player_id": "8e0997ed-7864-5529-880e-bd4293a178eb",
+   "photo": true
+  },
+  {
+   "athlete_id": 48583,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Éder Militão",
+   "action": "insert",
+   "player_id": "989cb047-7e86-59e3-82f1-1c16424a068b",
+   "photo": true
+  },
+  {
+   "athlete_id": 48804,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Andriy Lunin",
+   "action": "insert",
+   "player_id": "12dbb9fb-0f9e-5ce8-82fe-4a483019f10d",
+   "photo": true
+  },
+  {
+   "athlete_id": 48863,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Ibrahima Konaté",
+   "action": "insert",
+   "player_id": "c6cd88e3-967c-58ca-92a6-86e21833f47b",
+   "photo": true
+  },
+  {
+   "athlete_id": 49410,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Ferland Mendy",
+   "action": "insert",
+   "player_id": "d266b1de-e9e3-5f30-90b9-f7387788f422",
+   "photo": true
+  },
+  {
+   "athlete_id": 50191,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Marc Cucurella",
+   "action": "insert",
+   "player_id": "c3226879-333f-5269-809f-ea7917411769",
+   "photo": true
+  },
+  {
+   "athlete_id": 53800,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Brahim Diaz",
+   "action": "insert",
+   "player_id": "6c1cb793-5f6c-5850-94a0-b82d98111380",
+   "photo": true
+  },
+  {
+   "athlete_id": 53912,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Rodrygo",
+   "action": "insert",
+   "player_id": "e05a9493-bca1-54e3-a401-28ccc4e9a79c",
+   "photo": true
+  },
+  {
+   "athlete_id": 56328,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Aurélien Tchouaméni",
+   "action": "insert",
+   "player_id": "7e15a4e1-824d-5fae-98f0-9098905479da",
+   "photo": true
+  },
+  {
+   "athlete_id": 66764,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Eduardo Camavinga",
+   "action": "insert",
+   "player_id": "6bf9d38d-0c44-50a9-8693-9448300c1d1e",
+   "photo": true
+  },
+  {
+   "athlete_id": 73000,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Jude Bellingham",
+   "action": "insert",
+   "player_id": "ecbab380-72bf-5fab-8cd1-a5441155ed84",
+   "photo": true
+  },
+  {
+   "athlete_id": 101365,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Arda Güler",
+   "action": "insert",
+   "player_id": "9d2fa7a2-ec38-543a-97df-371dcabfc78e",
+   "photo": true
+  },
+  {
+   "athlete_id": 104643,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Alvaro Carreras",
+   "action": "insert",
+   "player_id": "7a3584fc-3cfb-5348-aa05-a1c8863afa85",
+   "photo": true
+  },
+  {
+   "athlete_id": 104648,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Raúl Asencio",
+   "action": "insert",
+   "player_id": "1cccf323-e16a-53c8-a991-a72a8842e909",
+   "photo": true
+  },
+  {
+   "athlete_id": 106075,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Endrick",
+   "action": "insert",
+   "player_id": "ee471c32-aab8-53bd-ac83-241bf504d9c8",
+   "photo": true
+  },
+  {
+   "athlete_id": 124224,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Dean Huijsen",
+   "action": "insert",
+   "player_id": "47f242a2-ae0d-5a2c-a0e8-56c4c1e1205c",
+   "photo": true
+  },
+  {
+   "athlete_id": 152810,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Carlos Espí",
+   "action": "insert",
+   "player_id": "a4c91ec7-97eb-50a8-9fa9-9daa3e60e865",
+   "photo": true
+  },
+  {
+   "athlete_id": 201651,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Yan Diomande",
+   "action": "insert",
+   "player_id": "078cdfe7-5639-5ed8-b27e-49a3e28d8908",
+   "photo": true
+  },
+  {
+   "athlete_id": 219352,
+   "team_id": "e758b2a1-980d-5cd3-8ecb-7a6d52cfa1c3",
+   "name": "Thiago Pitarch",
+   "action": "insert",
+   "player_id": "a6230367-db7a-5b2e-bc5f-288f62d9a17c",
+   "photo": true
+  },
+  {
+   "athlete_id": 1043,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Wojciech Szczesny",
+   "action": "insert",
+   "player_id": "4998696f-6bd1-5cda-a885-6ac01fbbe155",
+   "photo": true
+  },
+  {
+   "athlete_id": 6784,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Andreas Christensen",
+   "action": "insert",
+   "player_id": "957bfbc6-76be-5517-b56e-551ec6b976ff",
+   "photo": true
+  },
+  {
+   "athlete_id": 6795,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "João Cancelo",
+   "action": "insert",
+   "player_id": "0119a096-365c-5965-9482-7311601b3271",
+   "photo": true
+  },
+  {
+   "athlete_id": 14829,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Gabriel Jesus",
+   "action": "insert",
+   "player_id": "4181a9f0-b9c4-5963-9490-b9efe8bd2abe",
+   "photo": true
+  },
+  {
+   "athlete_id": 38403,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Dani Olmo",
+   "action": "insert",
+   "player_id": "29867f8b-2e56-500e-aed6-59bcc83b1697",
+   "photo": true
+  },
+  {
+   "athlete_id": 39293,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Frenkie de Jong",
+   "action": "insert",
+   "player_id": "2a536655-daaa-5518-890e-c72eb6d049bd",
+   "photo": true
+  },
+  {
+   "athlete_id": 39789,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Raphinha",
+   "action": "insert",
+   "player_id": "9f1d8d0d-e77c-54b8-bfc3-1a7a301da724",
+   "photo": true
+  },
+  {
+   "athlete_id": 39961,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Rodri Hernández",
+   "action": "insert",
+   "player_id": "4ce2f4f7-f0ff-5532-833f-1954ce5f49fc",
+   "photo": true
+  },
+  {
+   "athlete_id": 42381,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Dominik Livakovic",
+   "action": "insert",
+   "player_id": "3abbcfa1-500b-5ae8-95b4-aad4903fb807",
+   "photo": true
+  },
+  {
+   "athlete_id": 55138,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Jules Koundé",
+   "action": "insert",
+   "player_id": "817499d6-5007-5790-9778-28c39c9f8c84",
+   "photo": true
+  },
+  {
+   "athlete_id": 62124,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Eric Garcia",
+   "action": "insert",
+   "player_id": "45e84f29-87bf-554f-8973-b49c1767dd56",
+   "photo": true
+  },
+  {
+   "athlete_id": 69251,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Pedri",
+   "action": "insert",
+   "player_id": "50794a0b-0c85-5433-bc7a-729810f3cb4b",
+   "photo": true
+  },
+  {
+   "athlete_id": 71367,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Karim Adeyemi",
+   "action": "insert",
+   "player_id": "ee174f32-7bd8-5ad7-9d52-757206c1639f",
+   "photo": true
+  },
+  {
+   "athlete_id": 72497,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Anthony Gordon",
+   "action": "insert",
+   "player_id": "bc479c27-81fd-5243-a7ea-5f3aa085f00b",
+   "photo": true
+  },
+  {
+   "athlete_id": 82341,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Joan García",
+   "action": "insert",
+   "player_id": "5fc74681-0609-53bc-b341-e83bcc29634b",
+   "photo": true
+  },
+  {
+   "athlete_id": 98688,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Alejandro Baldé",
+   "action": "insert",
+   "player_id": "14de8a1b-8a90-5cd2-bcae-c5ab2d452609",
+   "photo": true
+  },
+  {
+   "athlete_id": 98693,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Gavi",
+   "action": "insert",
+   "player_id": "e5f995cd-1e7b-50d3-b34d-36db070b751e",
+   "photo": true
+  },
+  {
+   "athlete_id": 104702,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Fermín López",
+   "action": "insert",
+   "player_id": "3cbfc70f-e27b-5965-9ea4-c59424b5c266",
+   "photo": true
+  },
+  {
+   "athlete_id": 105065,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Roony Bardghji",
+   "action": "insert",
+   "player_id": "839aac8f-e23b-5f4a-ac09-e723495c6372",
+   "photo": true
+  },
+  {
+   "athlete_id": 131182,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Lamine Yamal",
+   "action": "insert",
+   "player_id": "3916a0cc-056f-5513-bba4-6f87a9c0d924",
+   "photo": true
+  },
+  {
+   "athlete_id": 138032,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Pau Cubarsí",
+   "action": "insert",
+   "player_id": "198b04e7-cbf2-5d65-97c0-c268e15031f6",
+   "photo": true
+  },
+  {
+   "athlete_id": 144815,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Xavi Espart",
+   "action": "insert",
+   "player_id": "4b984b39-1ccb-5353-804c-afe5c8a9fab7",
+   "photo": true
+  },
+  {
+   "athlete_id": 144850,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Marc Bernal",
+   "action": "insert",
+   "player_id": "48da3d30-edd8-58ef-980f-4c840915fe0b",
+   "photo": true
+  },
+  {
+   "athlete_id": 144858,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Brian Fariñas",
+   "action": "insert",
+   "player_id": "e88b4595-868b-5c82-add5-243827a5a938",
+   "photo": true
+  },
+  {
+   "athlete_id": 148962,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Gerard Martín",
+   "action": "insert",
+   "player_id": "3ce3aa00-89f8-5725-91dc-eee3614b3a1a",
+   "photo": true
+  },
+  {
+   "athlete_id": 196091,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Hamza Abdelkarim",
+   "action": "insert",
+   "player_id": "d87a9c26-e512-54de-8d43-2e9b977838b4",
+   "photo": true
+  },
+  {
+   "athlete_id": 225040,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Orian Goren",
+   "action": "insert",
+   "player_id": "4d387d24-1d87-5e52-b44d-52acb0c8d8ca",
+   "photo": true
+  },
+  {
+   "athlete_id": 243472,
+   "team_id": "234f8fce-6b71-5815-9278-81222f4db8d1",
+   "name": "Jesse Bisiwu",
+   "action": "insert",
+   "player_id": "d4409523-647d-541c-8424-ae2e8c3f7217",
+   "photo": true
+  },
+  {
+   "athlete_id": 4339,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Ayoze Pérez",
+   "action": "insert",
+   "player_id": "a3d8beb5-aac4-5c90-a15a-ebc5b42d3015",
+   "photo": true
+  },
+  {
+   "athlete_id": 5820,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Gerard Moreno",
+   "action": "insert",
+   "player_id": "a1bc32bb-34a9-5005-ad4d-32136674afbd",
+   "photo": true
+  },
+  {
+   "athlete_id": 7897,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Peter Gulacsi",
+   "action": "insert",
+   "player_id": "b5e642d2-0d0f-584d-a244-1f98ae1b98db",
+   "photo": true
+  },
+  {
+   "athlete_id": 44477,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Nicolas Pépé",
+   "action": "insert",
+   "player_id": "95a6b4eb-2191-575f-994b-acd202c21670",
+   "photo": true
+  },
+  {
+   "athlete_id": 44964,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Santi Comesaña",
+   "action": "insert",
+   "player_id": "d66b8a04-60e8-589a-be9e-70ca076b8aa8",
+   "photo": true
+  },
+  {
+   "athlete_id": 47094,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Juan Foyth",
+   "action": "insert",
+   "player_id": "9f3e6b06-c61a-5ba1-a816-fe2ff2f9b19b",
+   "photo": true
+  },
+  {
+   "athlete_id": 65629,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Tajon Buchanan",
+   "action": "insert",
+   "player_id": "8a2c1051-e882-5daa-be5d-f7baab7475ee",
+   "photo": true
+  },
+  {
+   "athlete_id": 72692,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Georges Mikautadze",
+   "action": "insert",
+   "player_id": "72940131-fd96-55ea-9e83-ce568b5d8538",
+   "photo": true
+  },
+  {
+   "athlete_id": 79039,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Pape Gueye",
+   "action": "insert",
+   "player_id": "5f3c7276-593f-5c2b-980b-a3aa17ae6d6d",
+   "photo": true
+  },
+  {
+   "athlete_id": 80882,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Alberto Moleiro",
+   "action": "insert",
+   "player_id": "2f2eb34a-a87d-5313-a128-487c422e411d",
+   "photo": true
+  },
+  {
+   "athlete_id": 84986,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Luiz Júnior",
+   "action": "insert",
+   "player_id": "cf0ea168-1792-5e49-a41a-00fcda289814",
+   "photo": true
+  },
+  {
+   "athlete_id": 95260,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Sergi Cardona",
+   "action": "insert",
+   "player_id": "9cad159d-15c9-5b3d-a96e-e6831fe4ee5e",
+   "photo": true
+  },
+  {
+   "athlete_id": 104330,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Logan Costa",
+   "action": "insert",
+   "player_id": "3def6f49-d0a8-5350-8d04-1eca246a3e66",
+   "photo": true
+  },
+  {
+   "athlete_id": 104689,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Ilias Akhomach",
+   "action": "insert",
+   "player_id": "e3b1db15-8b58-5601-ba5c-85eabe5f1726",
+   "photo": true
+  },
+  {
+   "athlete_id": 109646,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Renato Veiga",
+   "action": "insert",
+   "player_id": "be4bfa25-a9cc-51bb-8053-720c69f7353f",
+   "photo": true
+  },
+  {
+   "athlete_id": 116646,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Carlos Romero",
+   "action": "insert",
+   "player_id": "d67acd9c-0769-53ca-b632-83771c147308",
+   "photo": true
+  },
+  {
+   "athlete_id": 124711,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Santiago Mouriño",
+   "action": "insert",
+   "player_id": "414a5158-919e-56be-b036-0ddd2038b230",
+   "photo": true
+  },
+  {
+   "athlete_id": 127364,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Nathan-Dylan Saliba",
+   "action": "insert",
+   "player_id": "e1c4c6d0-1da5-53af-a6c2-31a50acd9e44",
+   "photo": true
+  },
+  {
+   "athlete_id": 127380,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Tani Oluwaseyi",
+   "action": "insert",
+   "player_id": "0fb26423-4d80-5b70-a313-e15800339b18",
+   "photo": true
+  },
+  {
+   "athlete_id": 136362,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Rubén Gómez",
+   "action": "insert",
+   "player_id": "f07a0a38-5483-5fcc-a8d3-70456fd0170c",
+   "photo": true
+  },
+  {
+   "athlete_id": 138298,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Pau Navarro",
+   "action": "insert",
+   "player_id": "7f6042ee-be26-5ccb-a8c3-11983e096c61",
+   "photo": true
+  },
+  {
+   "athlete_id": 153703,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Alex Freeman",
+   "action": "insert",
+   "player_id": "ee8de06b-9fca-5a18-980f-dae5b7067d7c",
+   "photo": true
+  },
+  {
+   "athlete_id": 192177,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Alassane Diatta",
+   "action": "insert",
+   "player_id": "1d9f7e7b-54f1-5b2c-89da-74948c954a8f",
+   "photo": false
+  },
+  {
+   "athlete_id": 228291,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Carlos Maciá",
+   "action": "insert",
+   "player_id": "d6741cdd-a1d8-5d3d-9b94-7d188742d47f",
+   "photo": true
+  },
+  {
+   "athlete_id": 245370,
+   "team_id": "6847b0ed-a6b0-51fa-85d9-e02369930884",
+   "name": "Nizar El Jmili",
+   "action": "insert",
+   "player_id": "eab525d6-0721-5f59-a6fb-d99fda74c1ee",
+   "photo": true
+  },
+  {
+   "athlete_id": 121,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Koke",
+   "action": "insert",
+   "player_id": "5ab8da28-f9b8-5246-840d-ad09983e4d38",
+   "photo": true
+  },
+  {
+   "athlete_id": 5739,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Jan Oblak",
+   "action": "insert",
+   "player_id": "2d28c71e-cb3d-55d5-9cd6-550d4861a28e",
+   "photo": true
+  },
+  {
+   "athlete_id": 8255,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Juan Musso",
+   "action": "insert",
+   "player_id": "1f0d8f8a-cbc7-583f-b18b-5dc8e473ea22",
+   "photo": true
+  },
+  {
+   "athlete_id": 12744,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Marcos Llorente",
+   "action": "insert",
+   "player_id": "aabf9208-1169-5c7a-aab4-4175bec7812f",
+   "photo": true
+  },
+  {
+   "athlete_id": 39670,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Ademola Lookman",
+   "action": "insert",
+   "player_id": "0a6559d7-d916-576c-9e4a-ea2d37269eb5",
+   "photo": true
+  },
+  {
+   "athlete_id": 39937,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Alex Grimaldo",
+   "action": "insert",
+   "player_id": "ce7030f9-4514-52f7-bbd2-dead1111ac49",
+   "photo": true
+  },
+  {
+   "athlete_id": 40609,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Alexander Sorloth",
+   "action": "insert",
+   "player_id": "5927adc7-9e47-50b2-a90e-ea97a505f6dd",
+   "photo": true
+  },
+  {
+   "athlete_id": 44331,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Cristian Romero",
+   "action": "insert",
+   "player_id": "a712a41d-a50f-5752-91ca-01ad6435c1f9",
+   "photo": true
+  },
+  {
+   "athlete_id": 49615,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Morten Hjulmand",
+   "action": "insert",
+   "player_id": "1f90f246-39f9-5ccd-ae81-5e741796d56f",
+   "photo": true
+  },
+  {
+   "athlete_id": 59838,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Jonathan David",
+   "action": "insert",
+   "player_id": "0716a09f-327a-5a21-856a-bcba40a57835",
+   "photo": true
+  },
+  {
+   "athlete_id": 60211,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "David Hancko",
+   "action": "insert",
+   "player_id": "7415a044-96cf-5a2c-b848-3d642c24f1fb",
+   "photo": true
+  },
+  {
+   "athlete_id": 61901,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Lee Kang-in",
+   "action": "insert",
+   "player_id": "019b02d0-9e00-55f3-9fe5-f6846b901486",
+   "photo": true
+  },
+  {
+   "athlete_id": 61973,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Julian Alvarez",
+   "action": "insert",
+   "player_id": "5969609b-f911-5443-af23-c16224ad9cc2",
+   "photo": true
+  },
+  {
+   "athlete_id": 62054,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Robin Le Normand",
+   "action": "insert",
+   "player_id": "c5aecbcc-ec1a-5edb-a8af-f5e297dfe1a3",
+   "photo": true
+  },
+  {
+   "athlete_id": 73886,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Johnny Cardoso",
+   "action": "insert",
+   "player_id": "cc7a5d7a-49d5-5c65-afc1-5be0cab2a533",
+   "photo": true
+  },
+  {
+   "athlete_id": 78052,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Álex Baena",
+   "action": "insert",
+   "player_id": "6cc33c92-b345-544f-8126-cbf9f5c35dae",
+   "photo": true
+  },
+  {
+   "athlete_id": 99450,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Giuliano Simeone",
+   "action": "insert",
+   "player_id": "bb874e9c-8ae1-568d-8824-7d3e5139d1dc",
+   "photo": true
+  },
+  {
+   "athlete_id": 105670,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Marc Pubill",
+   "action": "insert",
+   "player_id": "50c28fc8-a6aa-5137-a8e6-f21fd69cff04",
+   "photo": true
+  },
+  {
+   "athlete_id": 108252,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Pablo Barrios",
+   "action": "insert",
+   "player_id": "d009b0d1-7aba-5222-9a78-10fc5e47d50a",
+   "photo": true
+  },
+  {
+   "athlete_id": 108304,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Obed Vargas",
+   "action": "insert",
+   "player_id": "7bd1d67e-2864-5c30-9170-1a27cdda45b5",
+   "photo": true
+  },
+  {
+   "athlete_id": 122895,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Rodrigo Mendoza",
+   "action": "insert",
+   "player_id": "08a55710-59db-5c2d-93b7-1e2f6606f593",
+   "photo": true
+  },
+  {
+   "athlete_id": 136943,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Arnau Ortiz",
+   "action": "insert",
+   "player_id": "40e67349-a179-5fbf-928f-9631fe6063be",
+   "photo": true
+  },
+  {
+   "athlete_id": 144920,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Salvi Esquivel",
+   "action": "insert",
+   "player_id": "84195b55-9ae8-57bd-b165-2e11b1265b31",
+   "photo": true
+  },
+  {
+   "athlete_id": 228514,
+   "team_id": "4a8b0d2a-3b3a-5dd7-b090-5cb1c426a363",
+   "name": "Dani Martínez",
+   "action": "insert",
+   "player_id": "1e0a6064-2fea-513b-884e-b2d7522e1c38",
+   "photo": true
+  },
+  {
+   "athlete_id": 5541,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Odisseas Vlachodimos",
+   "action": "insert",
+   "player_id": "5a5f6409-12e2-5290-931a-769c39553e27",
+   "photo": true
+  },
+  {
+   "athlete_id": 15418,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Fabio Cardoso",
+   "action": "insert",
+   "player_id": "b135aa10-5c26-50dd-821c-2d2eb0033302",
+   "photo": true
+  },
+  {
+   "athlete_id": 39185,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Gabriel Suazo",
+   "action": "insert",
+   "player_id": "4defe902-6cfc-5f08-b243-bb4f842fadd2",
+   "photo": true
+  },
+  {
+   "athlete_id": 42396,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Marcão",
+   "action": "insert",
+   "player_id": "f6a011e8-e052-5390-989d-53eacfb392e5",
+   "photo": true
+  },
+  {
+   "athlete_id": 48022,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Jon Guridi",
+   "action": "insert",
+   "player_id": "9fa83111-511b-5589-a7fd-f047448054b4",
+   "photo": true
+  },
+  {
+   "athlete_id": 49938,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Ruben Vargas",
+   "action": "insert",
+   "player_id": "893de8a1-adf2-5265-ba2c-4df9517bf7f1",
+   "photo": true
+  },
+  {
+   "athlete_id": 56846,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Alfon González",
+   "action": "insert",
+   "player_id": "76b97d3b-caa5-5002-9226-54d7742f44cb",
+   "photo": true
+  },
+  {
+   "athlete_id": 60602,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Youssouf Fofana",
+   "action": "insert",
+   "player_id": "2a06be44-dc76-528f-8fe2-f5cff5c0a1d7",
+   "photo": true
+  },
+  {
+   "athlete_id": 68682,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Chidera Ejuke",
+   "action": "insert",
+   "player_id": "c20568f7-832e-5977-9e81-6ab6fdc831de",
+   "photo": true
+  },
+  {
+   "athlete_id": 69598,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Lucien Agoumé",
+   "action": "insert",
+   "player_id": "b93a8a7d-5219-599d-9bba-462de7595398",
+   "photo": true
+  },
+  {
+   "athlete_id": 78369,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Giorgi Kochorashvili",
+   "action": "insert",
+   "player_id": "d5a97412-3860-5d2b-836d-5fffa8acf6ad",
+   "photo": true
+  },
+  {
+   "athlete_id": 86780,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Juan Iglesias",
+   "action": "insert",
+   "player_id": "43989e27-ed7d-5300-a779-ff38523e7ce1",
+   "photo": true
+  },
+  {
+   "athlete_id": 87306,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Félix Correia",
+   "action": "insert",
+   "player_id": "49ffe038-ae92-5dff-9631-5f3584a5526a",
+   "photo": true
+  },
+  {
+   "athlete_id": 99263,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "José Ángel Carmona",
+   "action": "insert",
+   "player_id": "f3e85a0d-70e3-5f7c-8161-3fe9c341e7b4",
+   "photo": true
+  },
+  {
+   "athlete_id": 100434,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Arouna Sangante",
+   "action": "insert",
+   "player_id": "7101d5b6-d10a-5cea-950f-302d21a9087e",
+   "photo": true
+  },
+  {
+   "athlete_id": 105559,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Andrés Castrín",
+   "action": "insert",
+   "player_id": "db7b8575-063e-5128-a09b-c4042b56e999",
+   "photo": true
+  },
+  {
+   "athlete_id": 109663,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Kike Salas",
+   "action": "insert",
+   "player_id": "8ce1d3db-c692-5a8d-a2e4-40b076f397b0",
+   "photo": true
+  },
+  {
+   "athlete_id": 117107,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Robbie Ure",
+   "action": "insert",
+   "player_id": "294073cd-153c-526a-b383-5a34225b8865",
+   "photo": true
+  },
+  {
+   "athlete_id": 117402,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Peque Fernández",
+   "action": "insert",
+   "player_id": "b7bc4fce-0724-53ff-8cde-670a7f52d9d2",
+   "photo": true
+  },
+  {
+   "athlete_id": 121037,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Lucas Stassin",
+   "action": "insert",
+   "player_id": "dd8e90f3-55c7-5649-91b6-67b52d154acf",
+   "photo": true
+  },
+  {
+   "athlete_id": 124555,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Manu Bueno",
+   "action": "insert",
+   "player_id": "8a4e18c0-2416-5ee3-87a8-319050bbddb6",
+   "photo": true
+  },
+  {
+   "athlete_id": 132791,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Fran González",
+   "action": "insert",
+   "player_id": "cb4fb214-22d5-595b-98ef-eaed776fa458",
+   "photo": true
+  },
+  {
+   "athlete_id": 135200,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Isaac Romero",
+   "action": "insert",
+   "player_id": "64ade192-88fb-517c-94c3-e7f4ead60f77",
+   "photo": true
+  },
+  {
+   "athlete_id": 144923,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Julio Díaz",
+   "action": "insert",
+   "player_id": "58eb2c21-7eed-5e29-9f26-c3bd15b1faf7",
+   "photo": true
+  },
+  {
+   "athlete_id": 188133,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Nico Guillén",
+   "action": "insert",
+   "player_id": "3bec77f7-3e00-5592-a7d3-851729a05cb9",
+   "photo": true
+  },
+  {
+   "athlete_id": 219244,
+   "team_id": "37daf56d-4cb2-5ad4-8a78-235b5f27417a",
+   "name": "Miguel Sierra",
+   "action": "insert",
+   "player_id": "3b862945-3b91-5a0c-8013-d25873b8046c",
+   "photo": true
+  },
+  {
+   "athlete_id": 3742,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Kike García",
+   "action": "insert",
+   "player_id": "7133ace8-6e1d-5ceb-b679-68d352c31d0f",
+   "photo": true
+  },
+  {
+   "athlete_id": 13300,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Pere Milla",
+   "action": "insert",
+   "player_id": "c4f1d230-0750-5109-9a19-97eba54be6de",
+   "photo": true
+  },
+  {
+   "athlete_id": 39334,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Marko Dmitrović",
+   "action": "insert",
+   "player_id": "66ea2b7c-3363-5e2b-b765-bc48e14a3612",
+   "photo": true
+  },
+  {
+   "athlete_id": 43372,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Leandro Cabrera",
+   "action": "insert",
+   "player_id": "34904233-0e80-578a-b93b-aca6849ae6d3",
+   "photo": true
+  },
+  {
+   "athlete_id": 48452,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Edu Expósito",
+   "action": "insert",
+   "player_id": "87fc5ba6-8754-595b-8d3b-e345ea9eddc5",
+   "photo": true
+  },
+  {
+   "athlete_id": 50910,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Unai Núñez",
+   "action": "insert",
+   "player_id": "a766e979-0089-50dd-a168-13877d94cac9",
+   "photo": true
+  },
+  {
+   "athlete_id": 52683,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Andoni Gorosabel",
+   "action": "insert",
+   "player_id": "da90dbf9-047d-5409-a5d3-0dbe8be8deb1",
+   "photo": true
+  },
+  {
+   "athlete_id": 60332,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Javi Puado",
+   "action": "insert",
+   "player_id": "3570785a-8282-5b8f-9c1d-9c70b5b8c6ea",
+   "photo": true
+  },
+  {
+   "athlete_id": 60609,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Vanja Drkusic",
+   "action": "insert",
+   "player_id": "fd34bd78-8487-587a-9876-c178e0531f87",
+   "photo": true
+  },
+  {
+   "athlete_id": 70525,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Pol Lozano",
+   "action": "insert",
+   "player_id": "fc8766e6-28a4-592b-bc6f-621bff6da781",
+   "photo": true
+  },
+  {
+   "athlete_id": 80607,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Tyrhys Dolan",
+   "action": "insert",
+   "player_id": "dc18e198-5917-572c-8de0-3451d6a58d21",
+   "photo": true
+  },
+  {
+   "athlete_id": 80971,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Urko González",
+   "action": "insert",
+   "player_id": "81f46586-3692-5303-ad80-ba99df66b5a3",
+   "photo": true
+  },
+  {
+   "athlete_id": 81880,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Ángel Fortuño",
+   "action": "insert",
+   "player_id": "6879d31a-19d2-5f9c-a725-61a2b8cd4634",
+   "photo": true
+  },
+  {
+   "athlete_id": 82759,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Jofre Carreras",
+   "action": "insert",
+   "player_id": "0d375734-2af9-5314-ac0c-94781f692ff1",
+   "photo": true
+  },
+  {
+   "athlete_id": 90885,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Omar El Hilali",
+   "action": "insert",
+   "player_id": "e429f656-8319-5779-8e0c-7a145d035533",
+   "photo": true
+  },
+  {
+   "athlete_id": 98900,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Clemens Riedel",
+   "action": "insert",
+   "player_id": "263127dd-339d-544a-8ff2-fcd7bf2c706e",
+   "photo": true
+  },
+  {
+   "athlete_id": 101119,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Roberto Fernández",
+   "action": "insert",
+   "player_id": "a69fa63b-eb25-52da-aad9-a9cbd1fad122",
+   "photo": true
+  },
+  {
+   "athlete_id": 105282,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Bryan Zaragoza",
+   "action": "insert",
+   "player_id": "8678b0a1-9181-5dce-be54-540fa797593e",
+   "photo": true
+  },
+  {
+   "athlete_id": 115970,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Quilindschy Hartman",
+   "action": "insert",
+   "player_id": "4e9a6444-a0dc-58e5-aac2-cc10ee03fdab",
+   "photo": true
+  },
+  {
+   "athlete_id": 134284,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Gabriel Moscardo",
+   "action": "insert",
+   "player_id": "0965807e-7ce1-5898-afeb-6b5c2b74cc1a",
+   "photo": true
+  },
+  {
+   "athlete_id": 140643,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Álex Calatrava",
+   "action": "insert",
+   "player_id": "4ea6d6e8-ba62-56e0-99d8-f29c7689b7bb",
+   "photo": true
+  },
+  {
+   "athlete_id": 157844,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Rafel Bauzà",
+   "action": "insert",
+   "player_id": "5d586702-a1e3-5569-8bd1-41ca680a34ea",
+   "photo": true
+  },
+  {
+   "athlete_id": 176751,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Marcos Fernández",
+   "action": "insert",
+   "player_id": "8e58555c-d62e-5866-a1ab-3ed62d3ef91a",
+   "photo": true
+  },
+  {
+   "athlete_id": 180080,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Javi Hernández",
+   "action": "insert",
+   "player_id": "5e1946f4-633e-5f99-bba4-d0bd99c1b456",
+   "photo": true
+  },
+  {
+   "athlete_id": 200113,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Roger Hinojo",
+   "action": "insert",
+   "player_id": "907b83c3-f3cb-5a6b-9f73-ff52e048a3f2",
+   "photo": true
+  },
+  {
+   "athlete_id": 269712,
+   "team_id": "4f8f3dd7-017a-5f90-8f67-fece3738fecb",
+   "name": "Alejandro Santiago",
+   "action": "insert",
+   "player_id": "d8b51eb1-b3b9-59d8-a154-cd5dbbf82568",
+   "photo": true
+  },
+  {
+   "athlete_id": 3640,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Sergio Canales",
+   "action": "insert",
+   "player_id": "542da312-7c74-5823-8d4d-0823f0b995af",
+   "photo": true
+  },
+  {
+   "athlete_id": 44865,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Aaron Martín",
+   "action": "insert",
+   "player_id": "a399a688-0fe2-5cf2-88b7-ac816e271dc3",
+   "photo": true
+  },
+  {
+   "athlete_id": 46463,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Asier Villalibre",
+   "action": "insert",
+   "player_id": "c1e1f7e9-a28f-5e99-bf7f-521f7767f384",
+   "photo": true
+  },
+  {
+   "athlete_id": 61305,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Andrés Martín",
+   "action": "insert",
+   "player_id": "8b69a8a3-f80a-5c62-a6bb-294ebc283fb2",
+   "photo": true
+  },
+  {
+   "athlete_id": 62002,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Pablo Ramon",
+   "action": "insert",
+   "player_id": "fb3711d1-907c-5e1e-b9ca-ae23c994317e",
+   "photo": true
+  },
+  {
+   "athlete_id": 68870,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "André Almeida",
+   "action": "insert",
+   "player_id": "b3132226-ec6a-5114-83a4-b54177f3963c",
+   "photo": true
+  },
+  {
+   "athlete_id": 69120,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Iñigo Vicente",
+   "action": "insert",
+   "player_id": "bd1c675a-3242-5b3b-9bfb-c02c6115cafa",
+   "photo": true
+  },
+  {
+   "athlete_id": 73867,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Manu Hernando",
+   "action": "insert",
+   "player_id": "0dbaa636-203b-5802-b559-9e80dd2490e9",
+   "photo": true
+  },
+  {
+   "athlete_id": 80992,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Iván Martín",
+   "action": "insert",
+   "player_id": "7fdcbb7a-1f6b-53b0-a896-9f4b4e74757d",
+   "photo": true
+  },
+  {
+   "athlete_id": 100495,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Julen Agirrezabala",
+   "action": "insert",
+   "player_id": "3d6a0e0e-80d2-5654-87bb-973cd37eb798",
+   "photo": true
+  },
+  {
+   "athlete_id": 109666,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Jeanuël Belocian",
+   "action": "insert",
+   "player_id": "17f40701-9791-5668-9e60-041ac8a739d3",
+   "photo": true
+  },
+  {
+   "athlete_id": 116577,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Íñigo Sainz-Maza",
+   "action": "insert",
+   "player_id": "8670e86b-a182-5c3e-8042-4aee3f52a990",
+   "photo": true
+  },
+  {
+   "athlete_id": 116641,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Juan Carlos Arana",
+   "action": "insert",
+   "player_id": "b59f51a3-8b61-5b62-98c4-b9a7cd3fa582",
+   "photo": true
+  },
+  {
+   "athlete_id": 117017,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Matteo Prati",
+   "action": "insert",
+   "player_id": "44209c30-7f75-5f53-919b-31f69748980f",
+   "photo": true
+  },
+  {
+   "athlete_id": 117400,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Álvaro Mantilla",
+   "action": "insert",
+   "player_id": "81e5634b-2199-5015-a658-3ae1f6bf4a24",
+   "photo": true
+  },
+  {
+   "athlete_id": 125426,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Facundo Gonzalez",
+   "action": "insert",
+   "player_id": "e44ae8f4-a7f2-5880-8aa5-5ff92e261231",
+   "photo": true
+  },
+  {
+   "athlete_id": 133283,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Giorgi Guliashvili",
+   "action": "insert",
+   "player_id": "d3852df2-0963-5961-b777-d6ccfb1f37b0",
+   "photo": true
+  },
+  {
+   "athlete_id": 134131,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Maguette Gueye",
+   "action": "insert",
+   "player_id": "f4300724-1497-5130-8095-c6d4a131a44a",
+   "photo": true
+  },
+  {
+   "athlete_id": 144942,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Iker Luque",
+   "action": "insert",
+   "player_id": "ef7667ac-2fb0-5fb0-8c50-e329c9aefe1a",
+   "photo": true
+  },
+  {
+   "athlete_id": 152287,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Yassir Zabiri",
+   "action": "insert",
+   "player_id": "7cb5c29b-c1fb-5b7d-9e99-b126e752edfa",
+   "photo": true
+  },
+  {
+   "athlete_id": 176375,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Jorge Salinas",
+   "action": "insert",
+   "player_id": "1707a701-85fa-51de-be5c-063ee840bf86",
+   "photo": true
+  },
+  {
+   "athlete_id": 177316,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Pablo García",
+   "action": "insert",
+   "player_id": "12844526-efb5-581b-858d-b763b4e73a3f",
+   "photo": true
+  },
+  {
+   "athlete_id": 202312,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Simon Eriksson",
+   "action": "insert",
+   "player_id": "4ff2a6fe-f301-5124-bb20-c7981dcd6772",
+   "photo": true
+  },
+  {
+   "athlete_id": 224045,
+   "team_id": "36d1de57-0dd9-5063-ac80-2d85cd737057",
+   "name": "Pedro Felipe",
+   "action": "insert",
+   "player_id": "d7296981-5ea4-5e30-b132-46d74af79739",
+   "photo": true
+  },
+  {
+   "athlete_id": 3635,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "José Gayà",
+   "action": "insert",
+   "player_id": "c4b85f61-1222-5550-b5b9-74c9615e7b3b",
+   "photo": true
+  },
+  {
+   "athlete_id": 4471,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Mouctar Diakhaby",
+   "action": "insert",
+   "player_id": "b7b4726f-cdc2-5148-ac6b-d8d6cdf3abae",
+   "photo": true
+  },
+  {
+   "athlete_id": 5883,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Dimitri Foulquier",
+   "action": "insert",
+   "player_id": "f42d5b41-448e-56e5-84b3-31eab3032327",
+   "photo": true
+  },
+  {
+   "athlete_id": 7562,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Stole Dimitrievski",
+   "action": "insert",
+   "player_id": "02e004be-444c-5c0f-b4d3-4fe2be37b92a",
+   "photo": true
+  },
+  {
+   "athlete_id": 12005,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Guido Rodriguez",
+   "action": "insert",
+   "player_id": "19c81163-4cec-5ae7-8919-09a88d80461a",
+   "photo": true
+  },
+  {
+   "athlete_id": 27788,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Pablo Maffeo",
+   "action": "insert",
+   "player_id": "ab473be2-0135-51b9-9dea-0d4a8ee0f5b4",
+   "photo": true
+  },
+  {
+   "athlete_id": 39057,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Sergi Canós",
+   "action": "insert",
+   "player_id": "6eed8a4e-f78d-54f9-aec7-b1654aeb1eb3",
+   "photo": true
+  },
+  {
+   "athlete_id": 39299,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Umar Sadiq",
+   "action": "insert",
+   "player_id": "a0467101-3f7d-50bc-a6fe-7786e36183f1",
+   "photo": true
+  },
+  {
+   "athlete_id": 39888,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Pepelu",
+   "action": "insert",
+   "player_id": "f57b847a-732f-5d82-9ac3-c69f69d74ea3",
+   "photo": true
+  },
+  {
+   "athlete_id": 44946,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Arnaut Danjuma",
+   "action": "insert",
+   "player_id": "ab393665-5cd2-5b58-9a24-9dd271036dfd",
+   "photo": true
+  },
+  {
+   "athlete_id": 45843,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Filip Ugrinic",
+   "action": "insert",
+   "player_id": "c3f47296-e87f-5796-b2ef-a021c4e8b0ea",
+   "photo": true
+  },
+  {
+   "athlete_id": 53062,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Dani Raba",
+   "action": "insert",
+   "player_id": "38b2f168-f433-5e7f-bbed-a1ce5494b9b1",
+   "photo": true
+  },
+  {
+   "athlete_id": 57305,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Hugo Duro",
+   "action": "insert",
+   "player_id": "4d8fdcef-3fed-56da-98dd-4a0047367f7e",
+   "photo": true
+  },
+  {
+   "athlete_id": 60536,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Luis Rioja",
+   "action": "insert",
+   "player_id": "cf3ecd42-0dab-5eda-bc71-85f9c5ed063e",
+   "photo": true
+  },
+  {
+   "athlete_id": 68265,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Aliou Dieng",
+   "action": "insert",
+   "player_id": "2aba92d3-6837-59ef-9689-6917739cf14c",
+   "photo": true
+  },
+  {
+   "athlete_id": 68284,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Harvey Elliott",
+   "action": "insert",
+   "player_id": "3f75ae9c-47ed-51ed-80b0-bbe626e61e9a",
+   "photo": true
+  },
+  {
+   "athlete_id": 72814,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Cristian Rivero",
+   "action": "insert",
+   "player_id": "f7fa5763-67fa-514e-ab52-a39a196ab915",
+   "photo": true
+  },
+  {
+   "athlete_id": 82620,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Justin de Haas",
+   "action": "insert",
+   "player_id": "8d154688-692f-5adc-9c73-291dd1c8356a",
+   "photo": true
+  },
+  {
+   "athlete_id": 86778,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Jesús Vázquez",
+   "action": "insert",
+   "player_id": "868e03c7-a117-55ab-bf3e-0d37880e3491",
+   "photo": true
+  },
+  {
+   "athlete_id": 100764,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Diego López",
+   "action": "insert",
+   "player_id": "e0d8b92b-23ba-529a-ab50-3894977cb880",
+   "photo": true
+  },
+  {
+   "athlete_id": 100817,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Copete",
+   "action": "insert",
+   "player_id": "598a5fb2-919e-5174-9af3-8c72437299ce",
+   "photo": true
+  },
+  {
+   "athlete_id": 101062,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Arnau Martinez",
+   "action": "insert",
+   "player_id": "5381596a-42f5-5009-8e10-e479a3302f4b",
+   "photo": true
+  },
+  {
+   "athlete_id": 104770,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "César Tárrega",
+   "action": "insert",
+   "player_id": "ad2cb9a9-f97e-5219-a3f2-35129e38f07d",
+   "photo": true
+  },
+  {
+   "athlete_id": 106303,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Javi Guerra",
+   "action": "insert",
+   "player_id": "5dd2ba33-1454-5994-9e96-56f135189bf2",
+   "photo": true
+  },
+  {
+   "athlete_id": 114803,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Kayne van Oevelen",
+   "action": "insert",
+   "player_id": "1328e87a-aeee-5799-aced-6572c3a534dc",
+   "photo": true
+  },
+  {
+   "athlete_id": 130680,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Ryunosuke Sato",
+   "action": "insert",
+   "player_id": "3f5efa80-2d93-55c5-a4eb-bc0389ae3f54",
+   "photo": true
+  },
+  {
+   "athlete_id": 148013,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "David Otorbi",
+   "action": "insert",
+   "player_id": "85448001-5f84-5236-b041-abfd2b721de3",
+   "photo": true
+  },
+  {
+   "athlete_id": 176362,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Iker Cordoba",
+   "action": "insert",
+   "player_id": "f19019f8-809b-580f-8fdf-9c3e1ab1b3f1",
+   "photo": true
+  },
+  {
+   "athlete_id": 219161,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Aimar Blázquez",
+   "action": "insert",
+   "player_id": "14323ee7-077c-5267-b7ab-626cfc35a59c",
+   "photo": true
+  },
+  {
+   "athlete_id": 233283,
+   "team_id": "af6695bf-5174-55c1-8db8-1a1d539d3eee",
+   "name": "Aaron Mayol",
+   "action": "insert",
+   "player_id": "765557d5-9b5c-5d86-aa34-4d101e51e1ca",
+   "photo": false
+  },
+  {
+   "athlete_id": 117,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Dani Carvajal",
+   "action": "insert",
+   "player_id": "e23071ad-6924-519f-9fda-25470c2ed71f",
+   "photo": true
+  },
+  {
+   "athlete_id": 5870,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Juanmi",
+   "action": "insert",
+   "player_id": "455670be-8224-5dac-b2d2-4232e1049196",
+   "photo": true
+  },
+  {
+   "athlete_id": 7200,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Nemanja Gudelj",
+   "action": "insert",
+   "player_id": "db7219d3-8878-5824-b3d4-f03d40e12a3e",
+   "photo": true
+  },
+  {
+   "athlete_id": 10175,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Enes Ünal",
+   "action": "insert",
+   "player_id": "7b3cafd1-8404-5c2d-baf6-e93afe69d582",
+   "photo": true
+  },
+  {
+   "athlete_id": 14641,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "David Soria",
+   "action": "insert",
+   "player_id": "7c10ca2b-b67c-5ce0-9ac0-f2f34b6286c9",
+   "photo": true
+  },
+  {
+   "athlete_id": 15089,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Johan Mojica",
+   "action": "insert",
+   "player_id": "07b71538-dee0-5be3-a17e-554cc6086de6",
+   "photo": true
+  },
+  {
+   "athlete_id": 27794,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Borja Mayoral",
+   "action": "insert",
+   "player_id": "81ff3e24-fa18-5327-a2a3-8d2ecda99b80",
+   "photo": true
+  },
+  {
+   "athlete_id": 42923,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Kiko Femenía",
+   "action": "insert",
+   "player_id": "b1dd3790-c4a4-56f3-845d-992c1a94b578",
+   "photo": true
+  },
+  {
+   "athlete_id": 43358,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Dakonam Djené",
+   "action": "insert",
+   "player_id": "917799d3-fd88-5819-8e22-449212c258b0",
+   "photo": true
+  },
+  {
+   "athlete_id": 50843,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Orel Mangala",
+   "action": "insert",
+   "player_id": "a12351b6-cfe0-5065-be98-23a732859c4e",
+   "photo": true
+  },
+  {
+   "athlete_id": 61313,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Abdel Abqar",
+   "action": "insert",
+   "player_id": "35876282-645f-50a6-8310-b27b9ac294cf",
+   "photo": true
+  },
+  {
+   "athlete_id": 72778,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Zaid Romero",
+   "action": "insert",
+   "player_id": "ecb3b68f-74db-5dde-8fa8-1019bcfc5594",
+   "photo": true
+  },
+  {
+   "athlete_id": 81281,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Francho Serrano",
+   "action": "insert",
+   "player_id": "2cc08d43-5ef9-5ca1-ad00-3aed1a819462",
+   "photo": true
+  },
+  {
+   "athlete_id": 82289,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Martín Satriano",
+   "action": "insert",
+   "player_id": "b784ec3e-0307-5735-b36a-40c63382cc3f",
+   "photo": true
+  },
+  {
+   "athlete_id": 82843,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Jiri Letacek",
+   "action": "insert",
+   "player_id": "af8b23a2-e699-51d3-bf0b-7ab4f18c22ed",
+   "photo": true
+  },
+  {
+   "athlete_id": 83475,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Ramón Terrats",
+   "action": "insert",
+   "player_id": "038492e6-9edd-5e2c-8a61-bdf9ffc69f3b",
+   "photo": true
+  },
+  {
+   "athlete_id": 85045,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Iván Azón",
+   "action": "insert",
+   "player_id": "da8ee64c-8120-55cc-bdb0-0f2647b7febc",
+   "photo": true
+  },
+  {
+   "athlete_id": 88846,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Saba Sazonov",
+   "action": "insert",
+   "player_id": "59bd0dc8-3e0d-509c-a983-f4439fe348b1",
+   "photo": true
+  },
+  {
+   "athlete_id": 119833,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Sebastián Boselli",
+   "action": "insert",
+   "player_id": "1dc781ed-e16f-5a6c-bc68-387b6850f38b",
+   "photo": true
+  },
+  {
+   "athlete_id": 124522,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Andrés García",
+   "action": "insert",
+   "player_id": "5db0c955-4cb4-5e00-94ef-f97a3820e84f",
+   "photo": true
+  },
+  {
+   "athlete_id": 124643,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Mario Martín",
+   "action": "insert",
+   "player_id": "04e8cbd7-d753-5fda-9003-1201ecc097ed",
+   "photo": true
+  },
+  {
+   "athlete_id": 158492,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Alberto Risco",
+   "action": "insert",
+   "player_id": "70238060-f00c-510a-b55c-f4cac2413209",
+   "photo": true
+  },
+  {
+   "athlete_id": 173481,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Christantus Uche",
+   "action": "insert",
+   "player_id": "5ba613e4-6715-5c5c-a94c-d2fe4e5f4d06",
+   "photo": true
+  },
+  {
+   "athlete_id": 218292,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Jean Ives Valou",
+   "action": "insert",
+   "player_id": "6a1108b9-9f35-5f45-9656-a4715f1c52e1",
+   "photo": true
+  },
+  {
+   "athlete_id": 218928,
+   "team_id": "d6d9161d-2dfd-54b3-bc2c-b37f4a606a07",
+   "name": "Davinchi",
+   "action": "insert",
+   "player_id": "6ed5db0a-9661-5994-8761-04f60e6f6c7d",
+   "photo": true
+  },
+  {
+   "athlete_id": 5814,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Moi Gomez",
+   "action": "insert",
+   "player_id": "9f82f4fe-ee9e-5fe0-b07d-a82cf436aad2",
+   "photo": true
+  },
+  {
+   "athlete_id": 5955,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Ruben García",
+   "action": "insert",
+   "player_id": "66a468b5-0a18-596e-8439-e2e02a7cd71b",
+   "photo": true
+  },
+  {
+   "athlete_id": 6792,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Aitor Fernández",
+   "action": "insert",
+   "player_id": "286fd130-dc93-58cd-8691-e6ec2b011dab",
+   "photo": true
+  },
+  {
+   "athlete_id": 12451,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Lucas Torró",
+   "action": "insert",
+   "player_id": "5feebe7e-24f9-51c8-a5d9-988b9387e264",
+   "photo": true
+  },
+  {
+   "athlete_id": 39770,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Romain Del Castillo",
+   "action": "insert",
+   "player_id": "85a6bab1-6d71-577f-981e-d99826db7ef8",
+   "photo": true
+  },
+  {
+   "athlete_id": 42614,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Ante Budimir",
+   "action": "insert",
+   "player_id": "70bb8432-4c41-5b5a-b792-bec63fe070b5",
+   "photo": true
+  },
+  {
+   "athlete_id": 43380,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Diego Rico",
+   "action": "insert",
+   "player_id": "3d9b05f6-f5f4-5f36-83a5-0a396f08f04a",
+   "photo": true
+  },
+  {
+   "athlete_id": 44731,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Sergio Herrera",
+   "action": "insert",
+   "player_id": "c3bca0e2-fced-50a2-8f30-65bc10d855f2",
+   "photo": true
+  },
+  {
+   "athlete_id": 47407,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Valentin Rosier",
+   "action": "insert",
+   "player_id": "5392ca4d-8a21-5252-b1db-478bce23dde5",
+   "photo": true
+  },
+  {
+   "athlete_id": 48476,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Kike Barja",
+   "action": "insert",
+   "player_id": "db145b5d-d88d-5809-85ce-6792c2805e94",
+   "photo": true
+  },
+  {
+   "athlete_id": 60530,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Alejandro Catena",
+   "action": "insert",
+   "player_id": "001b5e9b-9833-5b70-8d0b-d645671f875d",
+   "photo": true
+  },
+  {
+   "athlete_id": 69692,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Jon Moncayola",
+   "action": "insert",
+   "player_id": "8b40c41a-4782-5a4f-b481-b9e50eb621ba",
+   "photo": true
+  },
+  {
+   "athlete_id": 70635,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Raúl García",
+   "action": "insert",
+   "player_id": "6a7ea23c-5823-5e25-b3c7-242e185fbea0",
+   "photo": true
+  },
+  {
+   "athlete_id": 78152,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Aimar Oroz",
+   "action": "insert",
+   "player_id": "2e31ed52-1c8e-57b2-adbd-c2047e19f775",
+   "photo": true
+  },
+  {
+   "athlete_id": 81292,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Enzo Boyomo",
+   "action": "insert",
+   "player_id": "59698b8e-5222-5a6f-8583-5466b866cc8c",
+   "photo": true
+  },
+  {
+   "athlete_id": 83673,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Raul Moro",
+   "action": "insert",
+   "player_id": "6900d5b3-ef4e-517b-89b7-6b12a66adde7",
+   "photo": true
+  },
+  {
+   "athlete_id": 116244,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Jorge Herrando",
+   "action": "insert",
+   "player_id": "e7e8ff06-aa72-5e26-8767-dcd2e87eb383",
+   "photo": true
+  },
+  {
+   "athlete_id": 116624,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Jonathan Dubasin",
+   "action": "insert",
+   "player_id": "f6a6b9a9-b9dd-5dfd-af26-79222efa1a80",
+   "photo": true
+  },
+  {
+   "athlete_id": 116962,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Abel Bretones",
+   "action": "insert",
+   "player_id": "0fffd368-5d8d-5193-82b1-6f9ddd9325e3",
+   "photo": true
+  },
+  {
+   "athlete_id": 126644,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Iker Muñoz",
+   "action": "insert",
+   "player_id": "e8b4aad1-3822-5ed5-bf17-c6f06923d863",
+   "photo": true
+  },
+  {
+   "athlete_id": 153751,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Íñigo Arguibide",
+   "action": "insert",
+   "player_id": "8dba1ab1-c4cd-5fe7-8b6c-60e80c8149bb",
+   "photo": true
+  },
+  {
+   "athlete_id": 155770,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Asier Osambela",
+   "action": "insert",
+   "player_id": "6bfa6b37-7cb1-520e-abf4-65b0a40f41a6",
+   "photo": true
+  },
+  {
+   "athlete_id": 183092,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Rockson Yeboah",
+   "action": "insert",
+   "player_id": "585da37a-eb0d-5a3a-91b9-38af73736af4",
+   "photo": true
+  },
+  {
+   "athlete_id": 219354,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Mauro Echegoyen",
+   "action": "insert",
+   "player_id": "06911388-b1cd-5a97-824b-df3e04427c8e",
+   "photo": false
+  },
+  {
+   "athlete_id": 228996,
+   "team_id": "aa9dd574-420d-5601-83d3-7a7158d10dd7",
+   "name": "Unai Santos",
+   "action": "insert",
+   "player_id": "70ad37d9-9125-51e4-bccd-9e07af295c21",
+   "photo": false
+  },
+  {
+   "athlete_id": 5774,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Aymeric Laporte",
+   "action": "insert",
+   "player_id": "68c5bf6e-3bb6-5c17-bcc3-340a364c6a3e",
+   "photo": true
+  },
+  {
+   "athlete_id": 5785,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Iñigo Ruiz de Galarreta",
+   "action": "insert",
+   "player_id": "4b2f2f4a-6494-5576-a5b2-b7f310857cbd",
+   "photo": true
+  },
+  {
+   "athlete_id": 8779,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Yuri Berchiche",
+   "action": "insert",
+   "player_id": "e1051d10-f57b-55d9-8d2b-4f6589fd2637",
+   "photo": true
+  },
+  {
+   "athlete_id": 12749,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Iñaki Williams",
+   "action": "insert",
+   "player_id": "096d7674-13fb-5151-bf1c-be9b76b7a157",
+   "photo": true
+  },
+  {
+   "athlete_id": 38247,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Yeray Alvarez",
+   "action": "insert",
+   "player_id": "bd97636a-29e6-5f0e-9374-d87f0da8e502",
+   "photo": true
+  },
+  {
+   "athlete_id": 42880,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Álex Berenguer",
+   "action": "insert",
+   "player_id": "df90217b-9c09-5321-adcf-d21d306d4b09",
+   "photo": true
+  },
+  {
+   "athlete_id": 46961,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Unai Simón",
+   "action": "insert",
+   "player_id": "f0c2918b-8f0a-57c0-b9f1-217d7f2abe8d",
+   "photo": true
+  },
+  {
+   "athlete_id": 58017,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Daniel Vivian",
+   "action": "insert",
+   "player_id": "1a3aa22b-b3f1-5eda-ba66-0736e7e578a1",
+   "photo": true
+  },
+  {
+   "athlete_id": 71028,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Oihan Sancet",
+   "action": "insert",
+   "player_id": "b174eaeb-27c5-5e60-b92b-8e740ff842da",
+   "photo": true
+  },
+  {
+   "athlete_id": 80973,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Robert Navarro",
+   "action": "insert",
+   "player_id": "3e497f80-d0d1-5149-b42f-c25f60124992",
+   "photo": true
+  },
+  {
+   "athlete_id": 81576,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Aitor Paredes",
+   "action": "insert",
+   "player_id": "0fad9397-dd22-5b27-9d83-e234b32a095f",
+   "photo": true
+  },
+  {
+   "athlete_id": 86782,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Nico Williams",
+   "action": "insert",
+   "player_id": "c20a41d0-76a8-5049-9b23-af88c42b51a9",
+   "photo": true
+  },
+  {
+   "athlete_id": 97538,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Beñat Prados",
+   "action": "insert",
+   "player_id": "07e2fbee-cffe-5505-90c8-c4f69dcd90dd",
+   "photo": true
+  },
+  {
+   "athlete_id": 99928,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Jesús Areso",
+   "action": "insert",
+   "player_id": "0054a2b3-c127-5f31-b918-d9708b995073",
+   "photo": true
+  },
+  {
+   "athlete_id": 101065,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Gorka Guruzeta",
+   "action": "insert",
+   "player_id": "17523cee-923f-56f4-a3a0-cf48852a2275",
+   "photo": true
+  },
+  {
+   "athlete_id": 115183,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Alvaro Djalo",
+   "action": "insert",
+   "player_id": "8e8b5100-c4d7-5279-b70c-a8af2f2eda66",
+   "photo": true
+  },
+  {
+   "athlete_id": 116358,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Johaneko Louis-Jean",
+   "action": "insert",
+   "player_id": "f34bf738-1c8d-50e0-9348-71cd7628f461",
+   "photo": true
+  },
+  {
+   "athlete_id": 135880,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Hugo Rincón",
+   "action": "insert",
+   "player_id": "b05a5612-4036-5106-9053-7761b30744fc",
+   "photo": true
+  },
+  {
+   "athlete_id": 135881,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Unai Eguíluz",
+   "action": "insert",
+   "player_id": "e4df9bea-6388-5d4a-9069-e4a823896196",
+   "photo": true
+  },
+  {
+   "athlete_id": 137477,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Nico Serrano",
+   "action": "insert",
+   "player_id": "07f748e1-2b92-5357-a607-0efed0f67e44",
+   "photo": true
+  },
+  {
+   "athlete_id": 147482,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Alex Padilla",
+   "action": "insert",
+   "player_id": "3ed8357f-9bcc-5cad-a24d-52a2f3f2c37d",
+   "photo": true
+  },
+  {
+   "athlete_id": 148265,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Mikel Jauregizar",
+   "action": "insert",
+   "player_id": "3657802b-6d1c-5b7a-8129-0f86f7c6ee26",
+   "photo": true
+  },
+  {
+   "athlete_id": 178013,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Peio Canales",
+   "action": "insert",
+   "player_id": "586fbebc-bd7f-5dc5-bd72-031e208c5715",
+   "photo": true
+  },
+  {
+   "athlete_id": 196898,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Maroan Sannadi",
+   "action": "insert",
+   "player_id": "cbe0c734-3f9a-505e-be92-cc00cc867757",
+   "photo": true
+  },
+  {
+   "athlete_id": 203524,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Alejandro Rego",
+   "action": "insert",
+   "player_id": "b2e4f869-3be0-580c-aa7c-9edeb4555485",
+   "photo": true
+  },
+  {
+   "athlete_id": 219102,
+   "team_id": "b09a3411-f1c2-586f-aec1-76cf06ec6c47",
+   "name": "Beñat Gerenabarrena",
+   "action": "insert",
+   "player_id": "6d4050d8-ef07-58ed-a03a-60835c74ac91",
+   "photo": true
+  },
+  {
+   "athlete_id": 1050,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Hector Bellerin",
+   "action": "insert",
+   "player_id": "4091f38b-e5a5-5985-9e90-e1c3e8aa7bf0",
+   "photo": true
+  },
+  {
+   "athlete_id": 3433,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Diego Llorente",
+   "action": "insert",
+   "player_id": "052e20a3-9a83-566c-a33f-c93af2559b1a",
+   "photo": true
+  },
+  {
+   "athlete_id": 3435,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Isco",
+   "action": "insert",
+   "player_id": "92ce43d3-9eb9-5019-bfea-4168b32afaf1",
+   "photo": true
+  },
+  {
+   "athlete_id": 5732,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Marc Bartra",
+   "action": "insert",
+   "player_id": "890e9a75-b7b7-51a2-970d-e51384e911bb",
+   "photo": true
+  },
+  {
+   "athlete_id": 26886,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Giovani Lo Celso",
+   "action": "insert",
+   "player_id": "2751ddb4-5441-51e6-a1da-c17b8ab0a57c",
+   "photo": true
+  },
+  {
+   "athlete_id": 27099,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Dani Ceballos",
+   "action": "insert",
+   "player_id": "eee563a2-bd33-5291-b35d-2bae93a5f16f",
+   "photo": true
+  },
+  {
+   "athlete_id": 39296,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Pablo Fornals",
+   "action": "insert",
+   "player_id": "d6ace01c-3b43-5ba9-bd21-1c552d0974bc",
+   "photo": true
+  },
+  {
+   "athlete_id": 44842,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Marc Roca",
+   "action": "insert",
+   "player_id": "5c1fc20d-b866-53c7-b24f-2a5442abc0bf",
+   "photo": true
+  },
+  {
+   "athlete_id": 46723,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Cucho Hernández",
+   "action": "insert",
+   "player_id": "22a42406-4db6-58d4-aed9-08cee5871f33",
+   "photo": true
+  },
+  {
+   "athlete_id": 53954,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Aitor Ruibal",
+   "action": "insert",
+   "player_id": "8d26d524-6604-5c72-98c8-f587b2523cbd",
+   "photo": true
+  },
+  {
+   "athlete_id": 55157,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Junior Firpo",
+   "action": "insert",
+   "player_id": "fdf23766-1913-5b4e-8286-ef1a5c189a4c",
+   "photo": true
+  },
+  {
+   "athlete_id": 64976,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Antony",
+   "action": "insert",
+   "player_id": "74c517ab-65c9-5300-89aa-e9bea8d1ebec",
+   "photo": true
+  },
+  {
+   "athlete_id": 68488,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Troy Parrott",
+   "action": "insert",
+   "player_id": "e8c71cf3-5109-573a-953a-800f5138ae37",
+   "photo": true
+  },
+  {
+   "athlete_id": 69719,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Iker Losada",
+   "action": "insert",
+   "player_id": "5395a50c-5e6d-5fd7-a0e9-a947ad5a5f0c",
+   "photo": true
+  },
+  {
+   "athlete_id": 69905,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Rodrigo Riquelme",
+   "action": "insert",
+   "player_id": "08fafa98-0137-5465-ba2c-fbbbb6f1d769",
+   "photo": true
+  },
+  {
+   "athlete_id": 70183,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Álvaro Vallés",
+   "action": "insert",
+   "player_id": "081b6ded-f972-5412-9bbc-c0e9921feb9f",
+   "photo": true
+  },
+  {
+   "athlete_id": 80285,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Fran García",
+   "action": "insert",
+   "player_id": "b72e4250-4395-54d0-bdcf-c1ce2a8db59a",
+   "photo": true
+  },
+  {
+   "athlete_id": 80893,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Alvaro Fidalgo",
+   "action": "insert",
+   "player_id": "f1271625-f48f-50b8-89c1-cc80231897dd",
+   "photo": true
+  },
+  {
+   "athlete_id": 80951,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Diego Conde",
+   "action": "insert",
+   "player_id": "87ea3098-aa1f-53ca-89e8-6140c4cb1986",
+   "photo": true
+  },
+  {
+   "athlete_id": 81248,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Natan",
+   "action": "insert",
+   "player_id": "79a30af2-0927-579c-8167-e65f2c146ff5",
+   "photo": true
+  },
+  {
+   "athlete_id": 97527,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Nelson Deossa",
+   "action": "insert",
+   "player_id": "bc679b7a-b0e0-5856-8538-6872780bee62",
+   "photo": true
+  },
+  {
+   "athlete_id": 102544,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Abde Ezzalzouli",
+   "action": "insert",
+   "player_id": "5c358a8e-94e8-58e9-9ffa-715d05233501",
+   "photo": true
+  },
+  {
+   "athlete_id": 105311,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Facundo Bernal",
+   "action": "insert",
+   "player_id": "4b483d93-1aae-5b02-9b4e-c084b1b4305e",
+   "photo": true
+  },
+  {
+   "athlete_id": 108574,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Valentín Gómez",
+   "action": "insert",
+   "player_id": "79e34174-03f3-553a-b32d-bd91a3c0619c",
+   "photo": true
+  },
+  {
+   "athlete_id": 189108,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "Ángel Ortiz",
+   "action": "insert",
+   "player_id": "67e9aff4-ea5f-5cb8-b3da-de4e8edaacbb",
+   "photo": true
+  },
+  {
+   "athlete_id": 222981,
+   "team_id": "723f8ca8-9a8b-599a-b99a-bb4362e87556",
+   "name": "José Antonio Morante",
+   "action": "insert",
+   "player_id": "408cf27e-09f5-5838-a8c4-1eb08fcc8df3",
+   "photo": true
+  },
+  {
+   "athlete_id": 422,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Jose Maria Gimenez",
+   "action": "insert",
+   "player_id": "1b9dcdf4-dbb1-5f05-83e5-4aa42620f404",
+   "photo": true
+  },
+  {
+   "athlete_id": 1858,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Pierre Aubameyang",
+   "action": "insert",
+   "player_id": "60ff52ea-0385-5a24-ad9c-16fdf89facce",
+   "photo": true
+  },
+  {
+   "athlete_id": 5826,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "German Parreno",
+   "action": "insert",
+   "player_id": "9244f8f9-27b5-5c85-871f-ef42b51a08ef",
+   "photo": true
+  },
+  {
+   "athlete_id": 6069,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Ximo Navarro",
+   "action": "insert",
+   "player_id": "344ec7a5-0e94-5ac0-9205-93ae6ca9f996",
+   "photo": true
+  },
+  {
+   "athlete_id": 12712,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Adama Traoré",
+   "action": "insert",
+   "player_id": "03ea0675-4385-50aa-9dfe-72c9d0a0e6d6",
+   "photo": true
+  },
+  {
+   "athlete_id": 27736,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Angeliño",
+   "action": "insert",
+   "player_id": "25ddcce2-a04e-5773-b04a-ac5b06884feb",
+   "photo": true
+  },
+  {
+   "athlete_id": 45492,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Álvaro Fernández",
+   "action": "insert",
+   "player_id": "7f023285-82ea-5034-ad3e-7448eadc2a9f",
+   "photo": true
+  },
+  {
+   "athlete_id": 50973,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Miguel Loureiro",
+   "action": "insert",
+   "player_id": "5372c7d0-d8e7-545d-945a-63b8ce45c1c8",
+   "photo": true
+  },
+  {
+   "athlete_id": 70214,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Riki Rodríguez",
+   "action": "insert",
+   "player_id": "2c3916a3-9338-58a2-b154-a0f292c032f7",
+   "photo": true
+  },
+  {
+   "athlete_id": 74442,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Giacomo Quagliata",
+   "action": "insert",
+   "player_id": "221ed856-7c18-59d2-86bd-a2e6a6688aff",
+   "photo": true
+  },
+  {
+   "athlete_id": 78781,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Arnau Comas",
+   "action": "insert",
+   "player_id": "ef5197ba-74c6-5975-9b5d-9bb69e638d92",
+   "photo": true
+  },
+  {
+   "athlete_id": 81076,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Leo Román",
+   "action": "insert",
+   "player_id": "be19a0fb-53d0-5cf9-a94f-5b08b859c1df",
+   "photo": true
+  },
+  {
+   "athlete_id": 88153,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Mario Soriano",
+   "action": "insert",
+   "player_id": "9cf98d8d-ba8e-5f84-8fcc-a7b030082737",
+   "photo": true
+  },
+  {
+   "athlete_id": 100377,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Zakaria Eddahchouri",
+   "action": "insert",
+   "player_id": "6e8a68a0-4ad8-5f47-ba19-9cfde036ce7c",
+   "photo": true
+  },
+  {
+   "athlete_id": 104695,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Marc Casadó",
+   "action": "insert",
+   "player_id": "005b43ef-e0d7-5b4d-b76b-d3ada5df56b3",
+   "photo": true
+  },
+  {
+   "athlete_id": 105097,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Luismi Cruz",
+   "action": "insert",
+   "player_id": "f0ab3d6f-a77f-5424-a96e-143bee5bf7ab",
+   "photo": true
+  },
+  {
+   "athlete_id": 105566,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Diego Villares",
+   "action": "insert",
+   "player_id": "196d738e-47a1-5e42-8c93-9c158b8dc5c8",
+   "photo": true
+  },
+  {
+   "athlete_id": 109727,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Lucas Noubi",
+   "action": "insert",
+   "player_id": "1dffe0ba-fa16-5044-b998-03b51572f286",
+   "photo": true
+  },
+  {
+   "athlete_id": 116603,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Adrià Altimira",
+   "action": "insert",
+   "player_id": "b31d9059-7bef-58a2-8f91-70597b08e7dd",
+   "photo": true
+  },
+  {
+   "athlete_id": 124213,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Lorenzo Amatucci",
+   "action": "insert",
+   "player_id": "ccf09e99-3bdd-58a4-8803-4e1f0a3b3350",
+   "photo": true
+  },
+  {
+   "athlete_id": 125385,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Yeremay Hernández",
+   "action": "insert",
+   "player_id": "1bafefab-656a-562b-b92f-de065f6e98bc",
+   "photo": true
+  },
+  {
+   "athlete_id": 159418,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Jonathan Asp Jensen",
+   "action": "insert",
+   "player_id": "4098dbe5-e84b-54a9-9f5a-9d6f1bf67866",
+   "photo": true
+  },
+  {
+   "athlete_id": 174616,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "David Mella",
+   "action": "insert",
+   "player_id": "e28909f1-d663-502c-a6f7-1f13e20b137e",
+   "photo": true
+  },
+  {
+   "athlete_id": 178498,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Dani Barcia",
+   "action": "insert",
+   "player_id": "deeecb5a-77cb-59db-bcea-a6a62143f1d3",
+   "photo": true
+  },
+  {
+   "athlete_id": 196782,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Bright Ede",
+   "action": "insert",
+   "player_id": "27db177b-efe7-5ce7-a3b7-5d035edf10d2",
+   "photo": true
+  },
+  {
+   "athlete_id": 225809,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Bil Nsongo",
+   "action": "insert",
+   "player_id": "bd697380-305c-5d7b-9773-c8e75d002404",
+   "photo": true
+  },
+  {
+   "athlete_id": 243188,
+   "team_id": "7197cde5-8cd2-5049-920a-53fa7e73f938",
+   "name": "Noé Carrillo",
+   "action": "insert",
+   "player_id": "e5c6875b-6d82-5d91-b991-2ea00b2bf14b",
+   "photo": false
+  },
+  {
+   "athlete_id": 195,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Mathew Ryan",
+   "action": "linked_existing",
+   "player_id": "91457597-43cf-4e48-a8b7-5335a96fe481",
+   "existing_name": "Mathew Ryan",
+   "existing_team": null,
+   "photo": null
+  },
+  {
+   "athlete_id": 745,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Aïssa Mandi",
+   "action": "insert",
+   "player_id": "dbc80bfe-2eda-58f4-9335-d5642c2a5eb0",
+   "photo": true
+  },
+  {
+   "athlete_id": 5512,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Jeremy Toljan",
+   "action": "insert",
+   "player_id": "39151718-b4e2-55b4-9ee8-bf7e1dd2f23a",
+   "photo": true
+  },
+  {
+   "athlete_id": 52795,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Roger Brugué",
+   "action": "insert",
+   "player_id": "19fdec8c-79a2-5b92-bf72-3b61a9f107a7",
+   "photo": true
+  },
+  {
+   "athlete_id": 68850,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Adrián De la Fuente",
+   "action": "insert",
+   "player_id": "de9f0b1c-1ae9-5f6f-86da-ac42dadcda79",
+   "photo": true
+  },
+  {
+   "athlete_id": 72945,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Manu Sánchez",
+   "action": "insert",
+   "player_id": "21eb835e-1ade-5545-bd5a-b40ee3cdd863",
+   "photo": true
+  },
+  {
+   "athlete_id": 78705,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Víctor García",
+   "action": "insert",
+   "player_id": "c5653159-8172-5781-bb38-1173e2d2bffc",
+   "photo": true
+  },
+  {
+   "athlete_id": 81549,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Oriol Rey",
+   "action": "insert",
+   "player_id": "367952ae-459b-5f20-813a-5dffab96a0e4",
+   "photo": true
+  },
+  {
+   "athlete_id": 85166,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Iván Romero",
+   "action": "insert",
+   "player_id": "52ba4c54-5740-549f-948c-a5498b94da84",
+   "photo": true
+  },
+  {
+   "athlete_id": 88939,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Pablo Campos",
+   "action": "insert",
+   "player_id": "a8d2ccb0-972e-51cf-9588-3f95a92f0662",
+   "photo": true
+  },
+  {
+   "athlete_id": 91166,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Jon Ander Olasagasti",
+   "action": "insert",
+   "player_id": "ae28f684-398f-54f9-80bf-3b7935a2beda",
+   "photo": true
+  },
+  {
+   "athlete_id": 94692,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Hugo Sotelo",
+   "action": "insert",
+   "player_id": "3de33464-8a2a-5a2d-bb30-bb7b815990ca",
+   "photo": true
+  },
+  {
+   "athlete_id": 110409,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Enzo Bardeli",
+   "action": "insert",
+   "player_id": "7235365f-4bc7-5694-a089-3efb0ae10bdb",
+   "photo": true
+  },
+  {
+   "athlete_id": 113282,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Petar Ratkov",
+   "action": "insert",
+   "player_id": "798ad581-3aa3-5012-80d9-1a704d0344a3",
+   "photo": true
+  },
+  {
+   "athlete_id": 122045,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Etta Eyong",
+   "action": "insert",
+   "player_id": "6af13145-e4eb-531d-9eb4-199bebf79f5b",
+   "photo": true
+  },
+  {
+   "athlete_id": 130372,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Thiago Fernández",
+   "action": "insert",
+   "player_id": "2bd10061-3142-51f1-a05c-dd452b745641",
+   "photo": true
+  },
+  {
+   "athlete_id": 138293,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Dani Requena",
+   "action": "insert",
+   "player_id": "8f20275b-63c9-55c5-bcad-a2e4bd8b947c",
+   "photo": true
+  },
+  {
+   "athlete_id": 154484,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Jorge Cabello",
+   "action": "insert",
+   "player_id": "4562a05a-ba3c-5e8a-a5d9-fcaf7ddad3ae",
+   "photo": true
+  },
+  {
+   "athlete_id": 160653,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Paco Cortés",
+   "action": "insert",
+   "player_id": "fe7ba00f-a0b4-5156-be3a-deeedb7cde35",
+   "photo": true
+  },
+  {
+   "athlete_id": 191375,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Axel Tape",
+   "action": "insert",
+   "player_id": "36b8115c-d00f-5ca9-b467-6fd0b3817f7a",
+   "photo": true
+  },
+  {
+   "athlete_id": 217904,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Ifeanyi Ndukwe",
+   "action": "insert",
+   "player_id": "2f158282-ca70-5792-9f17-8de9884fa71a",
+   "photo": true
+  },
+  {
+   "athlete_id": 219156,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Nacho Pérez",
+   "action": "insert",
+   "player_id": "7deb607b-a499-5537-8717-4fe1d1b2825d",
+   "photo": true
+  },
+  {
+   "athlete_id": 241215,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Yanis Musuayi",
+   "action": "insert",
+   "player_id": "6cc8d689-7ac0-5dc4-b21c-60ffc6010e8d",
+   "photo": true
+  },
+  {
+   "athlete_id": 244879,
+   "team_id": "0262e4e0-4753-531f-9b6c-5887d512871c",
+   "name": "Marc Santos",
+   "action": "insert",
+   "player_id": "7fd328ec-46f6-55e1-978e-0b0d54cd7d7a",
+   "photo": true
+  },
+  {
+   "athlete_id": 42916,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Einar Galilea",
+   "action": "insert",
+   "player_id": "e1234749-2098-5470-888d-90879d39c5fe",
+   "photo": true
+  },
+  {
+   "athlete_id": 50796,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Fernando Calero",
+   "action": "insert",
+   "player_id": "966a8b79-421c-5761-b8e0-d927fbf55399",
+   "photo": true
+  },
+  {
+   "athlete_id": 51001,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Juan Berrocal",
+   "action": "insert",
+   "player_id": "904a6be9-8716-5ba4-8b27-051bbcb9c5d5",
+   "photo": true
+  },
+  {
+   "athlete_id": 51018,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Alfonso Herrero",
+   "action": "insert",
+   "player_id": "eba49f55-aedd-5836-b50a-38cc1c311568",
+   "photo": true
+  },
+  {
+   "athlete_id": 55719,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Eneko Jauregi",
+   "action": "insert",
+   "player_id": "041658fa-965e-59e4-a974-cc9fc8ae1067",
+   "photo": true
+  },
+  {
+   "athlete_id": 61627,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Jens Cajuste",
+   "action": "insert",
+   "player_id": "f085badf-9f00-515b-bfef-2d7b7b93a197",
+   "photo": true
+  },
+  {
+   "athlete_id": 62537,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Joaquín Muñoz",
+   "action": "insert",
+   "player_id": "25423fde-0294-550b-8ab6-068353937e80",
+   "photo": true
+  },
+  {
+   "athlete_id": 73316,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Pablo Martínez",
+   "action": "insert",
+   "player_id": "a7dd6c1d-6ad1-52aa-a477-eebbff4cfffc",
+   "photo": true
+  },
+  {
+   "athlete_id": 78282,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Julen Lobete",
+   "action": "insert",
+   "player_id": "ef837808-9343-5fc2-b42b-8d4a874c9615",
+   "photo": true
+  },
+  {
+   "athlete_id": 78489,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Ramón Enríquez",
+   "action": "insert",
+   "player_id": "86ab0079-acaa-52b1-8ca8-4a3706a38808",
+   "photo": true
+  },
+  {
+   "athlete_id": 78614,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Juan Cruz",
+   "action": "insert",
+   "player_id": "8a24c9de-2a59-50ae-b005-921af0652180",
+   "photo": true
+  },
+  {
+   "athlete_id": 80283,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "David Larrubia",
+   "action": "insert",
+   "player_id": "a5e3252f-aa98-5e3d-8015-5a45fa867dbc",
+   "photo": true
+  },
+  {
+   "athlete_id": 86781,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "José Salinas",
+   "action": "insert",
+   "player_id": "e89f8fdf-ed52-5ca3-ab83-0dc4535ba374",
+   "photo": true
+  },
+  {
+   "athlete_id": 92032,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Haitam Abaida",
+   "action": "insert",
+   "player_id": "b808e33f-5650-5c04-b1fc-f20b09ea7bfb",
+   "photo": true
+  },
+  {
+   "athlete_id": 102524,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Carlos Dotor",
+   "action": "insert",
+   "player_id": "ff06235a-7d7b-571c-9672-cf453a045fbe",
+   "photo": true
+  },
+  {
+   "athlete_id": 105487,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Dani Lorenzo",
+   "action": "insert",
+   "player_id": "421267f5-e415-5386-8330-6a8461613ba3",
+   "photo": true
+  },
+  {
+   "athlete_id": 116609,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Álex Pastor",
+   "action": "insert",
+   "player_id": "9e053ee5-f45a-5b3c-91a2-40946ce4a5e8",
+   "photo": true
+  },
+  {
+   "athlete_id": 132798,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Carlos López",
+   "action": "insert",
+   "player_id": "8dab534e-20e8-52b4-b87f-456a3a3643a4",
+   "photo": true
+  },
+  {
+   "athlete_id": 141992,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Adrián Niño",
+   "action": "insert",
+   "player_id": "c2c3b169-b136-5f08-969a-97ef6f37ee59",
+   "photo": true
+  },
+  {
+   "athlete_id": 144356,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Adam Aznou",
+   "action": "insert",
+   "player_id": "ed84efdb-547b-5fdf-8065-81c424c4ffda",
+   "photo": true
+  },
+  {
+   "athlete_id": 146154,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Izan Merino",
+   "action": "insert",
+   "player_id": "2a228c4d-3823-551f-9ca8-24316bde4225",
+   "photo": true
+  },
+  {
+   "athlete_id": 177511,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Carlos Puga",
+   "action": "insert",
+   "player_id": "cb4be26f-25ce-5bec-8ca3-b8b76b4de75a",
+   "photo": true
+  },
+  {
+   "athlete_id": 178759,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Diego Murillo",
+   "action": "insert",
+   "player_id": "9220a8b0-e130-5d74-92db-a78b679accd2",
+   "photo": true
+  },
+  {
+   "athlete_id": 178760,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Aarón Ochoa",
+   "action": "insert",
+   "player_id": "0948f99a-126b-5c37-a045-fc981f2d2052",
+   "photo": true
+  },
+  {
+   "athlete_id": 179129,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Chupe",
+   "action": "insert",
+   "player_id": "4bdb1e81-2cea-516e-a783-c310261d6024",
+   "photo": true
+  },
+  {
+   "athlete_id": 197744,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Rafa Rodríguez",
+   "action": "insert",
+   "player_id": "a66c6732-d88c-5f4a-8248-0e7ad66363fa",
+   "photo": true
+  },
+  {
+   "athlete_id": 203973,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Ángel Recio",
+   "action": "insert",
+   "player_id": "bb8635a0-ac4a-568d-acc4-1dd226bdbf09",
+   "photo": true
+  },
+  {
+   "athlete_id": 204432,
+   "team_id": "29371a5e-81d8-5c3a-a6f5-1dc388ce2210",
+   "name": "Rafita Garrido",
+   "action": "insert",
+   "player_id": "e2aee0b6-b59d-5071-a66f-6f17746da677",
+   "photo": true
+  },
+  {
+   "athlete_id": 12336,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Goncalo Guedes",
+   "action": "insert",
+   "player_id": "165ceb33-27bc-5d80-90ee-5ef0975b3ac7",
+   "photo": true
+  },
+  {
+   "athlete_id": 14832,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Álex Remiro",
+   "action": "insert",
+   "player_id": "bba91e79-1e39-5ed1-988b-9770a1e95aa8",
+   "photo": true
+  },
+  {
+   "athlete_id": 39775,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Mikel Oyarzabal",
+   "action": "insert",
+   "player_id": "919c4b7e-d789-5eb3-a1e2-af36652ab26a",
+   "photo": true
+  },
+  {
+   "athlete_id": 41891,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Carlos Soler",
+   "action": "insert",
+   "player_id": "872d403f-416d-548a-9fe5-ff7e686645ec",
+   "photo": true
+  },
+  {
+   "athlete_id": 42106,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Álvaro Odriozola",
+   "action": "insert",
+   "player_id": "1c64259f-821a-5cc6-9a40-0358427d291e",
+   "photo": true
+  },
+  {
+   "athlete_id": 42107,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Igor Zubeldía",
+   "action": "insert",
+   "player_id": "5f96091a-415b-5c8d-9458-6ea32dcfaa3e",
+   "photo": true
+  },
+  {
+   "athlete_id": 42341,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Yangel Herrera",
+   "action": "insert",
+   "player_id": "4ff20175-631d-5446-9c1e-0fc681260b8d",
+   "photo": true
+  },
+  {
+   "athlete_id": 53852,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Sergio Gómez",
+   "action": "insert",
+   "player_id": "7277b7c5-4463-53c6-bd06-6f2cf8d62583",
+   "photo": true
+  },
+  {
+   "athlete_id": 62343,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Aihen Muñoz",
+   "action": "insert",
+   "player_id": "470fd75d-9f26-53ec-9558-639db838e604",
+   "photo": true
+  },
+  {
+   "athlete_id": 66364,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Ander Barrenetxea",
+   "action": "insert",
+   "player_id": "a319293b-b465-5aab-b43a-f10904e9708c",
+   "photo": true
+  },
+  {
+   "athlete_id": 67424,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Takefusa Kubo",
+   "action": "insert",
+   "player_id": "e773d6cc-7848-5a1b-8056-8e21875f3b22",
+   "photo": true
+  },
+  {
+   "athlete_id": 74570,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Jon Aramburu",
+   "action": "insert",
+   "player_id": "589db295-20b6-5035-943f-5648e5c674d3",
+   "photo": true
+  },
+  {
+   "athlete_id": 78151,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Jon Pacheco",
+   "action": "insert",
+   "player_id": "43c1de0f-ee34-51da-bc01-7c73364da048",
+   "photo": true
+  },
+  {
+   "athlete_id": 80670,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Luka Sučić",
+   "action": "insert",
+   "player_id": "deda6d22-e547-51b8-a5cc-a462198c5796",
+   "photo": true
+  },
+  {
+   "athlete_id": 84898,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Beñat Turrientes",
+   "action": "insert",
+   "player_id": "8c0e40cd-3f8a-55b7-9f49-ea7475eab76f",
+   "photo": true
+  },
+  {
+   "athlete_id": 86783,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Unai Marrero",
+   "action": "insert",
+   "player_id": "d09d589b-b677-58b7-9fb2-9a60964fac74",
+   "photo": true
+  },
+  {
+   "athlete_id": 94671,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Arsen Zakharyan",
+   "action": "insert",
+   "player_id": "c351ad5c-c8a6-5421-b313-5b1675a7ce9d",
+   "photo": true
+  },
+  {
+   "athlete_id": 114922,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Orri Óskarsson",
+   "action": "insert",
+   "player_id": "0cce5e5b-b6f5-58a4-bf25-ac91738a74e1",
+   "photo": true
+  },
+  {
+   "athlete_id": 121035,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Pablo Marín",
+   "action": "insert",
+   "player_id": "8d83aeef-38af-52a8-9fd8-32ce387ea7b2",
+   "photo": true
+  },
+  {
+   "athlete_id": 124314,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Mamadou Sarr",
+   "action": "insert",
+   "player_id": "6b86a5b4-d373-5f85-aad2-d8327f8df370",
+   "photo": true
+  },
+  {
+   "athlete_id": 144178,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Héctor Fort",
+   "action": "insert",
+   "player_id": "bd64bdde-3ead-55fb-bb91-480098db09b5",
+   "photo": true
+  },
+  {
+   "athlete_id": 145519,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Jon Martín",
+   "action": "insert",
+   "player_id": "1e8d4ca0-682f-5996-b6f3-57bec43aa4d9",
+   "photo": true
+  },
+  {
+   "athlete_id": 178787,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Jon Gorrotxategi",
+   "action": "insert",
+   "player_id": "512c2147-2e34-5af7-a8c5-b7940f333991",
+   "photo": true
+  },
+  {
+   "athlete_id": 191217,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Luken Beitia",
+   "action": "insert",
+   "player_id": "5aefa919-853e-5fe7-b75f-ed65fbc701e3",
+   "photo": true
+  },
+  {
+   "athlete_id": 191223,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Alex Marchal",
+   "action": "insert",
+   "player_id": "66ab5efb-0ffa-5d43-864d-556a83a7c095",
+   "photo": true
+  },
+  {
+   "athlete_id": 219077,
+   "team_id": "c907aee3-827a-5fb5-b14d-614d06fae892",
+   "name": "Job Ochieng",
+   "action": "insert",
+   "player_id": "7047fa4d-77bc-5e9a-8933-5e0866893e1d",
+   "photo": true
+  },
+  {
+   "athlete_id": 1916,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Thomas Lemar",
+   "action": "insert",
+   "player_id": "2672227c-26ec-514d-9927-3088aa97b9fa",
+   "photo": true
+  },
+  {
+   "athlete_id": 5264,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Ezequiel Ponce",
+   "action": "insert",
+   "player_id": "f4a7c1ff-5375-53f5-b112-d20bae9a8b1c",
+   "photo": true
+  },
+  {
+   "athlete_id": 27691,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Pedro Bigas",
+   "action": "insert",
+   "player_id": "806cdb64-dd4e-59ad-b5ca-9a80dba8ec1f",
+   "photo": true
+  },
+  {
+   "athlete_id": 39402,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Matías Dituro",
+   "action": "insert",
+   "player_id": "a97e3513-44ef-5e1d-9a89-8d4f96348fa8",
+   "photo": true
+  },
+  {
+   "athlete_id": 50185,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Josán Fernández",
+   "action": "insert",
+   "player_id": "22e37a70-3ae4-5874-a2d0-c9b0a0c76421",
+   "photo": true
+  },
+  {
+   "athlete_id": 51025,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Tete Morente",
+   "action": "insert",
+   "player_id": "4de2f051-2acb-5129-8e15-e3d4c322c4e9",
+   "photo": true
+  },
+  {
+   "athlete_id": 52756,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Bambo Diaby",
+   "action": "insert",
+   "player_id": "b131964d-b794-59b4-8209-161b5a5a1677",
+   "photo": true
+  },
+  {
+   "athlete_id": 55417,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Grady Diangana",
+   "action": "insert",
+   "player_id": "31155d70-7245-5d25-804a-ebffdbb83f7c",
+   "photo": true
+  },
+  {
+   "athlete_id": 60392,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Gonzalo Villar",
+   "action": "insert",
+   "player_id": "036c5f9c-8b0e-5a09-a818-1b2b75dee3c6",
+   "photo": true
+  },
+  {
+   "athlete_id": 73879,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Fer Niño",
+   "action": "insert",
+   "player_id": "18a7dad3-c8a5-52ed-9f10-408350ba5920",
+   "photo": true
+  },
+  {
+   "athlete_id": 81589,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Víctor Chust",
+   "action": "insert",
+   "player_id": "c0e3ce2a-72dc-58a6-8e89-a4b5e88ed53b",
+   "photo": true
+  },
+  {
+   "athlete_id": 82862,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Germán Valera",
+   "action": "insert",
+   "player_id": "8baf6f25-d8b7-5ec6-a177-1385c5e6c9c0",
+   "photo": true
+  },
+  {
+   "athlete_id": 84174,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Kevin Lomónaco",
+   "action": "insert",
+   "player_id": "b4f8f319-98ab-5116-b89d-e3f6ccad090d",
+   "photo": true
+  },
+  {
+   "athlete_id": 96597,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Lucas Cepeda",
+   "action": "insert",
+   "player_id": "88231349-b5cc-5e22-8d1d-b1b606708253",
+   "photo": true
+  },
+  {
+   "athlete_id": 101340,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Roy Revivo",
+   "action": "insert",
+   "player_id": "10a3a144-caf5-5374-b720-047da0177682",
+   "photo": true
+  },
+  {
+   "athlete_id": 104659,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Alejandro Iturbe",
+   "action": "insert",
+   "player_id": "9e4291bd-137c-54e7-a941-9a545154b4be",
+   "photo": true
+  },
+  {
+   "athlete_id": 106848,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Facundo Buonanotte",
+   "action": "insert",
+   "player_id": "18e547d1-264d-55d6-af60-84bdbcbb81c2",
+   "photo": true
+  },
+  {
+   "athlete_id": 109687,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Abiel Osorio",
+   "action": "insert",
+   "player_id": "c1327e91-3bef-5e87-82db-89dda977e447",
+   "photo": true
+  },
+  {
+   "athlete_id": 110894,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Martim Neto",
+   "action": "insert",
+   "player_id": "87847158-967e-5dc8-a07e-6328418ca624",
+   "photo": true
+  },
+  {
+   "athlete_id": 114252,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Federico Redondo",
+   "action": "insert",
+   "player_id": "bc9c42e8-d904-5e60-aa6f-afe7dfe3d94c",
+   "photo": true
+  },
+  {
+   "athlete_id": 116602,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Marc Aguado",
+   "action": "insert",
+   "player_id": "3600a8fb-7627-5735-8213-44a5c06c2410",
+   "photo": true
+  },
+  {
+   "athlete_id": 122047,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Rubén Sánchez",
+   "action": "insert",
+   "player_id": "6f2a4e64-acd0-5688-9bdb-ef6647d47525",
+   "photo": true
+  },
+  {
+   "athlete_id": 147840,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Yago Santiago",
+   "action": "insert",
+   "player_id": "8da314f2-bfcd-5a52-aeec-54a559265607",
+   "photo": true
+  },
+  {
+   "athlete_id": 148096,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Buba Sangaré",
+   "action": "insert",
+   "player_id": "f6eb7c5c-9a86-5b0f-bd07-0dbf0862bf71",
+   "photo": true
+  },
+  {
+   "athlete_id": 148184,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Ali Houary",
+   "action": "insert",
+   "player_id": "8364d51f-a8b4-5beb-85fc-063f202773d2",
+   "photo": true
+  },
+  {
+   "athlete_id": 148185,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Adam Boayar",
+   "action": "insert",
+   "player_id": "fc6efa38-e493-54ae-b184-9338b1f062ac",
+   "photo": true
+  },
+  {
+   "athlete_id": 179968,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Matia Barzic",
+   "action": "insert",
+   "player_id": "036b537f-88fc-5ba0-8376-c893d2beaf1c",
+   "photo": true
+  },
+  {
+   "athlete_id": 236726,
+   "team_id": "c6ce4adb-aeb6-5882-968e-4a48dedef89a",
+   "name": "Javi Morcillo",
+   "action": "insert",
+   "player_id": "b0f9337a-d652-55bd-b04a-163177673f68",
+   "photo": true
+  },
+  {
+   "athlete_id": 1504,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Iago Aspas",
+   "action": "insert",
+   "player_id": "e67d93ca-1eb9-55b7-b612-9c751b975beb",
+   "photo": true
+  },
+  {
+   "athlete_id": 1612,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Marcos Alonso",
+   "action": "insert",
+   "player_id": "96364a3d-21f4-5709-b242-aa3e5cc232a2",
+   "photo": true
+  },
+  {
+   "athlete_id": 14655,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Borja Iglesias",
+   "action": "insert",
+   "player_id": "c1518862-27bf-54a8-ad4f-2ded9bb365e2",
+   "photo": true
+  },
+  {
+   "athlete_id": 38339,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Ionut Radu",
+   "action": "insert",
+   "player_id": "d63ae614-b825-5bae-a4ac-2e32e5c1d291",
+   "photo": true
+  },
+  {
+   "athlete_id": 43413,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Javier Galán",
+   "action": "insert",
+   "player_id": "c7ec4064-6fd7-59f5-8fd0-99480139b191",
+   "photo": true
+  },
+  {
+   "athlete_id": 44769,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Iván Villar",
+   "action": "insert",
+   "player_id": "3b1ee1b3-f50c-597b-8979-ce6b227c5cd1",
+   "photo": true
+  },
+  {
+   "athlete_id": 49556,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Aleix Febas",
+   "action": "insert",
+   "player_id": "a5919124-6fcc-5e82-9708-eb891216bc77",
+   "photo": true
+  },
+  {
+   "athlete_id": 56638,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Sebastian Caceres",
+   "action": "insert",
+   "player_id": "dabdce33-386b-5431-a5b2-ed52928a7d91",
+   "photo": true
+  },
+  {
+   "athlete_id": 60051,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Altay Bayindir",
+   "action": "insert",
+   "player_id": "41b736d0-8742-597c-b3ed-f941912bd10c",
+   "photo": true
+  },
+  {
+   "athlete_id": 69860,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Carl Starfelt",
+   "action": "insert",
+   "player_id": "103fbf6f-fc96-5eae-8c88-c3b15701f8fb",
+   "photo": true
+  },
+  {
+   "athlete_id": 80636,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Couhaib Driouech",
+   "action": "insert",
+   "player_id": "6c1b2e58-bb83-5001-9d60-c03b1cb2320e",
+   "photo": true
+  },
+  {
+   "athlete_id": 81560,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Sergio Carreira",
+   "action": "insert",
+   "player_id": "99dba422-90db-5b79-99a4-c6df69cee090",
+   "photo": true
+  },
+  {
+   "athlete_id": 87308,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Ilaix Moriba",
+   "action": "insert",
+   "player_id": "1576eb4e-24cb-544c-8605-c32d3dfcecaf",
+   "photo": true
+  },
+  {
+   "athlete_id": 97429,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Williot Swedberg",
+   "action": "insert",
+   "player_id": "def52d23-7cb1-5e42-b41f-e7c9efe163d1",
+   "photo": true
+  },
+  {
+   "athlete_id": 102534,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Ferran Jutglà",
+   "action": "insert",
+   "player_id": "f99131f2-e3db-5981-a884-174c5c70ff48",
+   "photo": true
+  },
+  {
+   "athlete_id": 104752,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Hugo Álvarez",
+   "action": "insert",
+   "player_id": "865dd2e4-05be-5d3e-b79f-bcf22528a40a",
+   "photo": true
+  },
+  {
+   "athlete_id": 116124,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Jones El Abdellaoui",
+   "action": "insert",
+   "player_id": "cb61aadb-9afc-513c-9c8b-67e0514e1028",
+   "photo": true
+  },
+  {
+   "athlete_id": 117744,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Álvaro Núñez",
+   "action": "insert",
+   "player_id": "47e22fb8-fce3-5cf5-8216-2b83ed1790d6",
+   "photo": true
+  },
+  {
+   "athlete_id": 120801,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Pablo Durán",
+   "action": "insert",
+   "player_id": "ef281ccc-8342-5145-8e67-c2213b3e9b3b",
+   "photo": true
+  },
+  {
+   "athlete_id": 136552,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Hugo González",
+   "action": "insert",
+   "player_id": "0182824b-13f8-5346-9c2a-4b25025befbc",
+   "photo": true
+  },
+  {
+   "athlete_id": 140972,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Abdoulaye Faye",
+   "action": "insert",
+   "player_id": "7e1c48cb-7374-54bd-9bc0-be31dfe61132",
+   "photo": true
+  },
+  {
+   "athlete_id": 145710,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Javi Rodríguez",
+   "action": "insert",
+   "player_id": "d9e519b2-fa20-59db-996a-5c2d13b6949a",
+   "photo": true
+  },
+  {
+   "athlete_id": 160284,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Javi Rueda",
+   "action": "insert",
+   "player_id": "6c82c743-8aa3-54a6-a848-79d0ff34accf",
+   "photo": true
+  },
+  {
+   "athlete_id": 160285,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Yoel Lago",
+   "action": "insert",
+   "player_id": "7f84842e-d3d6-52c1-91d6-43c79d7132df",
+   "photo": true
+  },
+  {
+   "athlete_id": 203676,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Miguel Román",
+   "action": "insert",
+   "player_id": "be40a1a0-3723-54f0-aaba-cb4a65adc8d4",
+   "photo": true
+  },
+  {
+   "athlete_id": 225787,
+   "team_id": "cd3df5a9-291a-57ff-b92e-4f02e9e67485",
+   "name": "Hugo Burcio",
+   "action": "insert",
+   "player_id": "bdece610-3e1c-599d-b24c-d3ffabe30873",
+   "photo": true
+  },
+  {
+   "athlete_id": 3618,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Antonio Sivera",
+   "action": "insert",
+   "player_id": "ed6de9be-ceed-5811-8c68-191020bf789b",
+   "photo": true
+  },
+  {
+   "athlete_id": 5910,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Jonny Otto",
+   "action": "insert",
+   "player_id": "e3d93193-e465-5f6f-a5c1-f7a9e41d8f3a",
+   "photo": true
+  },
+  {
+   "athlete_id": 7557,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Denis Suarez",
+   "action": "insert",
+   "player_id": "98cb8c3b-1d36-56ba-ac4d-d825036db031",
+   "photo": true
+  },
+  {
+   "athlete_id": 10954,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Lucas Boyé",
+   "action": "insert",
+   "player_id": "5fe9cd16-eafd-51d6-be5a-be54e3fd76fc",
+   "photo": true
+  },
+  {
+   "athlete_id": 41879,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Carles Aleñà",
+   "action": "insert",
+   "player_id": "752670c6-f636-5caa-adb5-157dc021a1c6",
+   "photo": true
+  },
+  {
+   "athlete_id": 41886,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Mariano Díaz",
+   "action": "insert",
+   "player_id": "61656ac1-379c-571c-84f8-386d1853590a",
+   "photo": true
+  },
+  {
+   "athlete_id": 47163,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Carlos Protesoni",
+   "action": "insert",
+   "player_id": "45956beb-b3cd-56a7-9133-69be66bee90b",
+   "photo": true
+  },
+  {
+   "athlete_id": 50856,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Ander Guevara",
+   "action": "insert",
+   "player_id": "950f12c2-e67b-583b-b450-e7e8fc133b25",
+   "photo": true
+  },
+  {
+   "athlete_id": 53051,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Nahuel Tenaglia",
+   "action": "insert",
+   "player_id": "4f707f46-3c66-56a3-aac8-3400f6019cc2",
+   "photo": true
+  },
+  {
+   "athlete_id": 53790,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Toni Martinez",
+   "action": "insert",
+   "player_id": "b5624f9a-6e33-5902-b089-793df1c4cf9c",
+   "photo": true
+  },
+  {
+   "athlete_id": 78146,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Adrián Rodríguez",
+   "action": "insert",
+   "player_id": "72c2684f-5d49-5cfb-b87f-75fbad227f7d",
+   "photo": true
+  },
+  {
+   "athlete_id": 79648,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Hugo Novoa",
+   "action": "insert",
+   "player_id": "943dcdca-a3f1-5c82-9993-a2595c0e4787",
+   "photo": true
+  },
+  {
+   "athlete_id": 80615,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Miguel Rodríguez",
+   "action": "insert",
+   "player_id": "964ec14c-19e5-5d5a-8cbe-1183f6f1fd9a",
+   "photo": true
+  },
+  {
+   "athlete_id": 81635,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Facundo Garcés",
+   "action": "insert",
+   "player_id": "77c41486-a498-5bdb-a5ed-78ea8913c08e",
+   "photo": true
+  },
+  {
+   "athlete_id": 87577,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Antonio Blanco",
+   "action": "insert",
+   "player_id": "6b6b6dbc-bd44-52f6-9d78-4a9b769412cd",
+   "photo": true
+  },
+  {
+   "athlete_id": 91576,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Nicolás Valentini",
+   "action": "insert",
+   "player_id": "296500cd-ffd8-57f7-bf13-6f3b461c04d6",
+   "photo": true
+  },
+  {
+   "athlete_id": 116243,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Pablo Ibañez",
+   "action": "insert",
+   "player_id": "7811cd5c-5d45-586b-84fc-5571644db018",
+   "photo": true
+  },
+  {
+   "athlete_id": 124667,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Ville Koski",
+   "action": "insert",
+   "player_id": "d853889f-847f-5a6c-b19c-1ed0f81f2f97",
+   "photo": true
+  },
+  {
+   "athlete_id": 136913,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Selu Diallo",
+   "action": "insert",
+   "player_id": "6653969a-3a06-521a-ad9d-3834a2fd34a8",
+   "photo": true
+  },
+  {
+   "athlete_id": 144169,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Abde Rebbach",
+   "action": "insert",
+   "player_id": "a4b24b52-087d-57ff-b563-2888e6fc6652",
+   "photo": true
+  },
+  {
+   "athlete_id": 144340,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Youssef Enríquez",
+   "action": "insert",
+   "player_id": "116a2f12-d698-5c4b-832e-530617f25266",
+   "photo": true
+  },
+  {
+   "athlete_id": 150412,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Aitor Mañas",
+   "action": "insert",
+   "player_id": "52012b79-99c4-5999-a061-2155c4c53b49",
+   "photo": true
+  },
+  {
+   "athlete_id": 191225,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Mikel Rodríguez",
+   "action": "insert",
+   "player_id": "2b1cef30-a412-5455-9717-62080144220e",
+   "photo": true
+  },
+  {
+   "athlete_id": 196387,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Ángel Pérez",
+   "action": "insert",
+   "player_id": "7c1657f8-1ed6-59bc-9398-e5b5c360c48f",
+   "photo": true
+  },
+  {
+   "athlete_id": 229010,
+   "team_id": "0dfa4ebb-aa16-55f5-a2c6-b299a7635445",
+   "name": "Xanet Oláiz",
+   "action": "insert",
+   "player_id": "1603ff84-3415-52d3-ae16-1ca5bd4b16c7",
+   "photo": true
+  },
+  {
+   "athlete_id": 5786,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Unai López",
+   "action": "insert",
+   "player_id": "eee31b7b-f431-5b44-92e2-00f0e0a493d0",
+   "photo": true
+  },
+  {
+   "athlete_id": 5892,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Álvaro García",
+   "action": "insert",
+   "player_id": "ea8b24c4-2606-5b75-a64b-e4069af44ac2",
+   "photo": true
+  },
+  {
+   "athlete_id": 8778,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Raúl de Tomas",
+   "action": "insert",
+   "player_id": "848c00f0-9036-5626-a1c5-411168360506",
+   "photo": true
+  },
+  {
+   "athlete_id": 10623,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Ivan Balliu",
+   "action": "insert",
+   "player_id": "5790eb8f-4903-5bc1-8036-15f3f9a6b91d",
+   "photo": true
+  },
+  {
+   "athlete_id": 12642,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Emil Audero",
+   "action": "insert",
+   "player_id": "4229cf04-71df-517d-9ab5-f33ecabbef99",
+   "photo": true
+  },
+  {
+   "athlete_id": 14548,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Augusto Batalla",
+   "action": "insert",
+   "player_id": "3e7d2fc0-4b04-50e6-801b-c3ba3c5556f2",
+   "photo": true
+  },
+  {
+   "athlete_id": 38232,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Óscar Valentín",
+   "action": "insert",
+   "player_id": "0477c773-7100-5548-9828-99715422d2f8",
+   "photo": true
+  },
+  {
+   "athlete_id": 43340,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Florian Lejeune",
+   "action": "insert",
+   "player_id": "c85ec128-af12-5413-9928-681ef97f4ab1",
+   "photo": true
+  },
+  {
+   "athlete_id": 50719,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Luiz Felipe",
+   "action": "insert",
+   "player_id": "8ba4758a-b943-5889-b7a5-e9202b35a3ac",
+   "photo": true
+  },
+  {
+   "athlete_id": 51900,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Marash Kumbulla",
+   "action": "insert",
+   "player_id": "ac700077-ea14-57cd-bdab-2f97a4d42f20",
+   "photo": true
+  },
+  {
+   "athlete_id": 54002,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Pedro Díaz",
+   "action": "insert",
+   "player_id": "f6b17ba9-d510-5c29-846a-a1464be53e4d",
+   "photo": true
+  },
+  {
+   "athlete_id": 58013,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Mujaid Sadick",
+   "action": "insert",
+   "player_id": "2150203c-735d-591c-868b-5d8e7a5d36d2",
+   "photo": true
+  },
+  {
+   "athlete_id": 61909,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Adrià Pedrosa",
+   "action": "insert",
+   "player_id": "1d143057-d070-5aff-96f2-6eac0a3a389e",
+   "photo": true
+  },
+  {
+   "athlete_id": 66385,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Andrei Rațiu",
+   "action": "insert",
+   "player_id": "90885d65-47fc-54d7-a94c-3c5d9c5b696c",
+   "photo": true
+  },
+  {
+   "athlete_id": 68280,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Jorge De Frutos",
+   "action": "insert",
+   "player_id": "df4104a3-603d-5934-bdb6-c92d615c1654",
+   "photo": true
+  },
+  {
+   "athlete_id": 69098,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Randy Nteka",
+   "action": "insert",
+   "player_id": "4ca98a1b-79eb-58db-866d-5df822f0dc03",
+   "photo": true
+  },
+  {
+   "athlete_id": 69147,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Isi Palazón",
+   "action": "insert",
+   "player_id": "0b2036da-7d99-5136-9f06-2977cdc70155",
+   "photo": true
+  },
+  {
+   "athlete_id": 70316,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Giorgi Tsitaishvili",
+   "action": "insert",
+   "player_id": "fded27f6-04e2-58ce-9140-7466b8c323b3",
+   "photo": true
+  },
+  {
+   "athlete_id": 70705,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Pathé Ciss",
+   "action": "insert",
+   "player_id": "24bbf682-a1d6-51a2-8de7-7c088bcb1b69",
+   "photo": true
+  },
+  {
+   "athlete_id": 71762,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Dani Cárdenas",
+   "action": "insert",
+   "player_id": "fdcb1225-85c1-5fd4-9e11-e1c69ed536f4",
+   "photo": true
+  },
+  {
+   "athlete_id": 73275,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Alemão",
+   "action": "insert",
+   "player_id": "1a1f05de-f712-54e1-8630-3904b27ee3b1",
+   "photo": true
+  },
+  {
+   "athlete_id": 73623,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Sergio Camello",
+   "action": "insert",
+   "player_id": "278baee5-6055-55e3-ae86-2b29ce81cddc",
+   "photo": true
+  },
+  {
+   "athlete_id": 116531,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Fran Pérez",
+   "action": "insert",
+   "player_id": "389999ab-03eb-58d2-8265-1fd888631e01",
+   "photo": true
+  },
+  {
+   "athlete_id": 119517,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Pelayo Fernández",
+   "action": "insert",
+   "player_id": "3896011c-ef10-59a9-a4a0-56c58058cc81",
+   "photo": true
+  },
+  {
+   "athlete_id": 144922,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Rayane Belaid",
+   "action": "insert",
+   "player_id": "6b96e43b-ef02-5735-bf5f-249e63e338cb",
+   "photo": true
+  },
+  {
+   "athlete_id": 178609,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Jozhua Vertrouwd",
+   "action": "insert",
+   "player_id": "3ef6e35f-1ed2-5301-bb61-0904b0f9f305",
+   "photo": true
+  },
+  {
+   "athlete_id": 243994,
+   "team_id": "dedc3acf-8437-5b77-b37a-99bdb7a44d5c",
+   "name": "Gnangoro Bouare",
+   "action": "insert",
+   "player_id": "8353b739-edd9-5079-bf81-5eb062da8557",
+   "photo": true
+  }
+ ],
+ "coaches": [
+  {
+   "athlete_id": 46116,
+   "coach_id": "3a45cc77-f73d-51a2-8429-6d7044d873f3",
+   "name": "José Mourinho"
+  },
+  {
+   "athlete_id": 71877,
+   "coach_id": "b8e74bb0-7a43-5037-9227-9e5e7326c08b",
+   "name": "Hans-Dieter Flick"
+  },
+  {
+   "athlete_id": 43562,
+   "coach_id": "28c09fad-893a-57ba-9e42-344e5a43818a",
+   "name": "Iñigo Pérez"
+  },
+  {
+   "athlete_id": 46205,
+   "coach_id": "ec62eb75-bcda-5c6d-b2e6-7c6fe50f40e5",
+   "name": "Diego Simeone"
+  },
+  {
+   "athlete_id": 62086,
+   "coach_id": "efce9a19-539f-5127-90d5-fe8cfbd178a6",
+   "name": "Luis García"
+  },
+  {
+   "athlete_id": 116613,
+   "coach_id": "8cb41f9f-86ed-5c14-baec-ebd2cc88379f",
+   "name": "Eder Sarabia"
+  },
+  {
+   "athlete_id": 80991,
+   "coach_id": "32dd7c57-e008-5f71-b1ce-58adae9d0db6",
+   "name": "José Alberto López"
+  },
+  {
+   "athlete_id": 59977,
+   "coach_id": "d9b3b8e0-d11d-5eed-a083-052be172dfb3",
+   "name": "Javier Aguirre"
+  },
+  {
+   "athlete_id": 46281,
+   "coach_id": "c22d4e81-9b39-5285-9753-9ddc753c8b19",
+   "name": "José Bordalás"
+  },
+  {
+   "athlete_id": 46289,
+   "coach_id": "a6a5e73f-5eb1-54b3-b579-25b1e62d2a1f",
+   "name": "Jagoba Arrasate"
+  },
+  {
+   "athlete_id": 86315,
+   "coach_id": "d32b9920-2902-5886-b922-e0c490529cbe",
+   "name": "Edin Terzic"
+  },
+  {
+   "athlete_id": 54057,
+   "coach_id": "8344f035-eb8f-5674-adca-ca29fd7670d5",
+   "name": "Manuel Pellegrini"
+  },
+  {
+   "athlete_id": 81092,
+   "coach_id": "0ee0b8fe-5789-5628-9c3a-6c68c26db4ff",
+   "name": "Antonio Hidalgo"
+  },
+  {
+   "athlete_id": 110906,
+   "coach_id": "797a27c8-28d8-55eb-b94a-b538f9d3c44c",
+   "name": "Luís Castro"
+  },
+  {
+   "athlete_id": 57173,
+   "coach_id": "2861b99e-4d89-5650-b342-e3021d069adb",
+   "name": "Paco Lopez"
+  },
+  {
+   "athlete_id": 73787,
+   "coach_id": "9d2a9f96-45d1-57d4-a105-9a5b39bf5caa",
+   "name": "Pellegrino Matarazzo"
+  },
+  {
+   "athlete_id": 46554,
+   "coach_id": "b3bf1a9a-9bb0-51b9-8067-2fe07248da21",
+   "name": "Eduardo Coudet"
+  },
+  {
+   "athlete_id": 155861,
+   "coach_id": "23a17e04-0ea0-5755-9f27-75420e22d660",
+   "name": "Claudio Giráldez"
+  },
+  {
+   "athlete_id": 46210,
+   "coach_id": "1c8122b1-6521-5359-ad4f-b0f5799c2f91",
+   "name": "Quique Sánchez Flores"
+  },
+  {
+   "athlete_id": 46578,
+   "coach_id": "c14ddfcc-0649-5740-8190-1ce19fd42ea1",
+   "name": "Beñat San José"
+  }
+ ]
+}

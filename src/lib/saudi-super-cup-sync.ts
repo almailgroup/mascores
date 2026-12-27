@@ -440,6 +440,36 @@ const listedGameSchema = z.object({
   homeCompetitor: z.object({ id: z.number() }), awayCompetitor: z.object({ id: z.number() }),
 });
 
+const scheduledGameSchema = z.object({ id: z.number(), competitionId: z.number(), startTime: z.string(), statusText: z.string() });
+
+export type KickoffChange = { matchId: string; kickoffAt: string };
+
+/**
+ * Kick-off times the source has moved for fixtures that have not started. Only games the source still
+ * lists as scheduled count, and only for linked matches still scheduled in the app.
+ */
+export function plannedKickoffChanges(
+  payload: unknown,
+  competitionId: number,
+  linked: { matchId: string; externalId: string; status: string; kickoffAt: string | null }[],
+): KickoffChange[] {
+  const raw = (payload as { games?: unknown } | null)?.games;
+  const start = new Map<string, number>();
+  for (const item of Array.isArray(raw) ? raw : []) {
+    const game = scheduledGameSchema.safeParse(item);
+    if (!game.success || game.data.competitionId !== competitionId || game.data.statusText !== "Scheduled") continue;
+    const time = Date.parse(game.data.startTime);
+    if (Number.isFinite(time)) start.set(String(game.data.id), time);
+  }
+  const changes: KickoffChange[] = [];
+  for (const row of linked) {
+    const time = start.get(row.externalId);
+    if (time == null || row.status !== "scheduled") continue;
+    if (row.kickoffAt == null || Date.parse(row.kickoffAt) !== time) changes.push({ matchId: row.matchId, kickoffAt: new Date(time).toISOString() });
+  }
+  return changes;
+}
+
 /** The one source game of a competition with these two clubs on these sides; null when missing or ambiguous. */
 export function pickSourceGame(payload: unknown, competitionId: number, homeId: number, awayId: number): number | null {
   const raw = (payload as { games?: unknown } | null)?.games;

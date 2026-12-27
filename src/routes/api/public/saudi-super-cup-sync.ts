@@ -5,6 +5,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 const inputSchema = z.object({
   competition: z.literal("saudi-super-cup"),
   force: z.boolean().optional(),
+  match: z.string().uuid().optional(),
 }).strict();
 
 export const Route = createFileRoute("/api/public/saudi-super-cup-sync")({
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/api/public/saudi-super-cup-sync")({
             import("@/integrations/supabase/client.server"),
             import("@/lib/saudi-super-cup-sync.server"),
           ]);
-          const result = await runSaudiSuperCupSync(supabaseAdmin, { force: input.force });
+          const result = await runSaudiSuperCupSync(supabaseAdmin, { ...(input.force == null ? {} : { force: input.force }), ...(input.match ? { matchId: input.match } : {}) });
           return Response.json({ ok: result.errors === 0, ...result });
         } catch (error) {
           console.error("[saudi-sync] Scheduled run failed", error instanceof Error ? error.message : error);

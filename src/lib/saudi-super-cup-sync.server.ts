@@ -15,15 +15,18 @@ import {
   formatSourceName,
   pickExistingPlayer,
   pickSourceGame,
+  plannedKickoffChanges,
   unlinkedLineupMembers,
   type PlayerByMember,
   type SourceGame,
 } from "./saudi-super-cup-sync";
 
 const PROVIDER = "365scores";
-/** Source competitions this engine follows: Saudi Super Cup and AFC Champions League Two. */
-const SOURCE_COMPETITIONS = new Set([6164, 568]);
+/** Source competitions this engine follows: Saudi Super Cup, AFC Champions League Two and LaLiga. */
+const SOURCE_COMPETITIONS = new Set([6164, 568, 11]);
 const AFC_SOURCE_COMPETITION = 568;
+const LALIGA_SOURCE_COMPETITION = 11;
+const LALIGA_SLUG = "laliga";
 const AFC_SLUG = "afc-champions-league-two";
 const GAMES_API = "https://webws.365scores.com/web/games/?appTypeId=5&langId=1&timezoneName=UTC&competitions=";
 const API = "https://webws.365scores.com/web/game/?appTypeId=5&langId=1&gameId=";
@@ -187,18 +190,37 @@ async function syncRatings(
 type AthleteLink = { external_id: string; player_id: string; team_id: string };
 
 /**
- * AFC Champions League Two only: a lineup member the app does not know yet is tied to the squad player
- * he already is, or, for clubs outside Kuwait (whose players are temporary anyway), added as a temporary
- * player with no public profile. Kuwaiti clubs never get new players this way.
+ * AFC Champions League Two and LaLiga only: a lineup member the app does not know yet is tied to the squad
+ * player he already is, or, for clubs outside Kuwait, added as a temporary player with no public profile.
+ * Kuwaiti clubs never get new players this way. In LaLiga a player the app knows at another club (he moved
+ * during the season) plays under his own profile, so his earlier matches stay his.
  */
-async function linkUnknownAfcMembers(
+async function linkUnknownMembers(
   db: Db,
   game: SourceGame,
   teamByExternal: Map<number, string>,
   playerByAthlete: Map<number, AthleteLink>,
+  knownElsewhere: boolean,
 ): Promise<void> {
-  const unknown = unlinkedLineupMembers(game, new Set(playerByAthlete.keys()));
+  let unknown = unlinkedLineupMembers(game, new Set(playerByAthlete.keys()));
   if (!unknown.length) return;
+  if (knownElsewhere) {
+    const { data: elsewhere, error } = await db.from("player_sync_links")
+      .select("external_id,player_id")
+      .eq("provider", PROVIDER)
+      .in("external_id", unknown.map((member) => String(member.athleteId)));
+    if (error) throw new Error("Could not read player identities");
+    const known = new Map((elsewhere ?? []).map((row) => [row.external_id, row.player_id]));
+    unknown = unknown.filter((member) => {
+      const playerId = known.get(String(member.athleteId));
+      const teamId = teamByExternal.get(member.competitorId);
+      if (!playerId || !teamId) return true;
+      // For this match only: the stored link keeps pointing at his current club.
+      playerByAthlete.set(member.athleteId, { external_id: String(member.athleteId), player_id: playerId, team_id: teamId });
+      return false;
+    });
+    if (!unknown.length) return;
+  }
   const teamIds = [...teamByExternal.values()];
   const [{ data: teams, error: teamError }, { data: squad, error: squadError }] = await Promise.all([
     db.from("teams").select("id,country,country_code").in("id", teamIds),
@@ -280,6 +302,35 @@ async function linkNewAfcFixtures(db: Db, now: Date, force: boolean): Promise<vo
   }
 }
 
+/** LaLiga moves kick-off times weeks ahead: follow the source for fixtures that have not started. */
+async function refreshLaLigaSchedule(db: Db, now: Date): Promise<number> {
+  const { data: competition } = await db.from("competitions").select("id").eq("slug", LALIGA_SLUG).maybeSingle();
+  if (!competition) return 0;
+  const day = (date: Date) => `${String(date.getUTCDate()).padStart(2, "0")}/${String(date.getUTCMonth() + 1).padStart(2, "0")}/${date.getUTCFullYear()}`;
+  const response = await fetch(`${GAMES_API}${LALIGA_SOURCE_COMPETITION}&startDate=${day(now)}&endDate=${day(new Date(now.getTime() + 35 * 86_400_000))}`, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!response.ok) return 0;
+  const payload: unknown = await response.json();
+  const { data: links, error } = await db.from("match_sync_links")
+    .select("match_id,external_id,matches!inner(status,kickoff_at)")
+    .eq("provider", PROVIDER)
+    .eq("competition_id", competition.id)
+    .eq("matches.status", "scheduled")
+    .limit(1000);
+  if (error) throw new Error("Could not read LaLiga fixtures");
+  const changes = plannedKickoffChanges(payload, LALIGA_SOURCE_COMPETITION, (links ?? []).map((row) => {
+    const match = row.matches as unknown as { status: string; kickoff_at: string | null };
+    return { matchId: row.match_id, externalId: row.external_id, status: match.status, kickoffAt: match.kickoff_at };
+  }));
+  for (const change of changes) {
+    const { error: updateError } = await db.from("matches").update({ kickoff_at: change.kickoffAt }).eq("id", change.matchId).eq("status", "scheduled");
+    if (updateError) console.error("[saudi-sync] Could not move a LaLiga kick-off", updateError.message);
+  }
+  return changes.length;
+}
+
 async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promise<{ updated: boolean; events: number; lineup: boolean }> {
   if (!match.home_team_id || !match.away_team_id) throw new Error("Match teams are incomplete");
   if (link.competition_id !== match.competition_id) throw new Error("Competition link mismatch");
@@ -300,9 +351,10 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
   if (playerError) throw new Error("Could not read player identities");
   const playerByAthlete = new Map((playerLinks ?? []).map((row) => [Number(row.external_id), row]));
   // New identities are only needed to save a lineup; a published lineup is never a reason to add players.
-  if (game.competitionId === AFC_SOURCE_COMPETITION && !match.lineups_published) {
+  const addsPlayers = game.competitionId === AFC_SOURCE_COMPETITION || game.competitionId === LALIGA_SOURCE_COMPETITION;
+  if (addsPlayers && !match.lineups_published) {
     try {
-      await linkUnknownAfcMembers(db, game, teamByExternal, playerByAthlete);
+      await linkUnknownMembers(db, game, teamByExternal, playerByAthlete, game.competitionId === LALIGA_SOURCE_COMPETITION);
     } catch (error) {
       console.error(`[saudi-sync] ${link.external_id}: ${error instanceof Error ? error.message : error}`);
     }
@@ -495,7 +547,7 @@ async function syncOne(db: Db, link: LinkRow, match: MatchRow, now: Date): Promi
 
 export async function runSaudiSuperCupSync(
   db: Db,
-  options: { now?: Date; force?: boolean } = {},
+  options: { now?: Date; force?: boolean; matchId?: string } = {},
 ): Promise<SaudiSyncSummary> {
   const now = options.now ?? new Date();
   const force = options.force ?? false;
@@ -505,23 +557,38 @@ export async function runSaudiSuperCupSync(
   } catch (error) {
     console.error("[saudi-sync] AFC fixture linking failed", error instanceof Error ? error.message : error);
   }
-  const { data: links, error } = await db.from("match_sync_links")
-    .select("*")
-    .eq("provider", PROVIDER)
-    .eq("enabled", true)
-    .order("match_id");
+  if (force || now.getUTCMinutes() % 30 === 0) {
+    try {
+      await refreshLaLigaSchedule(db, now);
+    } catch (error) {
+      console.error("[saudi-sync] LaLiga schedule refresh failed", error instanceof Error ? error.message : error);
+    }
+  }
+  // One named match can be refreshed on request even after its link has settled.
+  const linkQuery = db.from("match_sync_links").select("*").eq("provider", PROVIDER);
+  const { data: links, error } = await (options.matchId ? linkQuery.eq("match_id", options.matchId) : linkQuery.eq("enabled", true).order("match_id").limit(1000));
   if (error) throw new Error("Could not read automatic match links");
   if (!links?.length) return summary;
-  const { data: matches, error: matchError } = await db.from("matches")
-    .select("id,competition_id,home_team_id,away_team_id,status,home_score,away_score,home_pen,away_pen,live_minute,kickoff_at,timer_elapsed_seconds,timer_running,timer_started_at,period,completed_at,lineups_published,home_formation,away_formation")
-    .in("id", links.map((link) => link.match_id));
-  if (matchError) throw new Error("Could not read linked matches");
-  const matchById = new Map((matches ?? []).map((match) => [match.id, match]));
+  const matchById = new Map<string, MatchRow>();
+  // A full league season is hundreds of links: read their matches in batches the request line can carry.
+  for (let index = 0; index < links.length; index += 100) {
+    const { data: matches, error: matchError } = await db.from("matches")
+      .select("id,competition_id,home_team_id,away_team_id,status,home_score,away_score,home_pen,away_pen,live_minute,kickoff_at,timer_elapsed_seconds,timer_running,timer_started_at,period,completed_at,lineups_published,home_formation,away_formation")
+      .in("id", links.slice(index, index + 100).map((link) => link.match_id));
+    if (matchError) throw new Error("Could not read linked matches");
+    for (const match of matches ?? []) matchById.set(match.id, match);
+  }
 
   for (const link of links) {
     const match = matchById.get(link.match_id);
     if (!match || !isDue(link, match, now, force)) {
       summary.skipped += 1;
+      // A finished match past its ratings window is settled: stop reading its link every minute.
+      const settled = stateObject(link)["stats_final"] === true
+        || (match?.completed_at != null && now.getTime() - Date.parse(match.completed_at) > 86_400_000);
+      if (match && !force && stateObject(link)["final"] === true && settled) {
+        await db.from("match_sync_links").update({ enabled: false }).eq("match_id", link.match_id);
+      }
       continue;
     }
     const claimed = await claimLink(db, link, now);

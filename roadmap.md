@@ -255,3 +255,10 @@ Owner's answers: payment company not decided (build the rest first); ticketed ma
 - [x] Fast, distinctive mini animation when opening Voice: five blue waveform bars, once in 400ms; reduced motion verified
 
 - [x] Competition pages: full horizontal 320ms slide verified from the Home competition heading at phone size; back navigation and standings preserved
+
+## Dec 27 LaLiga 2026/27 (free source, like the Super Cup)
+- [x] Competition, 20 clubs with crests and home grounds, 521 players (516 photos, face crop), 20 coaches, all 380 fixtures, table (matches the source exactly)
+- [x] Live engine follows LaLiga: lineups, events, ratings, statistics, kick-off changes; unknown lineup players become temporary
+- [ ] Played matches filled with lineups, goals, ratings and statistics
+- [ ] Publish so the per-minute schedule uses the new code; first live round is 2 Jan 2027
+- Not available free: videos/highlights and news
