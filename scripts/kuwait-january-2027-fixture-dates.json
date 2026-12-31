@@ -1,0 +1,308 @@
+{
+  "source": "Owner-uploaded Kuwait FA announcements IMG_8482–IMG_8486; noon explicitly confirmed by owner on 2026-12-31",
+  "timezone": "Asia/Kuwait",
+  "kickoff_time": "12:00",
+  "fixtures": [
+    {
+      "id": "21176d7d-da3d-5715-ac74-e7cfca4197ed",
+      "home": "Sulaibikhat FC",
+      "away": "Al Sahel SC",
+      "round_number": "12",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-09",
+      "new_date": "2027-01-09"
+    },
+    {
+      "id": "a11d8072-5178-47a6-a0da-22e2388ddd59",
+      "home": "Al Jahra SC",
+      "away": "Al Shabab SC",
+      "round_number": "12",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-05",
+      "new_date": "2027-01-09"
+    },
+    {
+      "id": "702d8102-53f0-5ea4-aba7-722e27e120a9",
+      "home": "Al Tadamon SC",
+      "away": "Kazma SC",
+      "round_number": "12",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-10",
+      "new_date": "2027-01-10"
+    },
+    {
+      "id": "d2c78e97-f6e7-46cc-ad2c-c6fd8c03960b",
+      "home": "Al Nasr SC",
+      "away": "Al Salmiya SC",
+      "round_number": "12",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-03",
+      "new_date": "2027-01-10"
+    },
+    {
+      "id": "4fa7bcc6-663c-41b6-9733-f8845cabc7d9",
+      "home": "Al Qadsia SC",
+      "away": "Al Fahaheel SC",
+      "round_number": "12",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-04",
+      "new_date": "2027-01-11"
+    },
+    {
+      "id": "447160e7-0e92-4604-ae6d-a37e850b1db7",
+      "home": "Al Arabi SC",
+      "away": "Kuwait SC",
+      "round_number": "12",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-04",
+      "new_date": "2027-01-11"
+    },
+    {
+      "id": "728b68db-a115-4d18-a2f1-f39a029713b9",
+      "home": "Al Shabab SC",
+      "away": "Sulaibikhat FC",
+      "round_number": "13",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-11",
+      "new_date": "2027-01-14"
+    },
+    {
+      "id": "bccc5a92-ff89-42bb-be28-abb8f267a6aa",
+      "home": "Al Sahel SC",
+      "away": "Kazma SC",
+      "round_number": "13",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-11",
+      "new_date": "2027-01-14"
+    },
+    {
+      "id": "bf5931a5-5239-5b3b-aebd-987b0bcc8c4c",
+      "home": "Al Arabi SC",
+      "away": "Al Jahra SC",
+      "round_number": "13",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-15",
+      "new_date": "2027-01-15"
+    },
+    {
+      "id": "9a689b88-c489-5291-a6f5-b8166590f76b",
+      "home": "Al Salmiya SC",
+      "away": "Al Tadamon SC",
+      "round_number": "13",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-15",
+      "new_date": "2027-01-15"
+    },
+    {
+      "id": "5b077ea6-521a-47b1-8678-a2fd8818b9a9",
+      "home": "Al Fahaheel SC",
+      "away": "Al Nasr SC",
+      "round_number": "13",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-09",
+      "new_date": "2027-01-16"
+    },
+    {
+      "id": "434b9026-6415-46b7-ab99-0af5c8951526",
+      "home": "Kuwait SC",
+      "away": "Al Qadsia SC",
+      "round_number": "13",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-10",
+      "new_date": "2027-01-16"
+    },
+    {
+      "id": "7f2e74a7-a44a-4551-bb54-dc556f2f8be7",
+      "home": "Kazma SC",
+      "away": "Al Shabab SC",
+      "round_number": "14",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-16",
+      "new_date": "2027-01-19"
+    },
+    {
+      "id": "3f319037-15b9-4086-a933-bda73de7d6ac",
+      "home": "Sulaibikhat FC",
+      "away": "Al Arabi SC",
+      "round_number": "14",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-16",
+      "new_date": "2027-01-19"
+    },
+    {
+      "id": "5126cae7-2564-4bb3-a0c0-a11be3c9955e",
+      "home": "Al Sahel SC",
+      "away": "Al Salmiya SC",
+      "round_number": "14",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-17",
+      "new_date": "2027-01-20"
+    },
+    {
+      "id": "14c58518-e201-42de-99c7-f957d8e1f14e",
+      "home": "Al Tadamon SC",
+      "away": "Al Fahaheel SC",
+      "round_number": "14",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-17",
+      "new_date": "2027-01-20"
+    },
+    {
+      "id": "95a9d087-cf95-4920-b47f-ff8a21a954db",
+      "home": "Al Nasr SC",
+      "away": "Al Qadsia SC",
+      "round_number": "14",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-15",
+      "new_date": "2027-01-21"
+    },
+    {
+      "id": "b73d000a-8f38-4a76-b208-02efb98bb8e0",
+      "home": "Al Jahra SC",
+      "away": "Kuwait SC",
+      "round_number": "14",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-15",
+      "new_date": "2027-01-21"
+    },
+    {
+      "id": "b7f871b7-bef6-4132-b735-418708e7eb87",
+      "home": "Al Shabab SC",
+      "away": "Al Salmiya SC",
+      "round_number": "15",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-22",
+      "new_date": "2027-01-24"
+    },
+    {
+      "id": "70036008-b1ec-579f-a403-194a649316d3",
+      "home": "Al Arabi SC",
+      "away": "Kazma SC",
+      "round_number": "15",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-24",
+      "new_date": "2027-01-24"
+    },
+    {
+      "id": "b7f28cb2-8201-4427-87b7-31db72ba0bca",
+      "home": "Kuwait SC",
+      "away": "Al Nasr SC",
+      "round_number": "15",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-20",
+      "new_date": "2027-01-25"
+    },
+    {
+      "id": "a018dd80-788d-4e5c-8b99-56658e0467b9",
+      "home": "Al Qadsia SC",
+      "away": "Al Tadamon SC",
+      "round_number": "15",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-21",
+      "new_date": "2027-01-25"
+    },
+    {
+      "id": "0a0ff9b6-0a54-50c6-afba-99407209cacf",
+      "home": "Al Jahra SC",
+      "away": "Sulaibikhat FC",
+      "round_number": "15",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-26",
+      "new_date": "2027-01-26"
+    },
+    {
+      "id": "8aa2a157-a70c-5d5a-aaf8-4deb1ffb069e",
+      "home": "Al Fahaheel SC",
+      "away": "Al Sahel SC",
+      "round_number": "15",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-26",
+      "new_date": "2027-01-26"
+    },
+    {
+      "id": "7318f198-8dbd-46ca-8ab5-0a0af67f023c",
+      "home": "Al Jazeera FC",
+      "away": "Burgan SC",
+      "round_number": "8",
+      "slug": "zain-first-division",
+      "kickoff_date": "2027-01-03",
+      "new_date": "2027-01-12"
+    },
+    {
+      "id": "8767ddd4-2e3b-4f61-99c9-89f2e8ff6b2a",
+      "home": "Ittihad Al Shorta FC",
+      "away": "Al Shamiya FC",
+      "round_number": "8",
+      "slug": "zain-first-division",
+      "kickoff_date": "2027-01-03",
+      "new_date": "2027-01-12"
+    },
+    {
+      "id": "20ce4189-f469-4407-9aa7-d86c3405e545",
+      "home": "Khaitan SC",
+      "away": "Sporty FC",
+      "round_number": "8",
+      "slug": "zain-first-division",
+      "kickoff_date": "2027-01-03",
+      "new_date": "2027-01-12"
+    }
+  ],
+  "retained_postponed": [
+    {
+      "id": "8f59072c-8e99-4e8c-9d20-ae269bfffda7",
+      "home": "Sulaibikhat FC",
+      "away": "Al Sahel SC",
+      "round_number": "12",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-05"
+    },
+    {
+      "id": "e87cd8f9-b2ae-4457-864e-506a71180bf0",
+      "home": "Al Tadamon SC",
+      "away": "Kazma SC",
+      "round_number": "12",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-03"
+    },
+    {
+      "id": "18a17b47-b4fc-4e22-ac9b-5477b2400af8",
+      "home": "Al Arabi SC",
+      "away": "Al Jahra SC",
+      "round_number": "13",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-10"
+    },
+    {
+      "id": "a7e498d4-2027-4787-aea3-36c1341a393c",
+      "home": "Al Salmiya SC",
+      "away": "Al Tadamon SC",
+      "round_number": "13",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-09"
+    },
+    {
+      "id": "e50e0caf-f895-45a4-86ca-ba04c25107c7",
+      "home": "Al Arabi SC",
+      "away": "Kazma SC",
+      "round_number": "15",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-20"
+    },
+    {
+      "id": "76d6c94e-696d-4dfa-9277-448725a4563f",
+      "home": "Al Jahra SC",
+      "away": "Sulaibikhat FC",
+      "round_number": "15",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-21"
+    },
+    {
+      "id": "0fc14748-b543-46d6-8bfc-4d409933d480",
+      "home": "Al Fahaheel SC",
+      "away": "Al Sahel SC",
+      "round_number": "15",
+      "slug": "zain-premier-league",
+      "kickoff_date": "2027-01-22"
+    }
+  ]
+}
